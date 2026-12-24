@@ -1,0 +1,175 @@
+# EvolyFoot Vision : cadrage (nom provisoire)
+
+Version du 24 décembre 2026. Les seuils et choix marqués « à valider » sont des propositions.
+
+## Promesse
+
+Filmer quelques exercices au téléphone, obtenir des mesures fiables avant la fin de la séance,
+et savoir quoi travailler ensuite.
+
+## Un projet autonome, intégrable
+
+- Il fonctionne seul : son code, ses commandes et ses résultats ne dépendent pas d'EvolyFoot.
+- Il s'intègre par des fichiers simples : `mesures.json` et `conseil.json` en sortie, catalogue
+  d'exercices JSON en entrée. Une API viendra quand une application en aura besoin.
+- EvolyFoot est la première intégration envisagée, pas une condition pour avancer. Le catalogue
+  fourni est une copie de 13 de ses exercices, remplaçable avec `--exercices`.
+
+## Ce qu'on reprend
+
+| De JuniStat | De CUJU | Ce qu'on ajoute |
+|---|---|---|
+| L'éducateur filme son groupe | Le joueur se filme seul, guidé par l'app | Résultat pendant la séance (JuniStat annonce un jour, parfois cinq) |
+| Téléphone, trépied, plots | Batterie courte et identique pour tous | Vidéo annotée qui montre comment la mesure est obtenue |
+| Mesures détaillées, historique | Classements, défis, tournois | Conseil et exercices proposés après la mesure |
+| Accès des parents | Visibilité auprès des clubs | Indice de confiance, et refus d'une vidéo mal filmée |
+
+## Deux modes, un seul moteur d'analyse
+
+- **Mode Coach (V1)** : le groupe passe à tour de rôle, le coach choisit le joueur avant chaque
+  passage. Aucune reconnaissance faciale n'est nécessaire.
+- **Mode Joueur (V2)** : défis à la maison, avec l'accord d'un parent. Résultats marqués
+  « non supervisés » et jamais mélangés aux tests du coach.
+
+## Exercices de la V1
+
+| Exercice | Mesures | Aspect EvolyFoot | Difficulté |
+|---|---|---|---|
+| Sprint 15 m | Temps à 10 m et 15 m, vitesse maximale, vitesse de départ, réaction | Vitesse | Faible |
+| Slalom avec ballon | Temps, plots touchés, nombre de touches | Technique | Moyenne |
+| Aller-retour avec ballon | Temps total, durée du demi-tour | Technique | Moyenne |
+| Jonglage 30 s | Touches, série maximale, pied utilisé | Technique | Moyenne |
+| Passes contre un mur 30 s | Passes réussies, pied utilisé | Passe | Élevée |
+
+Prototype : **sprint 15 m et slalom seulement**. Puissance de tir écartée : ballon trop flou
+sur un téléphone courant. Tactique et mental ne se mesurent pas avec des ateliers.
+
+## Mesures et fiche de résultats
+
+Présentation inspirée de JuniStat : une carte par famille, puis chaque mesure avec sa valeur
+réelle. La barre arrive en V1, la note sur 100 plus tard (voir plus bas).
+
+| Famille | Mesure | Unité | Exercice | Étape |
+|---|---|---|---|---|
+| Vitesse | Temps à 10 m, temps à 15 m | s | Sprint 15 m | Prototype |
+| Vitesse | Vitesse maximale | m/s | Sprint 15 m | Prototype |
+| Vitesse | Vitesse de départ (moyenne sur 0-5 m, à valider) | m/s | Sprint 15 m | Prototype |
+| Agilité | Réaction | s | Sprint 15 m | Prototype |
+| Conduite | Temps du slalom | s | Slalom | Prototype |
+| Conduite | Touches, plots touchés | nombre | Slalom | Prototype |
+| Conduite | Répartition des touches pied droit / gauche | % | Slalom | V1 |
+| Conduite | Temps total de l'aller-retour | s | Aller-retour | V1 |
+| Agilité | Changement de direction (demi-tour) | s | Aller-retour | V1 |
+| Technique | Touches, série maximale, par pied | nombre | Jonglage | V1 |
+| Passe | Passes réussies, par pied | nombre | Mur | V1 |
+| Vitesse | Fréquence des appuis | appuis en 10 s | Échelle de rythme | Plus tard |
+| Agilité | Coordination, équilibre | à définir | Échelle, saut | Plus tard |
+
+**Lien avec les aspects EvolyFoot** : Vitesse -> Vitesse ; Conduite et Technique -> Technique ;
+Passe -> Passe. Agilité n'a pas d'équivalent et reste affichée seule. Physique, tactique, mental
+et tir restent évalués par le coach.
+
+**Note de famille (0-100)** : elle exige une référence par âge que nous n'avons pas.
+- Prototype : valeurs réelles seules, sans note ni couleur.
+- V1 : barre par rapport au meilleur résultat du joueur, et écart avec son dernier test.
+- Ensuite : note par âge quand l'échantillon suffit (au moins 100 joueurs par âge, à valider).
+  Les valeurs des visuels JuniStat ne servent pas de barème.
+
+## Protocole de tournage (à valider sur le terrain)
+
+- Téléphone horizontal sur trépied, fixe, de côté, tout le parcours visible.
+- 1080p à 60 images/s : une image toutes les 17 ms environ.
+- Un seul joueur dans la zone, ballon contrasté, deux passages par joueur.
+- Sprint : quatre plots alignés à 0, 5, 10 et 15 m, mesurés au mètre ruban, pour convertir les
+  pixels en mètres. Au moins 3 m filmés après l'arrivée.
+- Le joueur court sur la ligne des plots, à 25 cm au plus. Sur nos essais de synthèse (caméra à
+  14 m), un décalage de 50 cm fausse le temps à 15 m de 0,05 s, et de 1 m de 0,10 s.
+- Joueur immobile au moins 2 s avant le départ ; aucune autre personne sur le parcours.
+- Slalom : tracé et distances à fixer avant le tournage, puis à ne plus changer.
+- Départ du sprint au bip, émis près du téléphone et enregistré dans la vidéo. Le chrono part au premier mouvement ; la réaction
+  (du bip au premier mouvement) est affichée à part.
+
+## Affichage des résultats
+
+1. Progression du joueur par rapport à lui-même : toujours en premier.
+2. Position dans son groupe : visible du coach seulement par défaut.
+3. Comparaison par âge : seulement quand nous aurons assez de données propres. Calculée dans
+   EvolyFoot, seul à connaître l'âge du joueur.
+4. Classement entre clubs et visibilité recruteurs : V3, sur accord explicite, hors U10-U13
+   par défaut.
+
+Pas de « score de talent » : aucune donnée ne permet aujourd'hui de le justifier.
+Les mesures ne remplacent pas la note 0-10 du coach (`PlayerEvaluationRecord`) ; elles
+s'affichent à côté, dans un type d'enregistrement distinct.
+
+## Architecture
+
+    Téléphone -> API -> file d'attente -> analyse Python -> mesures + vidéo annotée -> application
+
+- **Sprint** : OpenCV seul. Caméra fixe et joueur unique permettent de le repérer par différence
+  avec le décor. Plots pointés à la main pour l'instant.
+- **Slalom et suite** : RF-DETR (joueur, ballon, plots), estimation de pose si nécessaire.
+  Licence de chaque modèle et jeu de données vérifiée avant usage ; pas de YOLO sous AGPL.
+- **Prototype** : simple commande qui prend une vidéo et rend un JSON et une vidéo annotée.
+  Ni API, ni application, ni base de données à ce stade.
+- **Machine** : le VPS (4 cœurs, sans GPU) sert aux essais ; temps de calcul à mesurer.
+- **Application hôte (EvolyFoot ou autre)** : échange par API avec un identifiant opaque. Le service d'analyse ne reçoit
+  ni nom, ni photo, ni date de naissance.
+
+## Conseil au coach
+
+- Le code calcule les écarts entre deux tests. Sous la précision de la mesure : « stable ».
+- Par défaut, des règles choisissent une priorité et un ou deux exercices : gratuit, sans réseau,
+  relisible par un éducateur (`advice.py`).
+- Chaque exercice du catalogue porte les qualités qu'il travaille (départ, vitesse, réaction,
+  appuis, freinage, ballon). Classement proposé, **à valider par un éducateur**.
+- Les exercices déjà proposés passent après les autres : les 13 finissent par servir.
+- Aucun exercice U10-U11 ne travaille la réaction : on ajoute un départ au signal.
+- En option, une IA de texte (API Claude) rédige le conseil à partir des seuls chiffres, de la
+  catégorie et du catalogue. Une IA locale pourra la remplacer si le besoin apparaît.
+- Sans référence par âge, on ne juge pas le niveau : on parle d'évolution.
+- Un sprint « à vérifier » ne donne pas de conseil. Une réponse de l'IA citant un nombre
+  décimal absent des mesures est rejetée. Le coach valide toujours.
+- Avant tout usage réel de l'option IA : informer les familles et vérifier le cadre du sous-traitant (le modèle
+  utilisé impose une conservation des données de 30 jours).
+
+## Mineurs et données personnelles
+
+- Prototype : adultes volontaires uniquement.
+- Avant le premier mineur : avis juridique, analyse d'impact, accord parental enregistré.
+- Vidéo brute supprimée après analyse par défaut ; suppression complète à la demande.
+- Aucune réutilisation pour entraîner un modèle sans accord séparé.
+
+## Critères de réussite du prototype (à valider)
+
+| Critère | Seuil |
+|---|---|
+| Écart moyen sur les temps à 10 m et 15 m, contre lecture manuelle image par image | 0,05 s au plus |
+| Écart moyen sur la réaction, même référence | 0,05 s au plus |
+| Écart moyen sur la vitesse de départ, même référence | 5 % au plus |
+| Écart moyen sur la vitesse maximale, contre un radar ou des cellules | 5 % au plus |
+| Écart moyen sur les touches du slalom, comptées à la main | 1 au plus |
+| Écart moyen sur le temps du slalom, contre lecture manuelle image par image | 0,15 s au plus |
+| Vidéos conformes analysées sans correction | 90 % |
+| Résultat après un passage | moins de 60 s |
+| Groupe de 12 joueurs, 2 exercices | moins de 30 min |
+
+Base de test : au moins 5 adultes, 2 exercices, 4 passages chacun, soit 40 vidéos.
+Sans radar ni cellules, la vitesse maximale est affichée comme « estimation ».
+Une mesure secondaire trop imprécise est retirée de la fiche. Si les temps du sprint ou du slalom
+n'atteignent pas la précision voulue après correction du protocole, on s'arrête et on étudie un partenariat avec JuniStat.
+
+## Étapes
+
+1. Tourner 2 ou 3 sprints d'essai et construire l'analyse du sprint, avec la fiche « Vitesse ».
+2. Fixer le tracé du slalom, construire son analyse, puis tourner les 40 vidéos et mesurer
+   les écarts.
+3. Décider : continuer, corriger le protocole ou arrêter.
+4. Mode Coach autonome, avec les cinq exercices ; intégration à EvolyFoot quand il est stable.
+5. Mode Joueur et défis, puis visibilité auprès des clubs.
+
+## Sources
+
+- https://junistat.com/clubs/ et https://junistat.com/faq/
+- https://cuju.pro/
+- https://roboflow.com/model-licenses

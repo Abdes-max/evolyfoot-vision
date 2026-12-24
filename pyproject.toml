@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evolyvision"
+version = "0.1.0"
+description = "Mesures de tests techniques de football à partir d'une vidéo"
+requires-python = ">=3.12"
+dependencies = ["numpy", "opencv-python-headless", "av"]
+
+[project.optional-dependencies]
+ia = ["anthropic>=2.25,<3", "pydantic>=2"]
+dev = ["evolyvision[ia]", "pytest", "pytest-xdist", "ruff", "build"]
+
+[project.scripts]
+evolyvision = "evolyvision.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+
+[tool.setuptools.package-data]
+evolyvision = ["exercices.json"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731"]
+
+[tool.ruff.lint.per-file-ignores]
+# Consigne de l'IA : un paragraphe par ligne.
+"src/evolyvision/ai_advice.py" = ["E501"]

@@ -1,0 +1,127 @@
+import json
+
+import anthropic
+import httpx2
+import pytest
+
+from evolyvision.advice import AdviceError, advise, build_request, compare, load_exercises
+from evolyvision.ai_advice import ask_advice
+from evolyvision.render import write_card
+from evolyvision.sprint import SprintResult
+
+
+def sprint(**changes) -> SprintResult:
+    values = dict(statut="ok", alertes=[], temps_10m_s=2.4, temps_15m_s=3.2, vitesse_max_m_s=6.3,
+                  vitesse_depart_m_s=3.3, reaction_s=0.4, depart_video_s=2.9, bip_video_s=2.5,
+                  images_par_seconde=60.0, erreur_plots_m=0.001)
+    return SprintResult(**values | changes)
+
+
+ADVICE = {"constat": "Le temps à 10 m passe de 2,50 à 2,40 s.", "priorite": "Accélérer dès les premiers pas.",
+          "exercices": [{"id": "motri-u12-haies", "raison": "Fréquence d'appuis avant le sprint."}],
+          "a_observer": "Le buste penché au départ.", "prochain_test": "Dans quatre semaines."}
+
+
+def fake_client(reply=ADVICE, stop_reason="end_turn", status=200):
+    """Vrai SDK, réseau simulé : la requête envoyée est donc la vraie."""
+    sent = []
+
+    def handle(request):
+        sent.append(json.loads(request.content))
+        if status != 200:
+            return httpx2.Response(status, json={"type": "error", "error": {"type": "x", "message": "non"}})
+        content = [{"type": "text", "text": json.dumps(reply, ensure_ascii=False)}] if reply else []
+        return httpx2.Response(200, json={
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": content,
+            "stop_reason": stop_reason, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}})
+
+    http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handle))
+    return anthropic.Anthropic(api_key="test", http_client=http, max_retries=0), sent
+
+
+def test_changes_below_precision_are_stable():
+    rows = {r["mesure"]: r.get("evolution") for r in compare(sprint(), sprint(temps_10m_s=2.5, temps_15m_s=3.22, reaction_s=0.3))}
+    assert rows["Temps à 10 m"] == "progrès"
+    assert rows["Temps à 15 m"] == "stable"
+    assert rows["Réaction au bip"] == "recul"
+
+
+def test_only_numbers_and_category_are_sent(tmp_path):
+    client, sent = fake_client()
+    request = build_request(sprint(), sprint(temps_10m_s=2.5), "u12")
+    advice = ask_advice(request, client)
+    assert set(request) == {"categorie", "premier_test", "mesures", "exercices_disponibles"}
+    assert json.loads(sent[0]["messages"][0]["content"]) == request
+    schema = json.dumps(sent[0]["output_config"]["format"])
+    assert "motri-u12-haies" in schema and "motri-u10" not in schema
+    assert advice["statut"] == "a_valider_par_le_coach"
+    assert advice["exercices"][0]["titre"] == "Haies basses et sprint"
+    write_card(tmp_path / "f.html", sprint(), advice | {"constat": "<script>"})
+    page = (tmp_path / "f.html").read_text()
+    assert "à valider par le coach" in page and "<script>" not in page
+
+
+def test_doubtful_sprint_gets_no_advice_but_missing_reaction_does():
+    with pytest.raises(AdviceError, match="à vérifier"):
+        build_request(sprint(alertes=["Le téléphone semble avoir bougé."]), None, "u10")
+    request = build_request(sprint(reaction_s=None, alertes=["Pas de son : réaction non mesurée."]), None, "u10")
+    assert request["premier_test"] and len(request["mesures"]) == 4
+
+
+@pytest.mark.parametrize("options, message", [
+    ({"reply": ADVICE | {"constat": "Vitesse de 7,85 m/s."}}, "7,85"),
+    ({"reply": ADVICE | {"exercices": [{"id": "invente", "raison": "x"}]}}, "incomplète"),
+    ({"reply": None, "stop_reason": "refusal"}, "refusal"),
+    ({"reply": None, "stop_reason": "schema_enforcement_failed"}, "schema_enforcement_failed"),
+    ({"status": 401}, "clé"),
+])
+def test_unusable_replies_are_rejected(options, message):
+    client, _ = fake_client(**options)
+    with pytest.raises(AdviceError, match=message):
+        ask_advice(build_request(sprint(), None, "u12"), client)
+
+
+def test_host_application_can_bring_its_own_catalog(tmp_path):
+    catalog = tmp_path / "exercices.json"
+    catalog.write_text(json.dumps([{"id": "club-1", "categorie": "u12", "titre": "Relais du club"}]))
+    client, _ = fake_client(ADVICE | {"exercices": [{"id": "club-1", "raison": "Départs répétés."}]})
+    advice = ask_advice(build_request(sprint(), sprint(temps_10m_s=2.5), "u12", catalog), client)
+    assert advice["exercices"][0]["titre"] == "Relais du club"
+    with pytest.raises(AdviceError, match="Aucun exercice"):
+        build_request(sprint(), None, "u10", catalog)
+
+
+def rules(category="u12", done=None, **previous):
+    return advise(build_request(sprint(), sprint(**previous) if previous else None, category), done)
+
+
+@pytest.mark.parametrize("previous, exercise, text", [
+    ({"vitesse_depart_m_s": 4.0}, "motri-u12-haies", "3,30 m/s contre 4,00"),
+    ({"reaction_s": 0.3}, "motri-u12-poursuite", "0,40 s contre 0,30"),
+    ({"temps_10m_s": 2.6}, "motri-u12-haies", "En progrès"),
+    ({"temps_10m_s": 2.41}, "motri-u12-haies", "Stable"),
+    ({}, "motri-u12-haies", "Premier test"),
+])
+def test_rules_follow_the_trend(previous, exercise, text):
+    advice = rules(**previous)
+    assert advice["exercices"][0]["id"] == exercise and text in advice["constat"]
+    assert advice["statut"] == "a_valider_par_le_coach" and advice["source"] == "regles"
+
+
+def test_u10_has_no_reaction_exercise_so_the_signal_is_added():
+    advice = rules("u10", reaction_s=0.3)
+    assert "au signal" in advice["priorite"] and advice["exercices"][0]["id"] == "motri-u10-feux"
+
+
+@pytest.mark.parametrize("category", ["u10", "u12"])
+def test_rotation_reaches_every_exercise(category):
+    done = []
+    for _ in range(8):
+        done += [exercise["id"] for exercise in rules(category, done)["exercices"]]
+    assert set(done) == {exercise["id"] for exercise in load_exercises(category)}
+
+
+def test_rules_accept_a_minimal_host_catalog(tmp_path):
+    catalog = tmp_path / "c.json"
+    catalog.write_text(json.dumps([{"id": "a", "categorie": "u10", "titre": "A"}]))
+    assert [e["id"] for e in advise(build_request(sprint(), None, "u10", catalog))["exercices"]] == ["a"]

@@ -1,0 +1,51 @@
+# EvolyFoot Vision (nom provisoire)
+
+Mesure des tests techniques de football à partir d'une vidéo de téléphone.
+Cadrage et protocole de tournage : [`docs/cadrage.md`](docs/cadrage.md).
+
+**État** : sprint de 15 m, validé sur vidéos de synthèse seulement. Précision réelle non mesurée.
+
+## Installation
+
+    python3 -m venv .venv
+    .venv/bin/pip install -e '.[dev]'
+
+## Analyser un sprint
+
+    # 1. Image quadrillée pour lire la position des plots, en pixels
+    .venv/bin/evolyvision reperes videos/essai.mov resultats/reperes.png
+
+    # 2. Analyse : plots à 0, 5, 10 et 15 m, dans cet ordre
+    .venv/bin/evolyvision sprint videos/essai.mov --plots "x0,y0 x5,y5 x10,y10 x15,y15"
+
+Le résultat arrive dans `resultats/<vidéo>/` : `mesures.json`, `fiche.html`, `annotee.mp4`.
+`--distance-bip` retire de la réaction le temps que met le son à atteindre le joueur
+(environ 3 ms par mètre).
+
+## Conseil au coach
+
+    # Par règles : gratuit, sans réseau
+    .venv/bin/evolyvision conseil resultats/essai --categorie u12 --precedent resultats/ancien
+
+Crée `conseil.json` et ajoute le conseil à `fiche.html`. `--deja-faits motri-u12-haies ...` évite de
+reproposer les mêmes exercices. `--exercices` remplace le catalogue fourni (13 exercices).
+
+Option `--ia` : conseil rédigé par l'API Claude, payante à l'usage. `--apercu` montre ce qui
+serait envoyé, sans rien envoyer.
+Accès requis : `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
+
+## Bip de départ
+
+Le bip attendu est un son pur de 3 000 Hz : `evolyvision bip bip.wav` en crée un, après une
+attente aléatoire de 3 à 6 s.
+
+## Tests
+
+    .venv/bin/pytest -n 3
+    .venv/bin/ruff check .
+
+## Livraison
+
+- **CI** : style, tests et construction du paquet, à chaque PR et à chaque push sur `main`.
+- **CD** : un tag `v0.1.0`, identique à la version de `pyproject.toml`, relance ces contrôles puis
+  publie le paquet dans les Releases GitHub. Aucun serveur n'est déployé à ce stade.

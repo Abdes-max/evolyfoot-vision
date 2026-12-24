@@ -1,0 +1,41 @@
+name: CD
+
+# Publie le paquet dans les Releases GitHub quand un tag vX.Y.Z est poussé.
+# Pas de déploiement serveur : le projet est un outil en ligne de commande pour l'instant.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publier la version
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Vérifier que le tag correspond à la version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME, version $version"; exit 1; }
+
+      - name: Construire et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install build
+          python -m build --wheel
+          gh release create "$GITHUB_REF_NAME" dist/*.whl --verify-tag --generate-notes

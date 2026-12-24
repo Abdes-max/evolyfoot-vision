@@ -1,0 +1,158 @@
+[
+  {
+    "id": "motri-u10-riviere",
+    "categorie": "u10",
+    "titre": "La rivière aux cerceaux",
+    "travaille": [
+      "appuis"
+    ],
+    "objectif": "Enchaîner des sauts variés en gardant l’équilibre.",
+    "consigne": "Un pied, un pied, deux pieds : traverse la rivière sans toucher l’eau.",
+    "observable": "Le joueur se réceptionne stable, genou fléchi."
+  },
+  {
+    "id": "motri-u10-carre",
+    "categorie": "u10",
+    "titre": "Le carré des quatre courses",
+    "travaille": [
+      "appuis"
+    ],
+    "objectif": "Courir vers l’avant, de côté et en arrière sans se tourner.",
+    "consigne": "Cours devant, pas chassés, course arrière, pas chassés : tu regardes toujours du même côté.",
+    "observable": "Les épaules restent face au même repère pendant tout le tour."
+  },
+  {
+    "id": "motri-u10-animaux",
+    "categorie": "u10",
+    "titre": "Le parcours des animaux",
+    "travaille": [
+      "vitesse",
+      "appuis"
+    ],
+    "objectif": "Varier les appuis et les façons de se déplacer.",
+    "consigne": "Grenouille dans les cerceaux, crabe entre les plots, puis lièvre jusqu’à la ligne.",
+    "observable": "Le joueur change de déplacement sans s’arrêter."
+  },
+  {
+    "id": "motri-u10-feux",
+    "categorie": "u10",
+    "titre": "Accélère, freine, repars",
+    "travaille": [
+      "depart",
+      "vitesse",
+      "freinage"
+    ],
+    "objectif": "Changer d’allure et s’arrêter en équilibre.",
+    "consigne": "Trottine jusqu’à la première porte, accélère, freine sur la deuxième, recule d’une porte puis sprinte.",
+    "observable": "Le joueur s’arrête en deux appuis, sans dépasser la porte."
+  },
+  {
+    "id": "motri-u10-saute-conduis",
+    "categorie": "u10",
+    "titre": "Saute, prends le ballon et slalome",
+    "travaille": [
+      "ballon",
+      "appuis"
+    ],
+    "objectif": "Enchaîner des sauts et une conduite de balle.",
+    "consigne": "Franchis les haies, prends le ballon et slalome jusqu’à la porte.",
+    "observable": "Le joueur repart balle au pied sans temps d’arrêt."
+  },
+  {
+    "id": "motri-u10-relais",
+    "categorie": "u10",
+    "titre": "Slalom, demi-tour et passe",
+    "travaille": [
+      "freinage",
+      "ballon"
+    ],
+    "objectif": "Changer de direction puis donner une passe précise.",
+    "consigne": "Slalome sans ballon, contourne le dernier cône, reçois et redonne au passeur.",
+    "observable": "Le joueur est orienté vers le passeur avant de recevoir."
+  },
+  {
+    "id": "motri-u12-haies",
+    "categorie": "u12",
+    "titre": "Haies basses et sprint",
+    "travaille": [
+      "depart",
+      "vitesse",
+      "appuis"
+    ],
+    "objectif": "Gagner en fréquence d’appuis avant d’accélérer.",
+    "consigne": "Franchis les cinq haies, un appui entre chaque, puis sprinte dans le couloir.",
+    "observable": "Genoux hauts et buste droit au-dessus des haies."
+  },
+  {
+    "id": "motri-u12-t",
+    "categorie": "u12",
+    "titre": "Le T : avant, latéral, arrière",
+    "travaille": [
+      "freinage",
+      "appuis"
+    ],
+    "objectif": "Enchaîner trois directions en restant face au jeu.",
+    "consigne": "Sprinte jusqu’au centre, pas chassés à gauche puis à droite, reviens au centre et recule jusqu’au départ.",
+    "observable": "Le joueur reste face au jeu et change de sens en un appui."
+  },
+  {
+    "id": "motri-u12-zigzag",
+    "categorie": "u12",
+    "titre": "Zigzag, freinage et relance",
+    "travaille": [
+      "freinage",
+      "depart"
+    ],
+    "objectif": "Freiner et repartir dans une autre direction.",
+    "consigne": "Sprinte vers chaque cône, freine, change de direction et repars aussitôt.",
+    "observable": "Le changement de direction se fait en un ou deux appuis."
+  },
+  {
+    "id": "motri-u12-bonds",
+    "categorie": "u12",
+    "titre": "Bonds, recul et sprint",
+    "travaille": [
+      "appuis",
+      "depart"
+    ],
+    "objectif": "Maîtriser la réception puis repartir dans l’autre sens.",
+    "consigne": "Bondis d’un pied sur l’autre, bloque la dernière réception deux secondes, recule puis sprinte.",
+    "observable": "La dernière réception est immobile, genou au-dessus du pied."
+  },
+  {
+    "id": "motri-u12-haies-frappe",
+    "categorie": "u12",
+    "titre": "Haies latérales, sprint et frappe",
+    "travaille": [
+      "vitesse",
+      "ballon"
+    ],
+    "objectif": "Enchaîner un effort de côté, une course et un tir.",
+    "consigne": "Franchis les haies de côté, sprinte vers l’avant, reçois la passe et frappe.",
+    "observable": "Le joueur retrouve son équilibre avant de frapper."
+  },
+  {
+    "id": "motri-u12-poursuite",
+    "categorie": "u12",
+    "titre": "Départ dos au jeu et duel de vitesse",
+    "travaille": [
+      "reaction",
+      "vitesse"
+    ],
+    "objectif": "Réagir, se retourner et accélérer face à un adversaire.",
+    "consigne": "Reculez ensemble jusqu’à la ligne ; au signal, retournez-vous et sprintez jusqu’à votre porte.",
+    "observable": "Le joueur pivote en deux appuis et ne se redresse pas trop tôt."
+  },
+  {
+    "id": "motri-u12-circuit",
+    "categorie": "u12",
+    "titre": "Circuit complet : saut, latéral, conduite, tir",
+    "travaille": [
+      "ballon",
+      "appuis"
+    ],
+    "objectif": "Enchaîner toutes les qualités dans un même passage.",
+    "consigne": "Saute les haies, décale-toi en pas chassés, prends le ballon, slalome et marque.",
+    "observable": "La qualité des appuis reste la même jusqu’au tir."
+  }
+]

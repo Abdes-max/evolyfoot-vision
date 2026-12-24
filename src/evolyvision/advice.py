@@ -1,0 +1,142 @@
+"""Conseil au coach à partir des mesures du sprint, par des règles simples et relisibles.
+
+Le catalogue d'exercices est un fichier JSON : une application hôte peut fournir le sien.
+"""
+
+import json
+from importlib.resources import files
+from pathlib import Path
+
+from .sprint import SprintResult
+
+CATEGORIES = {"u10": "U10-U11", "u12": "U12-U13"}
+
+# Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
+# Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
+MEASURES = {
+    "temps_10m_s": ("Temps à 10 m", "s", True, 0.05),
+    "temps_15m_s": ("Temps à 15 m", "s", True, 0.05),
+    "vitesse_depart_m_s": ("Vitesse de départ (0-5 m)", "m/s", False, 0.05),
+    "vitesse_max_m_s": ("Vitesse maximale (estimation)", "m/s", False, 0.05),
+    "reaction_s": ("Réaction au bip", "s", True, 0.05),
+}
+
+class AdviceError(Exception):
+    """Conseil impossible ; le message est destiné à l'utilisateur."""
+
+
+def load_exercises(category: str, catalog: Path | None = None) -> list[dict]:
+    """Exercices de la catégorie. Champs : id, categorie, titre, travaille, objectif, consigne, observable."""
+    source = catalog or files(__package__).joinpath("exercices.json")
+    exercises = json.loads(source.read_text(encoding="utf-8"))
+    chosen = [exercise for exercise in exercises if exercise["categorie"] == category]
+    if not chosen:
+        raise AdviceError(f"Aucun exercice pour la catégorie {CATEGORIES[category]}.")
+    return chosen
+
+
+def compare(current: SprintResult, previous: SprintResult | None) -> list[dict]:
+    rows = []
+    for key, (label, unit, lower_is_better, threshold) in MEASURES.items():
+        value = getattr(current, key)
+        if value is None:
+            continue
+        row = {"mesure": label, "valeur": round(value, 2), "unite": unit}
+        before = getattr(previous, key) if previous else None
+        if before is not None:
+            gap = value - before
+            limit = threshold * before if unit == "m/s" else threshold
+            better = gap < 0 if lower_is_better else gap > 0
+            row |= {"test_precedent": round(before, 2), "ecart": round(abs(gap), 2),
+                    "evolution": "stable" if abs(gap) < limit else "progrès" if better else "recul"}
+        rows.append(row)
+    return rows
+
+
+def build_request(current: SprintResult, previous: SprintResult | None, category: str,
+                  catalog: Path | None = None) -> dict:
+    """Mesures comparées et exercices possibles ; c'est aussi le contenu exact envoyé à l'IA."""
+    for name, result in (("Ce test", current), ("Le test précédent", previous)):
+        # Une réaction absente ne gêne pas ; toute autre alerte met les temps en doute.
+        doubts = [a for a in result.alertes if "réaction" not in a and "anticipé" not in a] if result else []
+        if doubts:
+            raise AdviceError(f"{name} est à vérifier avant tout conseil : {' '.join(doubts)}")
+    return {"categorie": CATEGORIES[category], "premier_test": previous is None,
+            "mesures": compare(current, previous), "exercices_disponibles": load_exercises(category, catalog)}
+
+
+# Qualité à travailler : (mesures qui la révèlent, priorité donnée au coach). L'ordre départage deux reculs.
+QUALITIES = {
+    "depart": (("Vitesse de départ (0-5 m)", "Temps à 10 m"), "Accélérer dès les premiers appuis."),
+    "vitesse": (("Vitesse maximale (estimation)", "Temps à 15 m"), "Continuer d'accélérer jusqu'au bout de la course."),
+    "reaction": (("Réaction au bip",), "Partir plus vite au signal."),
+}
+# Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
+VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
+QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
+                  "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
+                  "ballon": "l'enchaînement avec le ballon"}
+
+
+def _pick(exercises: list[dict], qualities: list[str], done: list[str]) -> list[tuple[dict, str]]:
+    """Deux exercices au plus : jamais faits d'abord, puis les plus anciens, puis par utilité."""
+    def rank(exercise):
+        works = exercise.get("travaille", [])
+        useful = min((qualities.index(q) for q in works if q in qualities), default=len(qualities))
+        # `done` va du plus ancien au plus récent.
+        age = max((i + 1 for i, name in enumerate(done) if name == exercise["id"]), default=0)
+        return age, useful
+
+    def reason(exercise):
+        works = exercise.get("travaille", [])
+        matching = [q for q in qualities if q in works] or works
+        return QUALITY_LABELS.get(matching[0], matching[0]) if matching else "la motricité"
+
+    target = [e for e in exercises if qualities[0] in e.get("travaille", [])]
+    first = min(target or exercises, key=rank)
+    others = [e for e in exercises if e is not first]
+    return [(e, reason(e)) for e in [first, *([min(others, key=rank)] if others else [])]]
+
+
+def advise(request: dict, done: list[str] | None = None) -> dict:
+    """Conseil par règles. `done` : exercices déjà proposés, du plus ancien au plus récent."""
+    rows = {row["mesure"]: row for row in request["mesures"]}
+    trend = {name: row.get("evolution") for name, row in rows.items()}
+    exercises = request["exercices_disponibles"]
+    declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
+
+    def describe(names):
+        # Décimales à la française, comme sur la fiche.
+        return " ; ".join(f"{n} : {rows[n]['valeur']:.2f} {rows[n]['unite']} contre {rows[n]['test_precedent']:.2f}"
+                          for n in names).replace(".", ",")
+
+    if request["premier_test"]:
+        finding = "Premier test : il sert de point de départ, sans comparaison possible."
+        priority = "Travailler le départ et varier les appuis."
+        next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
+    elif declining:
+        names = [n for n in QUALITIES[declining][0] if trend.get(n) == "recul"]
+        finding = f"En recul depuis le dernier test. {describe(names)}. À confirmer : un seul test peut tromper."
+        priority = QUALITIES[declining][1]
+        next_test = "À la prochaine séance, joueur reposé, pour confirmer ce recul."
+    else:
+        better = [n for n in trend if trend[n] == "progrès"]
+        finding = "Stable : les écarts sont plus petits que la précision de la mesure."
+        if better:
+            finding = f"En progrès. {describe(better)}."
+        priority = "Garder ce travail et varier les exercices."
+        next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
+
+    qualities = list(VARIETY)
+    if declining:
+        qualities = [declining, *(q for q in VARIETY if q != declining)]
+        if not any(declining in e.get("travaille", []) for e in exercises):
+            qualities.remove(declining)
+            if declining == "reaction":
+                priority += " Donner le départ de chaque passage au signal."
+    chosen = _pick(exercises, qualities, done or [])
+    return {
+        "statut": "a_valider_par_le_coach", "source": "regles", "constat": finding, "priorite": priority,
+        "exercices": [{"id": e["id"], "titre": e["titre"], "raison": f"Pour travailler {why}."} for e, why in chosen],
+        "a_observer": chosen[0][0].get("observable", "La qualité des appuis."), "prochain_test": next_test,
+    }

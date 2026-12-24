@@ -1,0 +1,91 @@
+"""Sprint de synthèse vu en perspective, avec des temps exacts connus."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from evolyvision.audio import make_beep
+from evolyvision.video import write_video
+
+WIDTH, HEIGHT = 1920, 1080
+
+
+@dataclass
+class Scene:
+    top_speed: float = 7.0
+    tau: float = 0.9
+    beep: float = 2.5
+    reaction: float = 0.4
+    fps: float = 60
+    jitter: float = 0.0  # cadence variable, en fraction d'image
+    leftward: bool = False
+    yaw_deg: float = 0.0
+    sound: bool = True
+    lane_offset: float = 0.0  # joueur décalé derrière les plots
+
+    @property
+    def start(self) -> float:
+        return self.beep + self.reaction
+
+    def position(self, time):
+        t = np.maximum(0, np.asarray(time, float) - self.start)
+        return self.top_speed * (t - self.tau * (1 - np.exp(-t / self.tau)))
+
+    def split(self, meters: float) -> float:
+        grid = np.linspace(0, 8, 80001)
+        return float(np.interp(meters, self.position(grid + self.start), grid))
+
+    def speed_at(self, meters: float) -> float:
+        return self.top_speed * (1 - np.exp(-self.split(meters) / self.tau))
+
+    def project(self, meters: float, up: float = 0.0, depth: float = 0.0) -> tuple[float, float]:
+        """Caméra à 14 m de la ligne, à 1,5 m de hauteur, tournée de yaw_deg."""
+        x, z = (meters - 7.5) * (-1 if self.leftward else 1), 14 + depth
+        yaw = np.radians(self.yaw_deg)
+        x, z = x * np.cos(yaw) - z * np.sin(yaw), x * np.sin(yaw) + z * np.cos(yaw)
+        focal = 1250
+        return WIDTH / 2 + focal * x / z, HEIGHT / 2 - focal * (up - 1.5) / z
+
+    @property
+    def cones(self):
+        return [self.project(meters) for meters in (0, 5, 10, 15)]
+
+    def write(self, path: Path) -> Path:
+        rng = np.random.default_rng(1)
+        texture = cv2.GaussianBlur(rng.integers(0, 255, (HEIGHT, WIDTH, 3), np.uint8), (0, 0), 3)
+        field = np.clip(np.full_like(texture, (70, 130, 80)) + (texture.astype(int) - 127), 0, 255).astype(np.uint8)
+        field[: HEIGHT // 2] = np.clip(field[: HEIGHT // 2].astype(int) + 60, 0, 255)
+        for x, y in self.cones:
+            cv2.circle(field, (int(x), int(y)), 9, (0, 110, 255), -1)
+        noise = [np.repeat(rng.normal(0, 4, (HEIGHT, WIDTH, 1)).astype(np.int16), 3, 2) for _ in range(4)]
+        count = int((self.start + self.split(15) + 0.6) * self.fps)
+        times = (np.arange(count) + rng.uniform(-self.jitter, self.jitter, count)) / self.fps
+        times = np.maximum(times, 0)
+
+        def frames():
+            for index, time in enumerate(times):
+                image = field.copy()
+                self._runner(image, float(self.position(time)), time)
+                yield float(time), cv2.add(image, noise[index % 4], dtype=cv2.CV_8U)
+
+        audio = None
+        if self.sound:
+            signal = make_beep(self.beep)
+            signal = np.pad(signal, (0, max(0, int(times[-1] * 48000) - len(signal))))
+            audio = (48000, 0.4 * signal + rng.normal(0, 0.02, len(signal)))
+        write_video(path, frames(), audio)
+        return path
+
+    def _runner(self, image, meters, time):
+        depth = self.lane_offset
+        swing = 0.35 * np.sin(meters * 4) * min(1, meters)
+        point = lambda dx, up: tuple(int(round(v * 16)) for v in self.project(meters + dx, up, depth))
+        ppm = 1250 / 14
+        line = lambda a, b, color, width: cv2.line(image, point(*a), point(*b), color, max(1, int(width * ppm)), cv2.LINE_AA, 4)
+        for side in (1, -1):
+            line((0, 0.9), (side * swing, 0.08), (40, 40, 40), 0.13)
+            line((0, 1.4), (-side * swing, 1.0), (150, 170, 220), 0.09)
+        line((0, 0.9), (0, 1.4), (200, 40, 30), 0.3)
+        cv2.circle(image, point(0, 1.65), int(0.12 * ppm * 16), (150, 170, 220), -1, cv2.LINE_AA, 4)
