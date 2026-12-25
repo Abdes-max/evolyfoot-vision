@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS joueurs (
     educateur_id TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS tests (
     id TEXT PRIMARY KEY, joueur_id TEXT NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE,
-    cree_le TEXT NOT NULL, etape TEXT NOT NULL, erreur TEXT, mesures TEXT, conseil TEXT);
+    cree_le TEXT NOT NULL, etape TEXT NOT NULL, erreur TEXT, mesures TEXT, conseil TEXT,
+    exercice TEXT NOT NULL DEFAULT 'sprint');
 CREATE TABLE IF NOT EXISTS educateurs (
     id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, empreinte TEXT NOT NULL, admin INTEGER NOT NULL, cree_le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (
@@ -36,6 +37,8 @@ class Store:
             db.executescript(SCHEMA)
             if "educateur_id" not in {row["name"] for row in db.execute("PRAGMA table_info(joueurs)")}:
                 db.execute("ALTER TABLE joueurs ADD COLUMN educateur_id TEXT NOT NULL DEFAULT ''")
+            if "exercice" not in {row["name"] for row in db.execute("PRAGMA table_info(tests)")}:
+                db.execute("ALTER TABLE tests ADD COLUMN exercice TEXT NOT NULL DEFAULT 'sprint'")
             db.execute("UPDATE tests SET etape = 'echec', erreur = 'Analyse interrompue : relancer.' WHERE etape = 'analyse'")
 
     def _open(self) -> sqlite3.Connection:

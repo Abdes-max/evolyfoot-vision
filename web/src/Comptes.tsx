@@ -114,7 +114,7 @@ export function Compte({ email, admin, quitte }: { email: string; admin: boolean
   const [change, setChange] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Page titre="Mon compte" sous={email} retour="#/">
+    <Page titre="Mon compte" sous={email}>
       {admin && (
         <a className="bouton" href="#/educateurs">
           Gérer les éducateurs

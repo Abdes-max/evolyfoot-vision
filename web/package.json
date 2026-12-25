@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/barlow-condensed": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -1,4 +1,6 @@
+import sqlite3
 import time
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -135,3 +137,12 @@ def test_invalid_player_is_refused(client, body):
 
 def test_beep_is_a_wav_file(client):
     assert client.get("/api/bip.wav").content[:4] == b"RIFF"
+
+
+def test_ancienne_base_les_tests_deviennent_des_sprints(tmp_path):
+    with closing(sqlite3.connect(tmp_path / "application.db")) as db, db:
+        db.execute("CREATE TABLE tests (id TEXT PRIMARY KEY, joueur_id TEXT NOT NULL, cree_le TEXT NOT NULL, "
+                   "etape TEXT NOT NULL, erreur TEXT, mesures TEXT, conseil TEXT)")
+        db.execute("INSERT INTO tests (id, joueur_id, cree_le, etape) VALUES ('t', 'j', '2026-12-25', 'plots')")
+    assert Store(tmp_path).test("t")["exercice"] == "sprint"
+    assert Store(tmp_path).test("t")["exercice"] == "sprint"  # une seconde ouverture ne change rien

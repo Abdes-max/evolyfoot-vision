@@ -63,11 +63,14 @@
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.
 7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
-   Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Reste à constater le premier envoi, et à
-   déclarer dans les deux consoles la politique de confidentialité (`/confidentialite/`, même responsable qu'EvolyFoot).
+   Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Premier envoi
+   reçu des deux côtés, politique de confidentialité (`/confidentialite/`) déclarée dans les deux consoles.
+8. Décliner la charte violette et l'écran « Filmer un test » du site sur l'application mobile.
 
 ## Plus tard
 
+- Filmer un match, demandé par l'utilisateur : annoncé « Bientôt » dans l'écran « Filmer ». Tout reste à construire :
+  suivre plusieurs joueurs et le ballon, sans plots pour mesurer les distances.
 - Une vidéo tutoriel par exercice d'évaluation, sur le modèle de celle du sprint de 15 m : un coureur
   ou joueur adulte réaliste, et les règles de tournage à l'écran. À faire une fois le protocole de
   l'exercice fixé et essayé sur le terrain.

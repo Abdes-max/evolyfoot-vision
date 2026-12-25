@@ -1,12 +1,16 @@
+import "@fontsource-variable/manrope";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, DECONNECTE } from "./api";
+import { api, DECONNECTE, type Session } from "./api";
 import { Compte, Connexion, Educateurs, Installation } from "./Comptes";
-import { Accueil, PageJoueur } from "./Joueurs";
+import { ChoixJoueur, Filmer } from "./Filmer";
+import { Joueurs, PageJoueur } from "./Joueurs";
+import { Menu } from "./Menu";
 import { NouveauSprint } from "./NouveauSprint";
 import { PageTest } from "./PageTest";
+import { Tableau } from "./Tableau";
 import { Erreur, Page, useData } from "./ui";
 
 function App() {
@@ -26,14 +30,29 @@ function App() {
   if (session.etat === "installation") return <Installation reussie={reload} />;
   if (session.etat === "deconnecte") return <Connexion reussie={reload} />;
 
+  const compte = session.etat === "connecte";
+  return (
+    <div className="appli">
+      <Menu page={hash.split("/")[1] ?? ""} compte={compte} />
+      <Contenu hash={hash} session={session} reload={reload} />
+    </div>
+  );
+}
+
+function Contenu({ hash, session, reload }: { hash: string; session: Session; reload: () => Promise<void> }) {
   const [, page, id, suite] = hash.split("/");
-  if (page === "joueur" && id) return suite === "sprint" ? <NouveauSprint joueurId={id} /> : <PageJoueur id={id} />;
+  if (page === "joueur" && id) {
+    if (suite === "filmer") return <Filmer joueurId={id} />;
+    return suite === "sprint" ? <NouveauSprint joueurId={id} /> : <PageJoueur id={id} />;
+  }
+  if (page === "filmer") return id === "sprint" ? <ChoixJoueur id={id} /> : <Filmer />;
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
     if (page === "compte") return <Compte email={session.email} admin={session.admin} quitte={reload} />;
     if (page === "educateurs" && session.admin) return <Educateurs />;
   }
-  return <Accueil compte={session.etat === "connecte"} />;
+  if (page === "joueurs") return <Joueurs key={id} ajouter={id === "nouveau"} />;
+  return <Tableau />;
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -23,7 +23,7 @@ export function NouveauSprint({ joueurId }: { joueurId: string }) {
   }
 
   return (
-    <Page titre="Sprint 15 m" sous={joueur?.surnom} retour={`#/joueur/${joueurId}`}>
+    <Page titre="Sprint 15 m" sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
       {chargement && <Erreur texte={chargement} />}
       <section className="carte">
         <h2>Comment filmer, en 53 s</h2>

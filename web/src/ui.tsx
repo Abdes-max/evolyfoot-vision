@@ -31,13 +31,13 @@ export function useData<T>(load: () => Promise<T>, key: string) {
   return { ...state, reload };
 }
 
-export function Page({ titre, sous, retour, children }: { titre: string; sous?: string; retour?: string; children: ReactNode }) {
+export function Page({ titre, sous, retour, large, children }: { titre: string; sous?: string; retour?: string; large?: boolean; children: ReactNode }) {
   useEffect(() => {
     document.title = `${titre} · EvolyFoot Vision`;
     window.scrollTo(0, 0);
   }, [titre]);
   return (
-    <main>
+    <main className={large ? "large" : undefined}>
       <header>
         {retour && (
           <a className="retour" href={retour}>

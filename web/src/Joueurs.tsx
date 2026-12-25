@@ -1,12 +1,13 @@
 import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
+import { exercice } from "./exercices";
 import { date, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
 
-export function Accueil({ compte }: { compte: boolean }) {
+export function Joueurs({ ajouter }: { ajouter: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
-  const [ajout, setAjout] = useState(false);
+  const [ajout, setAjout] = useState(ajouter);
   return (
-    <Page titre="Joueurs" sous="Choisis un joueur pour filmer son sprint de 15 m.">
+    <Page titre="Joueurs" sous="Choisis un joueur pour voir ses tests ou en filmer un.">
       {error && <Erreur texte={error} reessayer={reload} />}
       {joueurs?.length === 0 && !ajout && <p className="vide">Aucun joueur pour l'instant. Ajoute le premier pour commencer.</p>}
       {joueurs && joueurs.length > 0 && (
@@ -39,11 +40,6 @@ export function Accueil({ compte }: { compte: boolean }) {
           Ajouter un joueur
         </button>
       ))}
-      {compte && (
-        <a className="bouton discret" href="#/compte">
-          Mon compte
-        </a>
-      )}
     </Page>
   );
 }
@@ -97,16 +93,16 @@ const ETAPES = { plots: "Plots à placer", analyse: "Analyse en cours", echec: "
 
 export function PageJoueur({ id }: { id: string }) {
   const { data: joueur, error, reload } = useData(() => api.joueur(id), id);
-  if (!joueur) return <Page titre="Joueur" retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
+  if (!joueur) return <Page titre="Joueur" retour="#/joueurs">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
   const fiables = joueur.tests.filter((test) => test.fiable && test.temps_15m_s !== null);
   return (
-    <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/">
-      <a className="bouton principal" href={`#/joueur/${id}/sprint`}>
-        Filmer un sprint
+    <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/joueurs">
+      <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
+        Filmer un test
       </a>
       {fiables.length > 1 && <Progression tests={fiables} />}
       {joueur.tests.length === 0 ? (
-        <p className="vide">Aucun test. Le premier sprint servira de point de départ.</p>
+        <p className="vide">Aucun test. Le premier servira de point de départ.</p>
       ) : (
         <section>
           <h2>Tests</h2>
@@ -115,7 +111,7 @@ export function PageJoueur({ id }: { id: string }) {
               <li key={test.id}>
                 <a href={`#/test/${test.id}`}>
                   <span>
-                    <strong>Sprint 15 m</strong>
+                    <strong>{exercice(test.exercice).nom}</strong>
                     <small>{date(test.cree_le)}</small>
                   </span>
                   {test.temps_15m_s === null ? (
@@ -138,7 +134,7 @@ export function PageJoueur({ id }: { id: string }) {
         confirmation={`Supprimer ${joueur.surnom}, ses tests et ses vidéos ? C'est définitif.`}
         action={async () => {
           await api.supprimerJoueur(id);
-          location.hash = "#/";
+          location.hash = "#/joueurs";
         }}
       />
     </Page>

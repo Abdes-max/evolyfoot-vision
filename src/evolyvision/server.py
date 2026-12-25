@@ -189,8 +189,14 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
         tests = store.tests(test["joueur_id"])
         return tests[: [t["id"] for t in tests].index(test["id"])]
 
+    def summary(test: dict) -> dict:
+        measures = test["mesures"] or {}
+        return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
+                "etape": test["etape"], "fiable": _reliable(test),
+                "temps_15m_s": measures.get("temps_15m_s"), "vitesse_max_m_s": measures.get("vitesse_max_m_s")}
+
     def view(test: dict) -> dict:
-        output = {key: test[key] for key in ("id", "joueur_id", "cree_le", "etape", "erreur", "conseil")}
+        output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}
         output["joueur"] = store.player(test["joueur_id"])["surnom"]
         image = store.test_folder(test["id"]) / "image.jpg"
         if test["etape"] in ("plots", "echec") and image.exists():
@@ -299,10 +305,13 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
     def list_players(coach: Coach):
         output = []
         for player in store.players(coach["id"]):
-            done = [test for test in store.tests(player["id"]) if test["etape"] == "termine"]
-            last = {"cree_le": done[-1]["cree_le"], "temps_15m_s": done[-1]["mesures"]["temps_15m_s"],
-                    "vitesse_max_m_s": done[-1]["mesures"]["vitesse_max_m_s"]} if done else None
-            output.append(player | {"dernier_test": last})
+            rows = store.tests(player["id"])
+            tests = [summary(test) for test in rows]
+            done = [test for test in tests if test["etape"] == "termine"]
+            sure = [SprintResult(**test["mesures"]) for test in rows if _reliable(test)]
+            trend = {row["mesure"]: row.get("evolution") for row in compare(sure[-1], sure[-2])} if len(sure) > 1 else {}
+            output.append(player | {"dernier_test": done[-1] if done else None, "tests": tests,
+                                    "evolution": trend.get(MEASURES["vitesse_max_m_s"][0])})
         return output
 
     @app.post("/api/joueurs", status_code=201)
@@ -312,10 +321,7 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
     @app.get("/api/joueurs/{player_id}")
     def get_player(player_id: str, coach: Coach):
         player = known_player(player_id, coach)
-        tests = [{"id": t["id"], "cree_le": t["cree_le"], "etape": t["etape"], "fiable": _reliable(t),
-                  "temps_15m_s": t["mesures"]["temps_15m_s"] if t["mesures"] else None,
-                  "vitesse_max_m_s": t["mesures"]["vitesse_max_m_s"] if t["mesures"] else None} for t in store.tests(player_id)]
-        return player | {"tests": tests}
+        return player | {"tests": [summary(test) for test in store.tests(player_id)]}
 
     @app.delete("/api/joueurs/{player_id}", status_code=204)
     def delete_player(player_id: str, coach: Coach):

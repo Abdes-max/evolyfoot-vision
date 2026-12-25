@@ -1,0 +1,75 @@
+import { api, CATEGORIES } from "./api";
+import { EXERCICES, exercice } from "./exercices";
+import { Erreur, Page, useData } from "./ui";
+
+/** Choix de l'exercice, puis du joueur. Depuis la fiche d'un joueur, seul l'exercice reste à choisir. */
+export function Filmer({ joueurId }: { joueurId?: string }) {
+  return (
+    <Page titre="Filmer un test" sous="Choisis l'exercice." retour={joueurId && `#/joueur/${joueurId}`} large>
+      <ul className="exercices">
+        {EXERCICES.map(({ id, nom, mesures, icone, pret }) => {
+          const contenu = (
+            <>
+              <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+                <path d={icone} />
+              </svg>
+              <span>
+                <strong>{nom}</strong>
+                <small>{mesures}</small>
+              </span>
+              {!pret && <span className="bientot">Bientôt</span>}
+            </>
+          );
+          return (
+            <li key={id} className={pret ? "carte" : "carte attente"}>
+              {pret ? <a href={joueurId ? `#/joueur/${joueurId}/${id}` : `#/filmer/${id}`}>{contenu}</a> : <div>{contenu}</div>}
+            </li>
+          );
+        })}
+      </ul>
+      {!joueurId && (
+        <section className="exercices">
+          <h2>Match</h2>
+          <div className="carte attente">
+            <div>
+              <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+                <path d="M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" />
+              </svg>
+              <span>
+                <strong>Filmer un match</strong>
+                <small>Toute l'équipe, sans plots</small>
+              </span>
+              <span className="bientot">Bientôt</span>
+            </div>
+          </div>
+        </section>
+      )}
+    </Page>
+  );
+}
+
+export function ChoixJoueur({ id }: { id: string }) {
+  const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+  return (
+    <Page titre={exercice(id).nom} sous="Quel joueur passe ?" retour="#/filmer">
+      {error && <Erreur texte={error} reessayer={reload} />}
+      {joueurs && joueurs.length > 0 && (
+        <ul className="liste">
+          {joueurs.map((joueur) => (
+            <li key={joueur.id}>
+              <a href={`#/joueur/${joueur.id}/${id}`}>
+                <strong>{joueur.surnom}</strong>
+                <small>{CATEGORIES[joueur.categorie]}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {joueurs && (
+        <a className="bouton" href="#/joueurs/nouveau">
+          Ajouter un joueur
+        </a>
+      )}
+    </Page>
+  );
+}

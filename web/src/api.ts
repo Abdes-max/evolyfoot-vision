@@ -3,9 +3,14 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
-export type JoueurListe = Joueur & { dernier_test: { cree_le: string; temps_15m_s: number; vitesse_max_m_s: number } | null };
-export type TestResume = { id: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
+export type Evolution = "progrès" | "recul" | "stable";
+/** `evolution` : vitesse maximale du dernier test fiable, comparée au précédent. */
+export type JoueurListe = JoueurDetail & {
+  dernier_test: (TestResume & { temps_15m_s: number; vitesse_max_m_s: number }) | null;
+  evolution: Evolution | null;
+};
 
 export type Mesure = {
   cle: "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
@@ -13,7 +18,7 @@ export type Mesure = {
   libelle: string;
   unite: string;
   valeur: number | null;
-  evolution: "progrès" | "recul" | "stable" | null;
+  evolution: Evolution | null;
   ecart: number | null;
   meilleur: number | null;
   part_du_meilleur: number | null;
@@ -28,6 +33,7 @@ export type Conseil = {
 export type Test = {
   id: string;
   joueur_id: string;
+  exercice: string;
   joueur: string;
   cree_le: string;
   etape: Etape;
