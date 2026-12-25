@@ -11,6 +11,7 @@ from evolyvision.render import write_card
 from evolyvision.shuttle import ShuttleResult
 from evolyvision.slalom import SlalomResult
 from evolyvision.sprint import SprintResult
+from evolyvision.wall import WallResult
 
 
 def sprint(**changes) -> SprintResult:
@@ -172,3 +173,11 @@ def test_juggling_advice():
     assert "En progrès. Touches en 30 s : 28 contre 20." in advice["constat"]
     advice = advise(build_request(juggled(12, 8), juggled(20, 8), "u10"))
     assert "En recul" in advice["constat"] and "Jongler" in advice["priorite"] and advice["exercices"]
+
+
+def test_wall_passes_advice():
+    def passed(passes):
+        return WallResult(statut="ok", alertes=[], passes=passes, depart_video_s=4.0, images_par_seconde=60)
+    assert "contre un mur" in advise(build_request(passed(14), None, "u10"))["priorite"]
+    advice = advise(build_request(passed(14), passed(18), "u12"))
+    assert "Passes en 30 s : 14 contre 18" in advice["constat"] and "contre un mur" in advice["priorite"]

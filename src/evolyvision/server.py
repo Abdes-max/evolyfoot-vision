@@ -242,7 +242,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
-                                                      "slalom_s", "plots_deplaces", "touches", "serie_max")}}
+                                                      "slalom_s", "plots_deplaces", "touches", "serie_max", "passes")}}
 
     def view(test: dict) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}

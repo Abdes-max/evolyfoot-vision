@@ -93,6 +93,10 @@ et tir restent évalués par le coach.
   Le ballon n'est pas suivi : le coach refait le passage s'il s'échappe.
 - Plots posés sur la caméra du téléphone, au choix : repères prédéfinis, ou quatre croix placées au doigt une fois par séance.
   Le repérage automatique affine ces croix ; s'il trouve les plots ailleurs, le test est « à vérifier ».
+- Passes contre un mur : sans plots. Ligne à 3 m du mur, mesurée au mètre ruban ; téléphone de côté à 6 m, mur d'un côté de
+  l'image et joueur de l'autre. Ballon posé et immobile 2 s sur la ligne : il donne l'échelle et la place du mur. 30 s comptées
+  depuis la première passe. Une passe compte quand le mur la renvoie ; la distance du joueur pendant le test n'est pas contrôlée.
+  Distance de 3 m à valider par un éducateur ; le pied utilisé n'est pas encore reconnu.
 - Jonglage : sans plots. Téléphone à 4 m, à hauteur de hanche, joueur de profil et visible en entier, 1 m libre autour.
   Ballon lâché des mains au bip ; 30 s comptées depuis la première touche. Ballon tombé : repris à la main, la série repart
   de zéro. Toute touche compte (pied, cuisse, tête) ; le pied utilisé n'est pas encore reconnu.

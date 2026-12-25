@@ -17,6 +17,7 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "passes": ("Passes en 30 s", "", False, 2),
     "touches": ("Touches en 30 s", "", False, 3),
     "serie_max": ("Plus longue série", "", False, 3),
     "slalom_s": ("Temps du slalom", "s", True, 0.15),
@@ -91,6 +92,7 @@ QUALITIES = {
     "freinage": (("Demi-tour (10 m, 15 m, 10 m)",), "Ralentir avant le plot, tourner court et repartir fort."),
     "ballon": (("Temps de l'aller-retour", "Temps du slalom", "Plots déplacés"), "Garder le ballon près du pied en accélérant."),
     "jonglage": (("Touches en 30 s", "Plus longue série"), "Jongler quelques minutes à chaque séance, sans chercher la hauteur."),
+    "passe": (("Passes en 30 s",), "Enchaîner contrôle et passe au sol contre un mur, des deux pieds."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
 VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
@@ -125,8 +127,8 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches"))
-    variety = BALL_VARIETY if shuttle or slalom or juggling else VARIETY
+    shuttle, slalom, juggling, wall = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes"))
+    variety = BALL_VARIETY if shuttle or slalom or juggling or wall else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
     def describe(names):
@@ -142,6 +144,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         priority = ("Travailler la conduite du ballon et le demi-tour." if shuttle
                     else "Travailler la conduite du ballon, par petites touches." if slalom
                     else "Jongler quelques minutes à chaque séance, sans chercher la hauteur." if juggling
+                    else "Enchaîner contrôle et passe au sol contre un mur, des deux pieds." if wall
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:

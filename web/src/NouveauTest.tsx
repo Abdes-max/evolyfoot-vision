@@ -5,7 +5,7 @@ import { Erreur, nombre, Page, texteErreur, useData } from "./ui";
 
 export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
-  const { consignes, metres, tutoriel } = PASSAGES[exercice];
+  const { consignes, metres, tutoriel, distance = "14 m, face au milieu" } = PASSAGES[exercice];
   const [part, setPart] = useState<number>();
   const [error, setError] = useState<string>();
   const envoi = useRef<ReturnType<typeof envoyerVideo>>(undefined);
@@ -35,12 +35,12 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
       )}
       <section className="carte">
         <h2>Avant de filmer</h2>
-        {exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {enumere(metres)} m.
           </li>}
-          <li>Téléphone à l'horizontale sur trépied, à {metres.length ? "14 m, face au milieu" : "4 m du joueur, à hauteur de hanche"}. Il ne bouge plus.</li>
+          <li>Téléphone à l'horizontale sur trépied, à {distance}. Il ne bouge plus.</li>
           <li>1080p à 60 images/s.</li>
           {consignes.map((consigne) => (
             <li key={consigne}>{consigne}</li>
@@ -181,6 +181,27 @@ function TerrainJonglage() {
       <text x="176" y="38">1 m</text>
       <text x="165" y="172">téléphone à 4 m,</text>
       <text x="165" y="190">joueur de profil</text>
+    </svg>
+  );
+}
+
+/** Les passes vues de dessus : 1 m = 34 unités. */
+function TerrainPasses() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 270" role="img" aria-label="Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu">
+      <path d="M165 232 L34 20 H296 Z" className="champ" />
+      <rect x="104" y="14" width="10" height="70" className="telephone" />
+      <text x="82" y="54">mur</text>
+      <line x1="216" y1="20" x2="216" y2="80" className="ligne" />
+      <path d="M206 44H120m7-5-7 5 7 5M120 58h86m-7-5 7 5-7 5" fill="none" className="ligne pointille" />
+      <circle cx="216" cy="50" r="6" className="plot" />
+      <circle cx="240" cy="50" r="9" className="telephone" />
+      <text x="275" y="54">joueur</text>
+      <text x="165" y="100">3 m</text>
+      <line x1="165" y1="110" x2="165" y2="222" className="cote" />
+      <text x="185" y="170">6 m</text>
+      <rect x="149" y="232" width="32" height="8" rx="2" className="telephone" />
+      <text x="165" y="260">téléphone</text>
     </svg>
   );
 }

@@ -56,7 +56,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
         <Carte titre="Analyse en cours">
           <ActivityIndicator color={colors.primary} />
           <Texte>
-            {metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : "Le ballon est suivi image par image. Compte 3 à 5 minutes."}
+            {metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : `Le ballon est suivi image par image. Compte ${test.exercice === "jonglage" ? "3 à 5 minutes" : "environ une minute"}.`}
             {" Tu peux quitter cette page : le résultat sera dans la liste des tests."}
           </Texte>
         </Carte>
@@ -102,13 +102,13 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} metres={PASSAGES[test.exercice].metres} />
+      <VideoAnnotee id={test.id} metres={PASSAGES[test.exercice].metres} genre={test.exercice === "passes" ? "passe" : "touche"} />
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id, metres }: { id: string; metres: number[] }) {
+function VideoAnnotee({ id, metres, genre }: { id: string; metres: number[]; genre: string }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => api.fichier(id, "video"), [api, id]), (l) => {
     l.muted = true;
@@ -119,7 +119,7 @@ function VideoAnnotee({ id, metres }: { id: string; metres: number[] }) {
       <Texte note>
         {metres.length
           ? `Les traits ${enumere(metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`
-          : "Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme."}
+          : `Chaque ${genre} comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.`}
       </Texte>
     </Carte>
   );
@@ -153,6 +153,14 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   const slalom = valeur("slalom_s");
   const dix = valeur("temps_10m_s");
   const demiTour = valeur("demi_tour_s") ?? 0;
+  const passes = valeur("passes");
+  if (passes !== null)
+    return (
+      <View style={styles.course}>
+        <Text style={styles.chrono}>{`${passes} passe${passes > 1 ? "s" : ""}`}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>En 30 s contre le mur</Text>
+      </View>
+    );
   const touches = valeur("touches");
   if (touches !== null)
     return (

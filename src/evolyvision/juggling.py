@@ -80,8 +80,11 @@ class BallTrack:
     end: float
 
 
-def _possible_flights(times: np.ndarray, spots: list[np.ndarray], size: float, pull: float) -> list[Flight]:
-    """Chaque paire de positions proches dans le temps définit un vol ; on garde celles que d'autres positions confirment."""
+def possible_flights(times: np.ndarray, spots: list[np.ndarray], size: float, pull: float, meter: float,
+                     fastest: tuple[float, float] = (9, 4)) -> list[Flight]:
+    """Chaque paire de positions proches dans le temps définit un vol ; on garde celles que d'autres positions confirment.
+
+    `meter` : pixels par mètre. `fastest` : plus grandes vitesses possibles, totale et horizontale, en m/s."""
     step, tolerance = float(np.median(np.diff(times))), 0.25 * size
     index = np.concatenate([np.full(len(found), i) for i, found in enumerate(spots)]).astype(int)
     found = np.concatenate(spots)
@@ -95,8 +98,8 @@ def _possible_flights(times: np.ndarray, spots: list[np.ndarray], size: float, p
         for b in seeds[(when[seeds] > when[a] + 0.055) & (when[seeds] < when[a] + 0.35)]:
             gap = when[b] - when[a]
             speed = (found[b, :2] - found[a, :2]) / gap - [0, pull * gap / 2]
-            if np.hypot(*speed) > 9 * pull / GRAVITY or abs(speed[0]) > 4 * pull / GRAVITY:
-                continue  # plus vite qu'un ballon jonglé
+            if np.hypot(*speed) > fastest[0] * meter or abs(speed[0]) > fastest[1] * meter:
+                continue
             first, last = np.searchsorted(when, [when[a] - 1.1, when[a] + 1.1])
             path = Flight(when[a], when[b], found[a, :2], speed, pull, size).at(when[first:last])
             near = np.flatnonzero(np.hypot(*(found[first:last, :2] - path).T) < tolerance) + first
@@ -117,7 +120,7 @@ def _possible_flights(times: np.ndarray, spots: list[np.ndarray], size: float, p
     return list(flights.values())
 
 
-def _best_sequence(flights: list[Flight]) -> tuple[float, list[Flight]]:
+def best_sequence(flights: list[Flight]) -> tuple[float, list[Flight]]:
     """Suite de vols qui ne se chevauchent pas et explique le plus d'images."""
     flights = sorted(flights, key=lambda flight: flight.end)
     ends, totals, choices = np.array([flight.end for flight in flights]), [0.0], []
@@ -143,7 +146,7 @@ def find_flights(times: np.ndarray, spots: list[np.ndarray]) -> list[Flight]:
         raise VideoError("Ballon introuvable : filmer à 4 m, le joueur en entier, avec un ballon bien visible.")
     size = float(np.median(clear[:, 2:4].min(axis=1)))
     # Le diamètre mesuré est approché : l'échelle retenue est celle qui explique le mieux les chutes.
-    tries = [_best_sequence(_possible_flights(times, spots, size, scale * GRAVITY * size / BALL_M))
+    tries = [best_sequence(possible_flights(times, spots, size, scale * GRAVITY * size / BALL_M, scale * size / BALL_M))
              for scale in (0.7, 0.8, 0.9, 1.0, 1.1, 1.25)]
     return max(tries, key=lambda result: result[0])[1]
 

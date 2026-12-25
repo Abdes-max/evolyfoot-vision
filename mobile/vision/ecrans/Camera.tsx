@@ -23,6 +23,8 @@ import { Calibrage, enOrdre } from "./Calibrage";
 
 const CADENCE = 60;
 const CHAMP_M = 19; // largeur filmée visée : 15 m de course, 3 m pour finir de courir, 1 m de marge
+/** Passes : mur, ligne à 3 m, et largeur filmée à 6 m. */
+const MUR = { metres: [0, 3], avant: 2, champ: 7.7 };
 const BIP = require("../../assets/bip.wav");
 
 type Phase = "cadrage" | "attente" | "course" | "fin";
@@ -82,6 +84,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [versLaGauche, setVersLaGauche] = useState(false);
   const { metres, avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const mur = exercice === "passes";
   const [plots, setPlots] = useState(calibrages[String(metres)]);
   const [reglage, setReglage] = useState(false);
   function garder(nouveaux: Point[] | undefined) {
@@ -210,6 +213,8 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         <Calibrage plots={plots} metres={metres} deplacer={reglage ? setPlots : undefined} />
       ) : metres.length ? (
         <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
+      ) : mur ? (
+        <Reperes versLaGauche={versLaGauche} avant={MUR.avant} metres={MUR.metres} champ={MUR.champ} noms={["Mur", "Ballon"]} />
       ) : (
         <Cadre />
       )}
@@ -219,7 +224,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? "À vos marques" : metres.length ? "Partez !" : "Jongle !"}
+          {phase === "attente" ? "À vos marques" : metres.length ? "Partez !" : mur ? "Passe !" : "Jongle !"}
         </Text>
       ) : null}
       <View style={styles.bas}>
@@ -242,9 +247,11 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
                 ? "Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis."
                 : plots
                   ? "Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile."
-                  : !metres.length
-                    ? "Place le joueur de profil dans le cadre, les pieds sur la ligne du bas. Lance quand il a le ballon en mains."
-                    : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
+                  : mur
+                    ? "Place le mur et le ballon posé sur leurs repères, à 3 m l'un de l'autre. Lance quand le ballon est immobile."
+                    : !metres.length
+                      ? "Place le joueur de profil dans le cadre, les pieds sur la ligne du bas. Lance quand il a le ballon en mains."
+                      : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
               {son || !metres.length ? "" : " Micro refusé : la réaction ne sera pas mesurée."}
             </Text>
             <View style={styles.boutons}>
@@ -257,7 +264,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
                   }}
                 />
               ) : null}
-              {plots || !metres.length ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
+              {plots || !(metres.length || mur) ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
               <Bouton genre="principal" libelle="Lancer le départ" disabled={!prete} onPress={lancer} />
             </View>
           </>
@@ -278,21 +285,21 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
 }
 
 /** Place d'un repère prédéfini, en part de la largeur de l'image. */
-function part(metres: number, avant: number, versLaGauche: boolean) {
-  const place = (metres + avant) / CHAMP_M;
+function part(metres: number, avant: number, versLaGauche: boolean, champ = CHAMP_M) {
+  const place = (metres + avant) / champ;
   return versLaGauche ? 1 - place : place;
 }
 
 /** Où doivent tomber les plots dans l'image, calés sur le cadre 16:9 réellement filmé. */
-function Reperes({ versLaGauche, avant, metres }: { versLaGauche: boolean; avant: number; metres: number[] }) {
+function Reperes({ versLaGauche, avant, metres, champ, noms }: { versLaGauche: boolean; avant: number; metres: number[]; champ?: number; noms?: string[] }) {
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const largeur = Math.min(zone.width, (zone.height * 16) / 9);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.milieu]} onLayout={(e) => setZone(e.nativeEvent.layout)}>
       <View style={{ width: largeur, height: (largeur * 9) / 16 }}>
-        {metres.map((distance) => (
-          <View key={distance} style={[styles.repere, { left: `${part(distance, avant, versLaGauche) * 100}%` }]}>
-            <Text style={styles.metres}>{distance} m</Text>
+        {metres.map((distance, i) => (
+          <View key={distance} style={[styles.repere, { left: `${part(distance, avant, versLaGauche, champ) * 100}%` }]}>
+            <Text style={styles.metres}>{noms ? noms[i] : `${distance} m`}</Text>
             <View style={styles.trait} />
           </View>
         ))}
@@ -326,7 +333,7 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrir
         {erreur ? <Erreur texte={erreur} /> : null}
         {part === undefined ? (
           <>
-            <Text style={styles.consigne}>{`Le joueur et ${props.passage.exercice === "jonglage" ? "le ballon" : "tous les plots"} sont visibles ${props.aVoir} ?`}</Text>
+            <Text style={styles.consigne}>{`Le joueur et ${props.passage.exercice === "jonglage" ? "le ballon" : props.passage.exercice === "passes" ? "le mur" : "tous les plots"} sont visibles ${props.aVoir} ?`}</Text>
             <View style={styles.boutons}>
               <Bouton libelle="Refaire" onPress={props.refaire} />
               <Bouton genre="principal" libelle="Envoyer" onPress={() => void envoyer(uri)} />

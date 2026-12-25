@@ -42,15 +42,15 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
   );
 }
 
-/** Ce que suit la progression de chaque exercice. Seuls une vitesse et un nombre de touches doivent monter. */
-const SUIVIS: Record<string, string> = { sprint: "Entre parenthèses, le temps à 15 m", slalom: "Temps du slalom", "aller-retour": "Temps total", jonglage: "Touches en 30 s" };
+/** Ce que suit la progression de chaque exercice. Une vitesse et un nombre doivent monter, un temps descendre. */
+const SUIVIS: Record<string, string> = { sprint: "Entre parenthèses, le temps à 15 m", slalom: "Temps du slalom", "aller-retour": "Temps total", jonglage: "Touches en 30 s", passes: "Passes en 30 s" };
 
 /** Derniers tests fiables d'un exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
   const sprint = tests[0].exercice === "sprint";
-  const monte = sprint || tests[0].exercice === "jonglage";
-  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s ?? test.touches)!);
+  const monte = sprint || ["jonglage", "passes"].includes(tests[0].exercice);
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s ?? test.touches ?? test.passes)!);
   const record = monte ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
   const part = (test: TestResume) => (monte ? valeur(test) / record : record / valeur(test));
   return (

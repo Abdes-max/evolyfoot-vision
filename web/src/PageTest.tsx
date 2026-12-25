@@ -56,7 +56,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>Analyse en cours</h2>
           <progress />
-          <p>{metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : "Le ballon est suivi image par image. Compte 3 à 5 minutes."} Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
+          <p>{metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : `Le ballon est suivi image par image. Compte ${test.exercice === "jonglage" ? "3 à 5 minutes" : "environ une minute"}.`} Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} />}
@@ -108,8 +108,8 @@ function Resultat({ test }: { test: Test }) {
         <h2>Vidéo annotée</h2>
         <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
         <p className="note">
-          {test.exercice === "jonglage"
-            ? "Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme."
+          {!PASSAGES[test.exercice].metres.length
+            ? `Chaque ${test.exercice === "passes" ? "passe" : "touche"} comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.`
             : `Les traits ${enumere(PASSAGES[test.exercice].metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`}
         </p>
       </section>
@@ -143,6 +143,17 @@ function Resultat({ test }: { test: Test }) {
 /** La course sur sa ligne de plots : le temps de passage à chaque distance. */
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const passes = valeur("passes");
+  if (passes !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {passes}
+          <small> passe{passes > 1 && "s"}</small>
+        </p>
+        <p>En 30 s contre le mur</p>
+      </section>
+    );
   const touches = valeur("touches");
   if (touches !== null)
     return (

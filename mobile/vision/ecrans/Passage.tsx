@@ -10,14 +10,14 @@ import { colors, radii, spacing } from "../theme";
 import { Avancement, Bouton, Carte, Erreur, Page, Texte } from "../ui";
 import { useEnvoi } from "../useEnvoi";
 
-const consignesCommunes = (plots: boolean) => [
-  `Téléphone à l'horizontale sur trépied, à ${plots ? "14 m, face au milieu" : "4 m du joueur, à hauteur de hanche"}. Il ne bouge plus.`,
+const consignesCommunes = (distance: string) => [
+  `Téléphone à l'horizontale sur trépied, à ${distance}. Il ne bouge plus.`,
   "Personne d'autre dans l'image.",
 ];
 
 export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; ouvrirTest: (id: string) => void }) {
   const { url } = useApi();
-  const { metres, consignes, tutoriel: fichier } = PASSAGES[props.exercice];
+  const { metres, consignes, tutoriel: fichier, distance = "14 m, face au milieu" } = PASSAGES[props.exercice];
   const tutoriel = useVideoPlayer(fichier ? `${url}/${fichier}.mp4` : null);
   const { part, erreur, envoyer } = useEnvoi({ joueurId: props.joueurId, exercice: props.exercice }, props.ouvrirTest);
   const [choisie, setChoisie] = useState<string>();
@@ -52,9 +52,9 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         </Carte>
       ) : null}
       <Carte titre="Avant de filmer">
-        {props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
+        {props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
         {metres.length ? <Texte>{`• ${metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : ${enumere(metres)} m.`}</Texte> : null}
-        {[...consignesCommunes(metres.length > 0), ...consignes].map((consigne) => (
+        {[...consignesCommunes(distance), ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
         ))}
       </Carte>
@@ -173,6 +173,40 @@ function TerrainJonglage() {
         </SvgText>
         <SvgText x={165} y={190} {...texte}>
           joueur de profil
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Les passes vues de dessus : 1 m = 34 unités. */
+function TerrainPasses() {
+  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu">
+      <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
+        <Path d="M165 232 L34 20 H296 Z" fill={colors.primarySoft} />
+        <Rect x={104} y={14} width={10} height={70} fill={colors.ink} />
+        <SvgText x={82} y={54} {...texte}>
+          mur
+        </SvgText>
+        <Line x1={216} y1={20} x2={216} y2={80} stroke={colors.muted} strokeWidth={2} />
+        <Path d="M206 44H120m7-5-7 5 7 5M120 58h86m-7-5 7 5-7 5" stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+        <Circle cx={216} cy={50} r={6} fill={colors.orange} />
+        <Circle cx={240} cy={50} r={9} fill={colors.primary} />
+        <SvgText x={275} y={54} {...texte}>
+          joueur
+        </SvgText>
+        <SvgText x={165} y={100} {...texte}>
+          3 m
+        </SvgText>
+        <Line x1={165} y1={110} x2={165} y2={222} stroke={colors.primary} strokeDasharray="4 4" />
+        <SvgText x={185} y={170} {...texte}>
+          6 m
+        </SvgText>
+        <Rect x={149} y={232} width={32} height={8} rx={2} fill={colors.primary} />
+        <SvgText x={165} y={260} {...texte}>
+          téléphone
         </SvgText>
       </Svg>
     </View>

@@ -1,3 +1,4 @@
+import itertools
 import sqlite3
 import time
 from contextlib import closing
@@ -7,8 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from synthetic import Juggling, Scene, Shuttle, Slalom
 from test_juggling import fake_detect
+from test_wall import Passes
 
-from evolyvision import juggling, server
+from evolyvision import juggling, server, wall
 from evolyvision.sprint import SprintResult
 from evolyvision.store import Store
 
@@ -200,6 +202,17 @@ def test_juggling_needs_no_cones(client, player, tmp_path, monkeypatch):
     assert test["etape"] == "echec" and "Ballon introuvable" in test["erreur"] and "taille_image" not in test
     refusal = client.post(f"/api/tests/{test['id']}/analyse", json={"plots": [[1, 1]] * 4})
     assert refusal.status_code == 422 and "sans plots" in refusal.json()["detail"]
+
+
+def test_wall_passes_from_upload_to_result(client, player, tmp_path, monkeypatch):
+    scene = Passes(length=6, seed=3)
+    monkeypatch.setattr(wall, "detect", scene.detect(itertools.repeat(0.0), 0, 0))
+    test = client.post(f"/api/joueurs/{player['id']}/tests", params={"exercice": "passes"},
+                       content=scene.write(tmp_path / "m.mp4").read_bytes()).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine", test
+    assert [row["cle"] for row in test["mesures"]] == ["passes"]
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["passes"] == test["mesures"][0]["valeur"] >= 2
 
 
 @pytest.mark.parametrize("query", [{"exercice": "jonglage", "plots": [0.1, 0.5] * 4},
