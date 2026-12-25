@@ -194,9 +194,10 @@ export function AConfirmer({ email }: { email: string }) {
   return (
     <section className="alerte" role="status">
       <p>
-        {etat === "envoye" ? "Un lien vient de partir à " : "Confirme ton adresse e-mail avec le lien reçu à "}
+        {etat === "envoye" ? "Un lien vient de partir à " : "Ton adresse e-mail reste à confirmer : "}
         <strong>{email}</strong>.
       </p>
+      <p className="note">Ouvre le lien envoyé par EvolyFoot Vision. Regarde aussi dans les courriers indésirables.</p>
       {error && <p>{error}</p>}
       {etat !== "envoye" && (
         <button disabled={etat === "envoi"} onClick={() => {
@@ -207,7 +208,7 @@ export function AConfirmer({ email }: { email: string }) {
             setEtat("attente");
           });
         }}>
-          Renvoyer le lien
+          Recevoir un nouveau lien
         </button>
       )}
     </section>
