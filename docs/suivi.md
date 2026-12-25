@@ -21,6 +21,8 @@
 - Première version de l'application web (`web/`, `evolyvision serveur`) : joueurs, envoi de la vidéo,
   pointage des plots, mesures, progression, conseil. Essayée dans Chromium, format téléphone, avec
   des sprints de synthèse.
+- Application en ligne sur `vision.evolyfoot.com` depuis le 25 décembre 2026, avec un mot de passe commun.
+  Parcours complet essayé à cette adresse avec un sprint de synthèse : 2,848 s mesurées pour 2,84 s.
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 
@@ -41,8 +43,9 @@
 3. Faire relire par un éducateur les étiquettes `travaille` de `src/evolyvision/exercices.json`,
    attribuées par Claude.
 4. Fixer le tracé du slalom avant de coder son analyse.
-5. Mettre l'application en ligne sur `vision.evolyfoot.com`, sans impact sur EvolyFoot : connexion par mot
-   de passe et conteneur prêts, étapes restantes dans [`mise-en-ligne.md`](mise-en-ligne.md).
+5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
+   redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
+6. Sauvegarder les données de l'application en ligne.
 
 ## Plus tard
 
