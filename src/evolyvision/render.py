@@ -7,8 +7,9 @@ import cv2
 
 from .calibration import CONE_METERS, LineCalibration
 from .sprint import SprintResult
+from .stabilise import steady_frames
 from .tracking import Track
-from .video import read_frames, write_video
+from .video import write_video
 
 GREEN, ORANGE, WHITE = (60, 190, 30), (40, 140, 255), (255, 255, 255)
 
@@ -23,7 +24,7 @@ def write_annotated(source: Path, target: Path, track: Track, calibration: LineC
     splits = [(10, result.temps_10m_s), (15, result.temps_15m_s)]
 
     def frames():
-        for time, image in read_frames(source):
+        for time, image in steady_frames(source, track.camera):
             image = image.copy()
             for meters in CONE_METERS:
                 x, y = map(int, calibration.to_pixel(meters))

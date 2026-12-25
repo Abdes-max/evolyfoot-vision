@@ -1,4 +1,4 @@
-"""Suivi du joueur : caméra fixe, un seul joueur, donc différence avec le décor vide."""
+"""Suivi du joueur : images recalées sur la première, un seul joueur, donc différence avec le décor vide."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from .calibration import LineCalibration
+from .stabilise import camera_motion, steady_frames
 from .video import VideoError, read_frames
 
 BACKGROUND_SAMPLES = 31
@@ -22,6 +23,7 @@ class Track:
     camera_shift_px: float
     crowded_ratio: float
     size: tuple[int, int] = field(default=(0, 0))
+    camera: dict[float, np.ndarray] = field(default_factory=dict)  # recalage appliqué, vide si téléphone fixe
 
 
 def _region(calibration: LineCalibration, height: int) -> slice:
@@ -33,14 +35,14 @@ def _region(calibration: LineCalibration, height: int) -> slice:
     return slice(top, bottom)
 
 
-def _background(path: Path, region: slice) -> tuple[np.ndarray, np.ndarray, float, tuple[int, int]]:
+def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np.ndarray, float, tuple[int, int]]:
     """Décor sans le joueur : médiane d'images réparties selon le mouvement, pas selon le temps.
 
     Un joueur qui attend longtemps au départ apparaîtrait sinon dans le décor.
     """
     times, motion, previous, size = [], [], None, (0, 0)
     first = last = None
-    for time, image in read_frames(path):
+    for time, image in steady_frames(path, camera):
         size = image.shape[:2]
         gray = cv2.cvtColor(image[region], cv2.COLOR_BGR2GRAY)
         small = cv2.GaussianBlur(cv2.resize(gray, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA), (5, 5), 0)
@@ -57,19 +59,20 @@ def _background(path: Path, region: slice) -> tuple[np.ndarray, np.ndarray, floa
         raise VideoError("Aucun mouvement détecté sur le parcours.")
     progress = np.cumsum(energy) / energy.sum()
     wanted = set(np.searchsorted(progress, np.linspace(0.02, 0.98, BACKGROUND_SAMPLES)).tolist())
-    samples = [image[region].copy() for index, (_, image) in enumerate(read_frames(path)) if index in wanted]
+    samples = [image[region].copy() for index, (_, image) in enumerate(steady_frames(path, camera)) if index in wanted]
     return np.array(times), np.median(samples, axis=0).astype(np.uint8), float(np.hypot(*shift)), size
 
 
 def track_player(path: Path, calibration: LineCalibration) -> Track:
     height = next(read_frames(path))[1].shape[0]
     region = _region(calibration, height)
-    frame_times, background, shift, size = _background(path, region)
+    camera, _ = camera_motion(path)
+    frame_times, background, shift, size = _background(path, region, camera)
     ppm = calibration.pixels_per_meter
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(0.08 * ppm)) | 1,) * 2)
     minimum_area = 0.06 * ppm**2
     times, xs, boxes, crowded = [], [], {}, 0
-    for time, image in read_frames(path):
+    for time, image in steady_frames(path, camera):
         difference = cv2.absdiff(image[region], background).max(axis=2)
         mask = (cv2.medianBlur(difference, 5) > DIFFERENCE_THRESHOLD).astype(np.uint8)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
@@ -92,4 +95,4 @@ def track_player(path: Path, calibration: LineCalibration) -> Track:
         boxes[time] = (int(x), int(y + region.start), int(w), int(h))
     if len(times) < 30:
         raise VideoError("Joueur introuvable sur le parcours.")
-    return Track(frame_times, np.array(times), np.array(xs), boxes, shift, crowded / len(times), size)
+    return Track(frame_times, np.array(times), np.array(xs), boxes, shift, crowded / len(times), size, camera)

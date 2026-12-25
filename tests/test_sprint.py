@@ -15,6 +15,7 @@ SCENES = {
     "vers_la_gauche": Scene(leftward=True),
     "camera_de_biais": Scene(yaw_deg=8),
     "longue_attente": Scene(beep=9),
+    "telephone_a_la_main": Scene(shake_px=50),
 }
 
 

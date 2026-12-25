@@ -78,7 +78,8 @@ def measure_sprint(track: Track, calibration: LineCalibration, beeps: list[float
         raise VideoError(f"Plots incohérents (écart de {calibration.max_error_m:.2f} m) : vérifier leurs positions.")
     if calibration.max_error_m > 0.08:
         alerts.append(f"Plots imprécis : écart de {calibration.max_error_m:.2f} m.")
-    smooth, _ = _local_fit(t, m, t, 0.07)
+    # Assez d'images de chaque côté, même à 30 images/s.
+    smooth, _ = _local_fit(t, m, t, max(0.07, 2.3 * float(np.median(np.diff(track.frame_times)))))
     _, speed = _local_fit(t, m, t, 0.2)
     start = _movement_start(t, m, speed)
 

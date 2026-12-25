@@ -24,6 +24,7 @@ class Scene:
     yaw_deg: float = 0.0
     sound: bool = True
     lane_offset: float = 0.0  # joueur décalé derrière les plots
+    shake_px: float = 0.0  # téléphone tenu à la main : lente dérive et tremblement
 
     @property
     def start(self) -> float:
@@ -68,6 +69,8 @@ class Scene:
             for index, time in enumerate(times):
                 image = field.copy()
                 self._runner(image, float(self.position(time)), time)
+                if self.shake_px:
+                    image = cv2.warpAffine(image, self._hand(time), (WIDTH, HEIGHT), borderMode=cv2.BORDER_REFLECT)
                 yield float(time), cv2.add(image, noise[index % 4], dtype=cv2.CV_8U)
 
         audio = None
@@ -77,6 +80,14 @@ class Scene:
             audio = (48000, 0.4 * signal + rng.normal(0, 0.02, len(signal)))
         write_video(path, frames(), audio)
         return path
+
+    def _hand(self, time):
+        """Nul à la première image, où les plots sont pointés."""
+        x = self.shake_px * (0.8 * np.sin(0.9 * time) + 0.2 * np.sin(11 * time))
+        y = self.shake_px * (0.5 * np.sin(0.6 * time) + 0.1 * np.sin(13 * time))
+        matrix = cv2.getRotationMatrix2D((WIDTH / 2, HEIGHT / 2), 0.02 * x, 1)
+        matrix[:, 2] += x, y
+        return matrix
 
     def _runner(self, image, meters, time):
         depth = self.lane_offset
