@@ -10,7 +10,21 @@ Cadrage et protocole de tournage : [`docs/cadrage.md`](docs/cadrage.md).
     python3 -m venv .venv
     .venv/bin/pip install -e '.[dev]'
 
-## Analyser un sprint
+## Application web
+
+    cd web && npm ci && npm run build && cd ..   # une fois, puis après chaque changement de web/
+    .venv/bin/evolyvision serveur                # http://127.0.0.1:8200
+
+Parcours : joueur, vidéo du sprint, 4 plots à toucher, puis mesures, vidéo annotée et conseil.
+Données dans `donnees/`, exclu de Git. La vidéo d'origine est supprimée après l'analyse ; une vidéo
+jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
+
+**Pas de mot de passe** : le serveur n'écoute que sur la machine locale. Ne pas l'ouvrir sur Internet
+en l'état. Depuis un ordinateur : `ssh -L 8200:127.0.0.1:8200 <serveur>`, puis http://127.0.0.1:8200.
+
+Pour développer : `evolyvision serveur` d'un côté, `npm run dev` dans `web/` de l'autre.
+
+## Analyser un sprint en ligne de commande
 
     # 1. Image quadrillée pour lire la position des plots, en pixels
     .venv/bin/evolyvision reperes videos/essai.mov resultats/reperes.png

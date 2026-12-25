@@ -1,0 +1,82 @@
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+
+export const nombre = (value: number, digits = 2) =>
+  value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : "Une erreur est survenue. Réessaie.");
+
+/** Charge une donnée, et la recharge à la demande. */
+export function useData<T>(load: () => Promise<T>, key: string) {
+  const [state, setState] = useState<{ data?: T; error?: string }>({});
+  const latest = useRef(load);
+  latest.current = load;
+  const turn = useRef(0);
+  const reload = useCallback(async () => {
+    const mine = ++turn.current;
+    try {
+      const data = await latest.current();
+      if (mine === turn.current) setState({ data });
+    } catch (error) {
+      if (mine === turn.current) setState((before) => ({ ...before, error: texteErreur(error) }));
+    }
+  }, []);
+  useEffect(() => {
+    setState({});
+    void reload();
+    return () => void turn.current++;
+  }, [key, reload]);
+  return { ...state, reload };
+}
+
+export function Page({ titre, sous, retour, children }: { titre: string; sous?: string; retour?: string; children: ReactNode }) {
+  useEffect(() => {
+    document.title = `${titre} · EvolyFoot Vision`;
+    window.scrollTo(0, 0);
+  }, [titre]);
+  return (
+    <main>
+      <header>
+        {retour && (
+          <a className="retour" href={retour}>
+            ‹ Retour
+          </a>
+        )}
+        <h1>{titre}</h1>
+        {sous && <p className="sous">{sous}</p>}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+export function Erreur({ texte, reessayer }: { texte: string; reessayer?: () => void }) {
+  return (
+    <div className="erreur" role="alert">
+      <p>{texte}</p>
+      {reessayer && <button onClick={reessayer}>Réessayer</button>}
+    </div>
+  );
+}
+
+/** Suppression en deux temps : le premier appui demande confirmation. */
+export function Supprimer({ libelle, confirmation, action }: { libelle: string; confirmation: string; action: () => Promise<void> }) {
+  const [asked, setAsked] = useState(false);
+  const [error, setError] = useState<string>();
+  if (!asked)
+    return (
+      <button className="discret" onClick={() => setAsked(true)}>
+        {libelle}
+      </button>
+    );
+  return (
+    <div className="erreur" role="alert">
+      <p>{error ?? confirmation}</p>
+      <div className="rangee">
+        <button className="danger" onClick={() => action().catch((reason) => setError(texteErreur(reason)))}>
+          Supprimer
+        </button>
+        <button onClick={() => setAsked(false)}>Annuler</button>
+      </div>
+    </div>
+  );
+}

@@ -24,6 +24,10 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
       - name: Installer
         run: pip install -e '.[dev]'
 
@@ -32,6 +36,11 @@ jobs:
 
       - name: Tests
         run: pytest -n auto
+
+      # Avant le paquet : les pages construites en font partie.
+      - name: Construire l'application web
+        working-directory: web
+        run: npm ci && npm run build
 
       - name: Construire le paquet
         run: python -m build --wheel
@@ -44,3 +53,4 @@ jobs:
           cd /tmp
           /tmp/essai/bin/python -c "from evolyvision.advice import load_exercises as l; assert len(l('u10') + l('u12')) == 13"
           /tmp/essai/bin/evolyvision bip bip.wav
+          /tmp/essai/bin/python -c "from importlib.resources import files; assert files('evolyvision').joinpath('static/index.html').is_file()"

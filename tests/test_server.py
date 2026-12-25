@@ -1,0 +1,122 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from synthetic import Scene
+
+from evolyvision import server
+from evolyvision.sprint import SprintResult
+from evolyvision.store import Store
+
+FAST = Scene(top_speed=7.6)
+
+
+def result(**changes) -> dict:
+    values = dict(statut="ok", alertes=[], temps_10m_s=2.2, temps_15m_s=2.9, vitesse_max_m_s=7.0, vitesse_depart_m_s=3.6,
+                  reaction_s=0.3, depart_video_s=3.0, bip_video_s=2.7, images_par_seconde=60.0, erreur_plots_m=0.01)
+    return SprintResult(**values | changes).to_dict()
+
+
+@pytest.fixture
+def client(tmp_path):
+    with TestClient(server.create_app(tmp_path / "donnees")) as client:
+        yield client
+
+
+@pytest.fixture
+def player(client):
+    return client.post("/api/joueurs", json={"surnom": " Sam ", "categorie": "u12"}).json()
+
+
+def finished(folder, player_id, test_id, **changes):
+    store = Store(folder)
+    store.add_test(test_id, player_id)
+    store.finish(test_id, result(**changes), None)
+
+
+def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
+    video = FAST.write(tmp_path / "s.mp4").read_bytes()
+    test = client.post(f"/api/joueurs/{player['id']}/tests", content=video).json()
+    assert test["etape"] == "plots"
+    assert client.get(f"/api/tests/{test['id']}/image").headers["content-type"] == "image/jpeg"
+
+    url = f"/api/tests/{test['id']}"
+    assert client.post(f"{url}/analyse", json={"plots": FAST.cones}).status_code == 202
+    assert client.post(f"{url}/analyse", json={"plots": FAST.cones}).status_code == 409
+    limit = time.monotonic() + 120
+    while (test := client.get(url).json())["etape"] == "analyse" and time.monotonic() < limit:
+        time.sleep(0.3)
+
+    assert test["etape"] == "termine", test
+    values = {row["cle"]: row["valeur"] for row in test["mesures"]}
+    assert values["temps_15m_s"] == pytest.approx(FAST.split(15), abs=0.05)
+    assert test["fiable"] and len(test["conseil"]["exercices"]) == 2
+    assert client.get(f"{url}/video").headers["content-type"] == "video/mp4"
+    # La vidéo brute est supprimée, la vidéo annotée reste.
+    assert [p.name for p in (tmp_path / "donnees" / "tests" / test["id"]).iterdir()] == ["annotee.mp4"]
+
+
+def test_measures_are_compared_with_the_player_own_history(client, player, tmp_path):
+    folder = tmp_path / "donnees"
+    finished(folder, player["id"], "a", temps_15m_s=2.7)
+    finished(folder, player["id"], "b", temps_15m_s=3.0)
+    finished(folder, player["id"], "douteux", temps_15m_s=1.0, alertes=["Le téléphone semble avoir bougé."])
+    finished(folder, player["id"], "c", temps_15m_s=2.8)
+    row = lambda test_id: next(m for m in client.get(f"/api/tests/{test_id}").json()["mesures"] if m["cle"] == "temps_15m_s")
+    assert row("a")["evolution"] is None and row("a")["part_du_meilleur"] is None
+    assert row("b")["evolution"] == "recul"
+    assert row("c")["evolution"] == "progrès" and row("c")["ecart"] == 0.2
+    assert row("c")["meilleur"] == 2.7 and row("c")["part_du_meilleur"] == pytest.approx(2.7 / 2.8)
+    assert row("douteux")["evolution"] is None
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["temps_15m_s"] == 2.8
+
+
+def test_unreadable_video_is_refused_and_removed(client, player, tmp_path):
+    answer = client.post(f"/api/joueurs/{player['id']}/tests", content=b"pas une video")
+    assert answer.status_code == 422 and "lisible" in answer.json()["detail"]
+    assert not list((tmp_path / "donnees" / "tests").iterdir())
+
+
+def test_failed_analysis_explains_why_and_can_be_retried(client, player, tmp_path, monkeypatch):
+    def refuse(*_):
+        raise server.VideoError("Plots incohérents.")
+    monkeypatch.setattr(server, "analyse_sprint", refuse)
+    store = Store(tmp_path / "donnees")
+    store.add_test("t", player["id"])
+    for _ in range(2):
+        assert client.post("/api/tests/t/analyse", json={"plots": FAST.cones}).status_code == 202
+        limit = time.monotonic() + 10
+        while (test := client.get("/api/tests/t").json())["etape"] == "analyse" and time.monotonic() < limit:
+            time.sleep(0.02)
+        assert (test["etape"], test["erreur"]) == ("echec", "Plots incohérents.")
+
+
+def test_deleting_a_player_removes_every_file(client, player, tmp_path):
+    finished(tmp_path / "donnees", player["id"], "a")
+    place = tmp_path / "donnees" / "tests" / "a"
+    place.mkdir(parents=True)
+    (place / "annotee.mp4").write_bytes(b"x")
+    assert client.delete(f"/api/joueurs/{player['id']}").status_code == 204
+    assert not place.exists() and client.get("/api/tests/a").status_code == 404
+    assert client.get("/api/joueurs").json() == []
+
+
+def test_abandoned_videos_are_purged_and_interrupted_analysis_is_reported(tmp_path):
+    store = Store(tmp_path)
+    player_id = store.add_player("Sam", "u10")["id"]
+    for name in ("a", "b"):
+        store.add_test(name, player_id)
+    store.start_analysis("a")
+    assert Store(tmp_path).test("a")["etape"] == "echec"
+    store.finish("b", result(), None)
+    store.purge_abandoned(hours=-1)
+    assert store.test("a") is None and store.test("b") is not None
+
+
+@pytest.mark.parametrize("body", [{"surnom": "  ", "categorie": "u12"}, {"surnom": "Sam", "categorie": "u9"}])
+def test_invalid_player_is_refused(client, body):
+    assert client.post("/api/joueurs", json=body).status_code == 422
+
+
+def test_beep_is_a_wav_file(client):
+    assert client.get("/api/bip.wav").content[:4] == b"RIFF"

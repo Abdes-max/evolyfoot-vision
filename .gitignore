@@ -9,3 +9,7 @@ build/
 dist/
 .ruff_cache/
 .env
+donnees/
+# Application web : dépendances et pages construites
+node_modules/
+src/evolyvision/static/

@@ -1,4 +1,5 @@
-"""Commandes : reperes (pointer les plots), sprint (analyser), conseil (exercices proposés), bip (son de départ)."""
+"""Commandes : reperes (pointer les plots), sprint (analyser), conseil (exercices proposés), bip (son de départ),
+serveur (application web)."""
 
 import argparse
 import json
@@ -81,6 +82,16 @@ def _beep(args) -> None:
         output.writeframes((make_beep(random.uniform(3, 6)) * 32767).astype(np.int16).tobytes())
 
 
+def _serve(args) -> None:
+    try:
+        import uvicorn
+
+        from .server import create_app
+    except ImportError:
+        sys.exit("Application non installée : pip install 'evolyvision[app]'")
+    uvicorn.run(create_app(args.donnees), host=args.hote, port=args.port)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="evolyvision")
     commands = parser.add_subparsers(required=True)
@@ -107,6 +118,11 @@ def main() -> None:
     command = commands.add_parser("bip", help="créer un son de départ à délai aléatoire (WAV)")
     command.add_argument("fichier", type=Path)
     command.set_defaults(run=_beep)
+    command = commands.add_parser("serveur", help="lancer l'application web sur cette machine")
+    command.add_argument("--donnees", type=Path, default=Path("donnees"), help="dossier des joueurs et des tests")
+    command.add_argument("--hote", default="127.0.0.1", help="adresse d'écoute ; l'application n'a pas de mot de passe")
+    command.add_argument("--port", type=int, default=8200)
+    command.set_defaults(run=_serve)
     args = parser.parse_args()
     try:
         args.run(args)

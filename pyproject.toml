@@ -11,7 +11,8 @@ dependencies = ["numpy", "opencv-python-headless", "av"]
 
 [project.optional-dependencies]
 ia = ["anthropic>=2.25,<3", "pydantic>=2"]
-dev = ["evolyvision[ia]", "pytest", "pytest-xdist", "ruff", "build"]
+app = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = ["evolyvision[ia,app]", "httpx", "pytest", "pytest-xdist", "ruff", "build"]
 
 [project.scripts]
 evolyvision = "evolyvision.cli:main"
@@ -24,7 +25,7 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 
 [tool.setuptools.package-data]
-evolyvision = ["exercices.json"]
+evolyvision = ["exercices.json", "static/**/*"]
 
 [tool.ruff]
 line-length = 130

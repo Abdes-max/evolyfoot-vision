@@ -1,0 +1,120 @@
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import type { Point } from "./api";
+
+const METRES = [0, 5, 10, 15];
+const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
+
+/** Pointage des 4 plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
+export function Plots({ image, valider, occupe }: { image: string; valider: (plots: Point[]) => void; occupe: boolean }) {
+  const [taille, setTaille] = useState<{ w: number; h: number }>();
+  const [plots, setPlots] = useState<(Point | null)[]>([null, null, null, null]);
+  const [actif, setActif] = useState(0);
+  const [cassee, setCassee] = useState(false);
+  const glisse = useRef<{ x: number; y: number; depart: Point }>(undefined);
+  const places = plots.filter((plot): plot is Point => plot !== null);
+
+  function placer(index: number, x: number, y: number) {
+    if (!taille) return;
+    const point: Point = [Math.min(Math.max(x, 0), taille.w - 1), Math.min(Math.max(y, 0), taille.h - 1)];
+    setPlots((before) => before.map((plot, i) => (i === index ? point : plot)));
+  }
+
+  function surImage(event: PointerEvent<HTMLDivElement>) {
+    if (!taille) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * taille.w;
+    const y = ((event.clientY - box.top) / box.height) * taille.h;
+    // Un appui place le prochain plot manquant ; une fois les 4 posés, il déplace le plot choisi.
+    const manquant = plots[actif] ? plots.indexOf(null) : actif;
+    const index = manquant === -1 ? actif : manquant;
+    setActif(index);
+    placer(index, x, y);
+  }
+
+  function clavier(event: KeyboardEvent, index: number) {
+    const pas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!pas || !taille) return;
+    event.preventDefault();
+    const [x, y] = plots[index] ?? [taille.w / 2, taille.h / 2];
+    const saut = event.shiftKey ? 20 : 1;
+    setActif(index);
+    placer(index, x + pas[0] * saut, y + pas[1] * saut);
+  }
+
+  const point = plots[actif];
+  const suivant = plots.indexOf(null);
+  const sens = places.length === 4 ? Math.sign(places[3][0] - places[0][0]) : 0;
+  const ordre = places.length < 4 || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
+
+  if (cassee) return <p role="alert">L'image de la vidéo ne s'affiche pas. Recharge la page.</p>;
+  return (
+    <section className="carte">
+      <h2>Place les 4 plots</h2>
+      <p role="status">
+        {suivant === -1 ? "Vérifie chaque plot dans la loupe, puis lance l'analyse." : `Touche la base du plot ${METRES[suivant]} m, celui ${suivant === 0 ? "du départ" : "d'après"}.`}
+      </p>
+      <div className="cadre" onPointerDown={surImage}>
+        <img
+          src={image}
+          alt="Première image de la vidéo"
+          draggable={false}
+          onError={() => setCassee(true)}
+          onLoad={(e) => setTaille({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+        />
+        {taille &&
+          plots.map(
+            (plot, i) =>
+              plot && (
+                <span
+                  key={METRES[i]}
+                  className={i === actif ? "repere actif" : "repere"}
+                  style={{ left: `${(plot[0] / taille.w) * 100}%`, top: `${(plot[1] / taille.h) * 100}%` }}
+                >
+                  {METRES[i]}
+                </span>
+              ),
+          )}
+      </div>
+      <div className="onglets" role="group" aria-label="Plot à ajuster">
+        {METRES.map((metres, i) => (
+          <button key={metres} aria-pressed={i === actif} onClick={() => setActif(i)} onKeyDown={(event) => clavier(event, i)}>
+            {metres} m{plots[i] ? " ✓" : ""}
+          </button>
+        ))}
+      </div>
+      {point && taille && (
+        <>
+          <div
+            className="loupe"
+            style={{
+              backgroundImage: `url(${image})`,
+              backgroundSize: `${taille.w * ZOOM}px ${taille.h * ZOOM}px`,
+              backgroundPosition: `calc(50% + ${(taille.w / 2 - point[0]) * ZOOM}px) calc(50% + ${(taille.h / 2 - point[1]) * ZOOM}px)`,
+            }}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              glisse.current = { x: event.clientX, y: event.clientY, depart: point };
+            }}
+            onPointerMove={(event) => {
+              const debut = glisse.current;
+              if (debut) placer(actif, debut.depart[0] - (event.clientX - debut.x) / ZOOM, debut.depart[1] - (event.clientY - debut.y) / ZOOM);
+            }}
+            onPointerUp={() => (glisse.current = undefined)}
+            onPointerCancel={() => (glisse.current = undefined)}
+          >
+            <span className="viseur" />
+          </div>
+          <p className="note">Loupe du plot {METRES[actif]} m : fais glisser l'image pour mettre la base du plot sous la croix.</p>
+        </>
+      )}
+      {!ordre && (
+        <p className="erreur" role="alert">
+          Les plots ne se suivent pas dans l'ordre 0, 5, 10, 15 m. Corrige celui qui est mal placé.
+        </p>
+      )}
+      <button className="principal" disabled={places.length < 4 || !ordre || occupe} onClick={() => valider(places)}>
+        Lancer l'analyse
+      </button>
+    </section>
+  );
+}

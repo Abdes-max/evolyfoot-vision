@@ -21,6 +21,12 @@ MEASURES = {
     "reaction_s": ("Réaction au bip", "s", True, 0.05),
 }
 
+
+def blocking_alerts(result: SprintResult) -> list[str]:
+    """Une réaction absente ne gêne pas ; toute autre alerte met les temps en doute."""
+    return [alert for alert in result.alertes if "réaction" not in alert and "anticipé" not in alert]
+
+
 class AdviceError(Exception):
     """Conseil impossible ; le message est destiné à l'utilisateur."""
 
@@ -57,8 +63,7 @@ def build_request(current: SprintResult, previous: SprintResult | None, category
                   catalog: Path | None = None) -> dict:
     """Mesures comparées et exercices possibles ; c'est aussi le contenu exact envoyé à l'IA."""
     for name, result in (("Ce test", current), ("Le test précédent", previous)):
-        # Une réaction absente ne gêne pas ; toute autre alerte met les temps en doute.
-        doubts = [a for a in result.alertes if "réaction" not in a and "anticipé" not in a] if result else []
+        doubts = blocking_alerts(result) if result else []
         if doubts:
             raise AdviceError(f"{name} est à vérifier avant tout conseil : {' '.join(doubts)}")
     return {"categorie": CATEGORIES[category], "premier_test": previous is None,

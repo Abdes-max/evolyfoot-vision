@@ -16,8 +16,11 @@
 ## Fait
 
 - Analyse du sprint de 15 m, fiche HTML, vidéo annotée, bip de départ, conseil au coach.
-- Tests : 31 réussis en local. Sur 7 sprints de synthèse, erreur maximale de 0,023 s sur les temps
+- Tests : 40 réussis en local. Sur 7 sprints de synthèse, erreur maximale de 0,023 s sur les temps
   à 10 m et 15 m.
+- Première version de l'application web (`web/`, `evolyvision serveur`) : joueurs, envoi de la vidéo,
+  pointage des plots, mesures, progression, conseil. Essayée dans Chromium, format téléphone, avec
+  des sprints de synthèse.
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 
@@ -26,14 +29,28 @@
 - Précision sur de vraies vidéos : aucun sprint réel filmé.
 - Conseil par l'API Claude : aucun appel réel, faute d'accès configuré.
 - CD : jamais exécutée, aucun tag publié. L'état de la CI se lit dans l'onglet Actions du dépôt.
+- Application sur un vrai téléphone (iPhone, Android), en particulier l'envoi d'une vidéo à 60 images/s.
 - Tutoriel : son, synchronisation des lèvres et foulée du coureur. Seules des images ont été contrôlées.
 
 ## À faire
 
 1. Filmer 2 ou 3 sprints d'adultes selon le protocole du cadrage et les déposer dans `videos/`
    (dossier exclu de Git), puis lire la position des plots et lancer l'analyse.
-2. Regarder le tutoriel et regrouper les corrections. Proposition en attente d'accord : remplacer « À fond jusqu'au dernier plot » par
+2. Regarder le tutoriel et regrouper les corrections. Titre de la course déjà remplacé par
    « À fond, freinez après le dernier plot ».
 3. Faire relire par un éducateur les étiquettes `travaille` de `src/evolyvision/exercices.json`,
    attribuées par Claude.
 4. Fixer le tracé du slalom avant de coder son analyse.
+5. Avant de mettre l'application en ligne : connexion par mot de passe et HTTPS.
+
+## Plus tard
+
+- Une vidéo tutoriel par exercice d'évaluation, sur le modèle de celle du sprint de 15 m : un coureur
+  ou joueur adulte réaliste, et les règles de tournage à l'écran. À faire une fois le protocole de
+  l'exercice fixé et essayé sur le terrain.
+- Tutoriel du sprint, course réaliste : montrer un vrai sprint, plot 15 m franchi à fond, puis
+  freinage. Deux séquences générées par IA étaient trop lentes (la seconde à environ 3,3 m/s, sans
+  atteindre 15 m). Piste : filmer un adulte sur le terrain. En attendant, le montage garde la
+  première séquence, où la scène se termine quand le coureur est au plot 10 m.
+- Retirer le logo Synthesia des tutoriels. Il est ajouté par le forfait gratuit : passer à un forfait
+  qui l'enlève, ou refaire le montage avec un autre outil.
