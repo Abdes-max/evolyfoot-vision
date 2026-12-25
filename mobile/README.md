@@ -17,7 +17,7 @@ La caméra guidée contient du code natif : elle ne marche pas dans Expo Go, il 
 ## TestFlight et Google Play
 
 Chaque changement de `mobile/` sur `main` part sur TestFlight et sur la piste de test interne de Google Play
-(`.github/workflows/mobile.yml`), dès que ceci a été fait une fois, avec les mêmes comptes qu'EvolyFoot :
+(`.github/workflows/mobile.yml`). Mise en place faite le 25 décembre 2026 avec les mêmes comptes qu'EvolyFoot ; pour mémoire :
 
 1. **Apple Developer** : créer l'App ID `com.evolyfoot.vision`, puis un profil « App Store Connect » pour cet App ID, avec
    le certificat de distribution déjà utilisé par EvolyFoot.

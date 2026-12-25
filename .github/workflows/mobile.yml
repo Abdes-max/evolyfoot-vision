@@ -78,6 +78,28 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: mobile/package-lock.json
+      # Le code natif (C++ de React Native et de la caméra) prend presque tout le temps : ccache ressort ce qui a déjà été
+      # compilé. Même réglage qu'EvolyFoot.
+      - name: Installer ccache
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ccache > /dev/null
+          {
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+            echo "CCACHE_DIR=$HOME/.ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime"
+            echo "CCACHE_MAXSIZE=2G"
+          } >> "$GITHUB_ENV"
+      - name: Reprendre le code déjà compilé
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.ccache
+          key: ccache-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-android-
       - run: npm ci
       # Le dossier android/ n'est jamais dans Git : il est généré ici depuis app.json.
       - name: Générer le projet Android
@@ -107,6 +129,7 @@ jobs:
           GRADLE
       # L'APK s'installe directement sur un téléphone ; l'App Bundle est le format demandé par Google Play.
       - name: Compiler
+        id: compiler
         working-directory: mobile/android
         env:
           SIGNER: ${{ steps.secrets.outputs.signer }}
@@ -117,11 +140,20 @@ jobs:
         run: |
           options=(--no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -x lintVitalRelease)
           [ "$SIGNER" = true ] && options+=(--init-script "$RUNNER_TEMP/signature.init.gradle")
+          ccache --zero-stats > /dev/null
           ./gradlew assembleRelease bundleRelease "${options[@]}"
+          ccache --show-stats
           if [ "$SIGNER" = true ] && keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -q "Android Debug"; then
             echo "::error::App Bundle signé avec la clé de test au lieu de la clé d'envoi."
             exit 1
           fi
+      # Même si la suite échoue : le prochain essai n'aura pas à tout recompiler.
+      - name: Garder le code compilé
+        if: always() && steps.compiler.outcome != 'skipped'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.ccache
+          key: ccache-android-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evolyfoot-vision-apk
@@ -164,17 +196,43 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci
+      # Comme pour Android. La version de Xcode compte : jamais de code issu d'un autre compilateur.
+      - name: Installer ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew install ccache
+          {
+            echo "USE_CCACHE=1"
+            # Sans ce chemin, le script de React Native appelle clang directement et ccache ne sert à rien.
+            echo "CCACHE_BINARY=$(command -v ccache)"
+            echo "CCACHE_DIR=$HOME/.ccache"
+            echo "CCACHE_MAXSIZE=2G"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_COMPILERCHECK=string:$(xcodebuild -version | tr '\n' ' ')"
+            echo "CCACHE_SLOPPINESS=clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,modules,pch_defines,system_headers,time_macros"
+          } >> "$GITHUB_ENV"
+      - name: Reprendre le code déjà compilé
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.ccache
+          key: ccache-ios-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-ios-
       # Le dossier ios/ n'est jamais dans Git : il est généré ici depuis app.json.
       - name: Générer le projet iPhone
+        id: projet
         run: |
           npx expo prebuild --platform ios --no-install
+          node -e 'const fs=require("fs");const p="ios/Podfile.properties.json";const j=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")):{};j["apple.ccacheEnabled"]="true";fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")'
           cd ios && pod install
       - name: Compiler sans signature
         if: steps.secrets.outputs.envoyer != 'true'
         working-directory: mobile/ios
         run: |
           xcodebuild -workspace EvolyFootVision.xcworkspace -scheme EvolyFootVision -configuration Release \
-            -destination 'generic/platform=iOS' COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 ||
+            -destination 'generic/platform=iOS' COMPILER_INDEX_STORE_ENABLE=NO \
+            CLANG_ENABLE_EXPLICIT_MODULES=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 ||
             { grep -E "error:" "$RUNNER_TEMP/xcode.log" | head -50; tail -60 "$RUNNER_TEMP/xcode.log"; exit 1; }
       - name: Importer le certificat et le profil
         if: steps.secrets.outputs.envoyer == 'true'
@@ -223,14 +281,22 @@ jobs:
           plist=EvolyFootVision/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $NUMERO" "$plist"
+      # CLANG_ENABLE_EXPLICIT_MODULES=NO : sinon Xcode 26 contourne ccache et recompile tout.
       - name: Archiver
         if: steps.secrets.outputs.envoyer == 'true'
         working-directory: mobile/ios
         run: |
           xcodebuild -workspace EvolyFootVision.xcworkspace -scheme EvolyFootVision -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" COMPILER_INDEX_STORE_ENABLE=NO \
-            archive > "$RUNNER_TEMP/xcode.log" 2>&1 ||
+            CLANG_ENABLE_EXPLICIT_MODULES=NO archive > "$RUNNER_TEMP/xcode.log" 2>&1 ||
             { grep -E "error:" "$RUNNER_TEMP/xcode.log" | head -50; tail -60 "$RUNNER_TEMP/xcode.log"; exit 1; }
+      # Même si la suite échoue : le prochain essai n'aura pas à tout recompiler.
+      - name: Garder le code compilé
+        if: always() && steps.projet.outcome != 'skipped'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.ccache
+          key: ccache-ios-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Envoyer sur TestFlight
         if: steps.secrets.outputs.envoyer == 'true'
         env:
