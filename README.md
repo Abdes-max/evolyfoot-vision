@@ -16,6 +16,7 @@ Le jonglage et les passes reconnaissent le ballon avec RF-DETR nano (Roboflow, l
     curl -sSL --create-dirs -o modele/ballon.onnx https://huggingface.co/onnx-community/rfdetr_nano-ONNX/resolve/eae21cee0687a91bcf9fa071605c48d7705d2d91/onnx/model_int8.onnx
 
 `EVOLYVISION_MODELE` indique un autre emplacement. L'image Docker le contient déjà. Les tests n'en ont pas besoin.
+Les statistiques d'usage qu'`onnxruntime` envoie par défaut à Microsoft sont coupées (`ORT_DISABLE_TELEMETRY`).
 
 ## Application web
 

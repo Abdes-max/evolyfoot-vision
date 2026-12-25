@@ -19,6 +19,8 @@ MEAN, SPREAD = np.float32([0.485, 0.456, 0.406]), np.float32([0.229, 0.224, 0.22
 
 @cache
 def _session():
+    # Avant l'import : sinon onnxruntime envoie des statistiques d'usage à Microsoft.
+    os.environ["ORT_DISABLE_TELEMETRY"] = "1"
     import onnxruntime  # chargé seulement quand un exercice en a besoin
 
     path = Path(os.environ.get("EVOLYVISION_MODELE", "modele/ballon.onnx"))

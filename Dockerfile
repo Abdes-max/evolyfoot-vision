@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir '.[app]' \
 # Reconnaissance du ballon et du joueur : RF-DETR nano, licence Apache 2.0, version et empreinte figées.
 ADD --chmod=644 --checksum=sha256:b7ac65b911fdb07b2f3f17b4a4e3bfada76e202f8b9c536b91159945c9fea7e1 \
   https://huggingface.co/onnx-community/rfdetr_nano-ONNX/resolve/eae21cee0687a91bcf9fa071605c48d7705d2d91/onnx/model_int8.onnx \
-  /app/modele/ballon.onnx
-ENV EVOLYVISION_MODELE=/app/modele/ballon.onnx
+  /app/ballon.onnx
+ENV EVOLYVISION_MODELE=/app/ballon.onnx ORT_DISABLE_TELEMETRY=1
 USER evolyvision
 # Uniquement joignable par le Caddy du réseau Docker : l'adresse du visiteur vient de lui.
 ENV FORWARDED_ALLOW_IPS=* PYTHONUNBUFFERED=1
