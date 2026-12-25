@@ -25,6 +25,10 @@
 - Application en ligne sur `vision.evolyfoot.com` depuis le 25 décembre 2026, avec un compte par éducateur.
   Parcours complet essayé à cette adresse avec un sprint de synthèse : 2,848 s mesurées pour 2,84 s.
 - Stabilisation : l'image est recalée quand le téléphone bouge.
+- Plots repérés automatiquement (`cones.py`) : couleur vive, posés sur le terrain, alignés, tous les 5 m. Sur les trois
+  sprints réels, à 2 pixels près du pointage à la main. Pointage à la main gardé en secours.
+- Vitesse maximale affichée en premier, en km/h, avec le temps à 15 m entre parenthèses.
+- Catégories U8-U9 à U14-U15.
 - Tutoriel Synthesia intégré à la page « Sprint 15 m » (version provisoire, avec logo).
 - Application mobile (`mobile/`), première version : connexion par jeton, joueurs, caméra guidée (60 images/s, repères des
   4 plots, bip, arrêt automatique), envoi, plots, résultat. Parcours essayé dans Chromium avec un sprint de synthèse, sauf
@@ -51,13 +55,16 @@
 2. Regarder le tutoriel et regrouper les corrections. Titre de la course déjà remplacé par
    « À fond, freinez après le dernier plot ».
 3. Faire relire par un éducateur les étiquettes `travaille` de `src/evolyvision/exercices.json`,
-   attribuées par Claude.
+   attribuées par Claude, et écrire des exercices propres aux U14-U15 : cette catégorie reprend pour
+   l'instant ceux des U12-U13, et le conseil le signale au coach. Les U8-U9 partagent ceux des U10-U11 (choix de
+   l'utilisateur).
 4. Fixer le tracé du slalom avant de coder son analyse.
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.
-7. Ouvrir l'application mobile aux testeurs (TestFlight, test interne Google Play) : le circuit est écrit, restent les
-   étapes et secrets de `mobile/README.md`, et une page de politique de confidentialité (enfants filmés).
+7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
+   Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Reste à constater le premier envoi, et à
+   déclarer dans les deux consoles la politique de confidentialité (`/confidentialite/`, même responsable qu'EvolyFoot).
 
 ## Plus tard
 

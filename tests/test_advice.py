@@ -96,7 +96,7 @@ def rules(category="u12", done=None, **previous):
 
 
 @pytest.mark.parametrize("previous, exercise, text", [
-    ({"vitesse_depart_m_s": 4.0}, "motri-u12-haies", "3,30 m/s contre 4,00"),
+    ({"vitesse_depart_m_s": 4.0}, "motri-u12-haies", "11,9 km/h contre 14,4"),
     ({"reaction_s": 0.3}, "motri-u12-poursuite", "0,40 s contre 0,30"),
     ({"temps_10m_s": 2.6}, "motri-u12-haies", "En progrès"),
     ({"temps_10m_s": 2.41}, "motri-u12-haies", "Stable"),
@@ -113,7 +113,19 @@ def test_u10_has_no_reaction_exercise_so_the_signal_is_added():
     assert "au signal" in advice["priorite"] and advice["exercices"][0]["id"] == "motri-u10-feux"
 
 
-@pytest.mark.parametrize("category", ["u10", "u12"])
+def test_u8_shares_the_u10_exercises():
+    assert load_exercises("u8") == load_exercises("u10") and rules("u8") == rules("u10")
+
+
+@pytest.mark.parametrize("category", ["u8", "u14"])
+def test_borrowed_exercises_give_way_to_real_ones(category, tmp_path):
+    assert all("U12-U13" in exercise["raison"] for exercise in rules("u14")["exercices"])
+    catalog = tmp_path / "c.json"
+    catalog.write_text(json.dumps([{"id": i, "categorie": i, "titre": i} for i in ("u10", "u12", category)]))
+    assert [(e["id"], "adaptation" in e) for e in load_exercises(category, catalog)] == [(category, False)]
+
+
+@pytest.mark.parametrize("category", ["u8", "u10", "u12", "u14"])
 def test_rotation_reaches_every_exercise(category):
     done = []
     for _ in range(8):

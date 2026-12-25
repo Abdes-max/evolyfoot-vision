@@ -105,7 +105,8 @@ def main() -> None:
     command.set_defaults(run=_landmarks)
     command = commands.add_parser("sprint", help="analyser un sprint de 15 m")
     command.add_argument("video", type=Path)
-    command.add_argument("--plots", type=_cones, required=True, help='pixels des plots : "x0,y0 x5,y5 x10,y10 x15,y15"')
+    command.add_argument("--plots", type=_cones,
+                         help='pixels des plots : "x0,y0 x5,y5 x10,y10 x15,y15" ; sans cette option, ils sont repérés tout seuls')
     command.add_argument("--distance-bip", type=float, default=0.0, help="mètres entre la source du bip et le joueur")
     command.add_argument("--sortie", type=Path, default=Path("resultats"))
     command.set_defaults(run=_sprint)

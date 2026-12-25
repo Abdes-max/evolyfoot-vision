@@ -10,7 +10,7 @@ import { Avancement, Bouton, Carte, Erreur, Page, Texte } from "../ui";
 import { useEnvoi } from "../useEnvoi";
 
 const CONSIGNES = [
-  "4 plots alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.",
+  "4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.",
   "Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.",
   "Le joueur reste immobile, part au bip, court le long des plots et freine après 15 m.",
   "Personne d'autre dans l'image.",

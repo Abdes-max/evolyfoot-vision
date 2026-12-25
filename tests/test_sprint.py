@@ -1,9 +1,11 @@
+import cv2
 import numpy as np
 import pytest
 from synthetic import Scene
 
 from evolyvision.audio import find_beeps, make_beep
 from evolyvision.calibration import LineCalibration
+from evolyvision.cones import find_cones
 from evolyvision.sprint import analyse_sprint
 from evolyvision.video import VideoError
 
@@ -22,7 +24,8 @@ SCENES = {
 @pytest.mark.parametrize("name", SCENES)
 def test_measures_match_known_sprint(name, tmp_path):
     scene = SCENES[name]
-    result, *_ = analyse_sprint(scene.write(tmp_path / "s.mp4"), scene.cones)
+    result, _, calibration = analyse_sprint(scene.write(tmp_path / "s.mp4"))  # plots repérés tout seuls, dans le sens de course
+    assert np.abs(np.array(calibration.cones) - scene.cones)[:, 0].max() <= 3
     gaps = {
         "10m": result.temps_10m_s - scene.split(10),
         "15m": result.temps_15m_s - scene.split(15),
@@ -61,6 +64,32 @@ def test_misplaced_cone_is_refused(tmp_path):
     cones[1] = (cones[1][0] + 120, cones[1][1])
     with pytest.raises(VideoError, match="Plots incohérents"):
         analyse_sprint(scene.write(tmp_path / "s.mp4"), cones)
+
+
+def spots(*places, colour=(0, 110, 255)):
+    image = np.full((1080, 1920, 3), (70, 130, 80), np.uint8)
+    image[:400] = (190, 200, 210)
+    for x, y in places:
+        cv2.ellipse(image, (x, y), (11, 6), 0, 0, 360, colour, -1)
+    return image
+
+
+ALIGNED = [(200, 580), (690, 580), (1210, 580), (1720, 580)]
+
+
+def test_stray_cone_is_ignored():
+    found = find_cones(spots(*ALIGNED, (1580, 550)))
+    assert [round(x) for x, _ in found] == [x for x, _ in ALIGNED]
+
+
+@pytest.mark.parametrize("image", [
+    spots(*ALIGNED[:3]),
+    spots(ALIGNED[0], (900, 580), *ALIGNED[2:]),
+    spots(*ALIGNED, colour=(250, 250, 250)),
+    spots(*[(x, 300) for x, _ in ALIGNED]),
+], ids=["trois_plots", "mal_espaces", "taches_blanches", "hors_du_terrain"])
+def test_doubtful_cones_are_left_to_the_coach(image):
+    assert find_cones(image) is None
 
 
 def test_calibration_round_trip_and_order():

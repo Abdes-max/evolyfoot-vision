@@ -17,6 +17,9 @@ import { colors, fonts, radii, spacing } from "./theme";
 
 // Écrit à la main plutôt qu'avec Intl : le format français ne dépend pas du moteur JavaScript du téléphone.
 export const nombre = (valeur: number, decimales = 2) => valeur.toFixed(decimales).replace(".", ",");
+/** Une vitesse se lit en km/h ; l'API la donne en m/s. */
+export const enClair = (valeur: number, unite: string): [number, string] => (unite === "m/s" ? [valeur * 3.6, "km/h"] : [valeur, unite]);
+export const kmh = (valeur: number) => nombre(valeur * 3.6, 1);
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export function date(iso: string): string {
   const jour = new Date(iso);

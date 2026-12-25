@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type TestResume } from "../api";
 import { useApi } from "../contexte";
 import { colors, spacing } from "../theme";
-import { Barre, Bouton, Carte, Chargement, date, dateCourte, Erreur, nombre, Page, Supprimer, Texte, useDonnees } from "../ui";
+import { Barre, Bouton, Carte, Chargement, date, dateCourte, Erreur, kmh, nombre, Page, Supprimer, Texte, useDonnees } from "../ui";
 import { Ligne } from "./Joueurs";
 
 const ETAPES = { plots: "Plots à placer", analyse: "Analyse en cours", echec: "Analyse refusée", termine: "" };
@@ -24,6 +24,7 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
           titre="Sprint 15 m"
           detail={date(test.cree_le)}
           temps={test.temps_15m_s}
+          vitesse={test.vitesse_max_m_s}
           etat={ETAPES[test.etape]}
           douteux={!test.fiable}
           onPress={() => props.ouvrirTest(test.id)}
@@ -41,23 +42,24 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
   );
 }
 
-/** Temps à 15 m des derniers tests fiables. Plus la barre est courte, plus le joueur est rapide. */
+/** Vitesse maximale des derniers tests fiables. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
-  const lent = Math.max(...recents.map((test) => test.temps_15m_s!));
-  const record = Math.min(...tests.map((test) => test.temps_15m_s!));
+  const record = Math.max(...tests.map((test) => test.vitesse_max_m_s!));
   return (
-    <Carte titre="Temps à 15 m">
+    <Carte titre="Vitesse maximale">
       {recents.map((test) => (
         <View key={test.id} style={styles.rang}>
           <Text style={styles.jour}>{dateCourte(test.cree_le)}</Text>
           <View style={{ flex: 1 }}>
-            <Barre part={test.temps_15m_s! / lent} record={test.temps_15m_s === record} />
+            <Barre part={test.vitesse_max_m_s! / record} record={test.vitesse_max_m_s === record} />
           </View>
-          <Text style={styles.temps}>{nombre(test.temps_15m_s!)} s</Text>
+          <Text style={styles.temps}>
+            {kmh(test.vitesse_max_m_s!)} km/h <Text style={styles.jour}>({nombre(test.temps_15m_s!)} s)</Text>
+          </Text>
         </View>
       ))}
-      <Texte note>Barre plus courte : course plus rapide. Record : {nombre(record)} s.</Texte>
+      <Texte note>Entre parenthèses, le temps à 15 m. Record : {kmh(record)} km/h.</Texte>
     </Carte>
   );
 }

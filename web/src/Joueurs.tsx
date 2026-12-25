@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
-import { date, Erreur, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
+import { date, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
 
 export function Accueil({ compte }: { compte: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
@@ -23,8 +23,8 @@ export function Accueil({ compte }: { compte: boolean }) {
                 </span>
                 {joueur.dernier_test ? (
                   <span className="temps">
-                    {nombre(joueur.dernier_test.temps_15m_s)}
-                    <small> s</small>
+                    {kmh(joueur.dernier_test.vitesse_max_m_s)}
+                    <small> km/h ({nombre(joueur.dernier_test.temps_15m_s)} s)</small>
                   </span>
                 ) : (
                   <small>Pas encore testé</small>
@@ -72,7 +72,7 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
         <small>Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.</small>
       </label>
       <fieldset>
-        <legend>Exercices proposés</legend>
+        <legend>Catégorie</legend>
         {(Object.keys(CATEGORIES) as Categorie[]).map((key) => (
           <label key={key} className="choix">
             <input type="radio" name="categorie" checked={categorie === key} onChange={() => setCategorie(key)} />
@@ -123,8 +123,8 @@ export function PageJoueur({ id }: { id: string }) {
                   ) : (
                     <span className="temps">
                       {!test.fiable && <small className="douteux">À vérifier </small>}
-                      {nombre(test.temps_15m_s)}
-                      <small> s</small>
+                      {kmh(test.vitesse_max_m_s!)}
+                      <small> km/h ({nombre(test.temps_15m_s)} s)</small>
                     </span>
                   )}
                 </a>
@@ -145,27 +145,25 @@ export function PageJoueur({ id }: { id: string }) {
   );
 }
 
-/** Temps à 15 m des derniers tests fiables. Plus la barre est courte, plus le joueur est rapide. */
+/** Vitesse maximale des derniers tests fiables. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
-  const temps = recents.map((test) => test.temps_15m_s!);
-  const lent = Math.max(...temps);
-  const record = Math.min(...tests.map((test) => test.temps_15m_s!));
+  const record = Math.max(...tests.map((test) => test.vitesse_max_m_s!));
   return (
     <section className="carte">
-      <h2>Temps à 15 m</h2>
+      <h2>Vitesse maximale</h2>
       <ol className="progression">
-        {recents.map((test, i) => (
+        {recents.map((test) => (
           <li key={test.id}>
             <small>{new Date(test.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small>
             <span className="piste">
-              <span className={temps[i] === record ? "barre record" : "barre"} style={{ width: `${(temps[i] / lent) * 100}%` }} />
+              <span className={test.vitesse_max_m_s === record ? "barre record" : "barre"} style={{ width: `${(test.vitesse_max_m_s! / record) * 100}%` }} />
             </span>
-            <strong>{nombre(temps[i])} s</strong>
+            <strong>{kmh(test.vitesse_max_m_s!)} km/h <small>({nombre(test.temps_15m_s!)} s)</small></strong>
           </li>
         ))}
       </ol>
-      <p className="note">Barre plus courte : course plus rapide. Record : {nombre(record)} s.</p>
+      <p className="note">Entre parenthèses, le temps à 15 m. Record : {kmh(record)} km/h.</p>
     </section>
   );
 }

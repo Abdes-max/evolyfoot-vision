@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Mesure, type Test } from "./api";
 import { Plots } from "./Plots";
-import { date, Erreur, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
+import { date, enClair, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
 
 export function PageTest({ id }: { id: string }) {
   const { data: test, error, reload } = useData(() => api.test(id), id);
@@ -24,7 +24,7 @@ export function PageTest({ id }: { id: string }) {
           <p>
             <strong>Analyse refusée.</strong> {test.erreur}
           </p>
-          <p>Replace les plots ci-dessous, ou filme un nouveau passage.</p>
+          <p>Place les plots ci-dessous, ou filme un nouveau passage.</p>
         </div>
       )}
       {refus && <Erreur texte={refus} />}
@@ -50,7 +50,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>Analyse en cours</h2>
           <progress />
-          <p>Compte environ 20 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
+          <p>Les plots sont repérés automatiquement. Compte environ 30 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} />}
@@ -101,6 +101,7 @@ function Resultat({ test }: { test: Test }) {
       <section className="carte">
         <h2>Vidéo annotée</h2>
         <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
+        <p className="note">Les traits 0, 5, 10 et 15 m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</p>
       </section>
       {conseil && (
         <section className="carte conseil">
@@ -137,10 +138,10 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   return (
     <section className="course">
       <p className="chrono">
-        {nombre(passages[3]!)}
-        <small> s</small>
+        {kmh(valeur("vitesse_max_m_s")!)}
+        <small> km/h</small>
       </p>
-      <p>pour 15 mètres</p>
+      <p>Vitesse maximale (15 m en {nombre(passages[3]!)} s)</p>
       <ol>
         {passages.map((temps, i) => (
           <li key={i}>
@@ -159,12 +160,16 @@ const FLECHES = { progrès: "En progrès", recul: "En recul", stable: "Stable" }
 function Ligne({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
   const digits = unite === "s" ? 2 : 1;
+  const texte = (value: number, places = digits) => {
+    const [shown, unit] = enClair(value, unite);
+    return `${nombre(shown, places)} ${unit}`;
+  };
   const record = part !== null && part >= 1;
   return (
     <div className="mesure">
       <dt>{mesure.libelle}</dt>
       <dd>
-        {valeur === null ? <span className="absente">Non mesurée</span> : <>{nombre(valeur, digits)}<small> {unite}</small></>}
+        {valeur === null ? <span className="absente">Non mesurée</span> : <>{nombre(enClair(valeur, unite)[0], digits)}<small> {enClair(valeur, unite)[1]}</small></>}
       </dd>
       {part !== null && valeur !== null && (
         <dd className="detail">
@@ -175,10 +180,10 @@ function Ligne({ mesure }: { mesure: Mesure }) {
             {evolution && (
               <span className={`evolution ${evolution === "progrès" ? "progres" : evolution}`}>
                 {FLECHES[evolution]}
-                {evolution !== "stable" && ecart !== null && ` de ${nombre(ecart, 2)} ${unite}`}
+                {evolution !== "stable" && ecart !== null && ` de ${texte(ecart)}`}
               </span>
             )}
-            <span>{record ? "Meilleur résultat" : `Record : ${nombre(meilleur!, digits)} ${unite}`}</span>
+            <span>{record ? "Meilleur résultat" : `Record : ${texte(meilleur!)}`}</span>
           </span>
         </dd>
       )}

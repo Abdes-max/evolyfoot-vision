@@ -11,6 +11,13 @@ from evolyvision.store import Store
 FAST = Scene(top_speed=7.6)
 
 
+def finish(client, url) -> dict:
+    limit = time.monotonic() + 120
+    while (test := client.get(url).json())["etape"] == "analyse" and time.monotonic() < limit:
+        time.sleep(0.3)
+    return test
+
+
 def result(**changes) -> dict:
     values = dict(statut="ok", alertes=[], temps_10m_s=2.2, temps_15m_s=2.9, vitesse_max_m_s=7.0, vitesse_depart_m_s=3.6,
                   reaction_s=0.3, depart_video_s=3.0, bip_video_s=2.7, images_par_seconde=60.0, erreur_plots_m=0.01)
@@ -37,17 +44,11 @@ def finished(folder, player_id, test_id, **changes):
 def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     video = FAST.write(tmp_path / "s.mp4").read_bytes()
     test = client.post(f"/api/joueurs/{player['id']}/tests", content=video).json()
-    assert test["etape"] == "plots"
-    assert test["taille_image"] == [1920, 1080]
-    assert client.get(f"/api/tests/{test['id']}/image").headers["content-type"] == "image/jpeg"
+    assert test["etape"] == "analyse"  # plots repérés tout seuls
 
     url = f"/api/tests/{test['id']}"
-    assert client.post(f"{url}/analyse", json={"plots": FAST.cones}).status_code == 202
     assert client.post(f"{url}/analyse", json={"plots": FAST.cones}).status_code == 409
-    limit = time.monotonic() + 120
-    while (test := client.get(url).json())["etape"] == "analyse" and time.monotonic() < limit:
-        time.sleep(0.3)
-
+    test = finish(client, url)
     assert test["etape"] == "termine", test
     values = {row["cle"]: row["valeur"] for row in test["mesures"]}
     assert values["temps_15m_s"] == pytest.approx(FAST.split(15), abs=0.05)
@@ -57,6 +58,17 @@ def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     assert client.get(f"{url}/video").headers["content-type"] == "video/mp4"
     # La vidéo brute est supprimée, la vidéo annotée reste.
     assert [p.name for p in (tmp_path / "donnees" / "tests" / test["id"]).iterdir()] == ["annotee.mp4"]
+
+
+def test_unseen_cones_are_placed_by_hand(client, player, tmp_path):
+    scene = Scene(top_speed=7.6, visible_cones=False)
+    test = client.post(f"/api/joueurs/{player['id']}/tests", content=scene.write(tmp_path / "s.mp4").read_bytes()).json()
+    url = f"/api/tests/{test['id']}"
+    test = finish(client, url)
+    assert test["etape"] == "echec" and "reconnus" in test["erreur"] and test["taille_image"] == [1920, 1080]
+    assert client.get(f"{url}/image").headers["content-type"] == "image/jpeg"
+    assert client.post(f"{url}/analyse", json={"plots": scene.cones}).status_code == 202
+    assert finish(client, url)["etape"] == "termine"
 
 
 def test_measures_are_compared_with_the_player_own_history(client, player, tmp_path):
@@ -116,7 +128,7 @@ def test_abandoned_videos_are_purged_and_interrupted_analysis_is_reported(tmp_pa
     assert store.test("a") is None and store.test("b") is not None
 
 
-@pytest.mark.parametrize("body", [{"surnom": "  ", "categorie": "u12"}, {"surnom": "Sam", "categorie": "u9"}])
+@pytest.mark.parametrize("body", [{"surnom": "  ", "categorie": "u12"}, {"surnom": "Sam", "categorie": "u7"}])
 def test_invalid_player_is_refused(client, body):
     assert client.post("/api/joueurs", json=body).status_code == 422
 

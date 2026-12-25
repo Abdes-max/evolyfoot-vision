@@ -1,10 +1,10 @@
-export type Categorie = "u10" | "u12";
-export const CATEGORIES: Record<Categorie, string> = { u10: "U10-U11", u12: "U12-U13" };
+export type Categorie = "u8" | "u10" | "u12" | "u14";
+export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U11", u12: "U12-U13", u14: "U14-U15" };
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
-export type JoueurListe = Joueur & { dernier_test: { cree_le: string; temps_15m_s: number } | null };
-export type TestResume = { id: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null };
+export type JoueurListe = Joueur & { dernier_test: { cree_le: string; temps_15m_s: number; vitesse_max_m_s: number } | null };
+export type TestResume = { id: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
 
 export type Mesure = {

@@ -81,7 +81,8 @@ et tir restent évalués par le coach.
 - 1080p à 60 images/s : une image toutes les 17 ms environ.
 - Un seul joueur dans la zone, ballon contrasté, deux passages par joueur.
 - Sprint : quatre plots alignés à 0, 5, 10 et 15 m, mesurés au mètre ruban, pour convertir les
-  pixels en mètres. Au moins 3 m filmés après l'arrivée.
+  pixels en mètres. Couleur vive qui tranche avec le sol (orange sur gazon), pas de plot blanc ni vert. Au moins 3 m
+  filmés après l'arrivée.
 - Le joueur court sur la ligne des plots, à 25 cm au plus. Sur nos essais de synthèse (caméra à
   14 m), un décalage de 50 cm fausse le temps à 15 m de 0,05 s, et de 1 m de 0,10 s.
 - Joueur immobile au moins 2 s avant le départ ; aucune autre personne sur le parcours.
@@ -107,7 +108,8 @@ s'affichent à côté, dans un type d'enregistrement distinct.
     Téléphone -> API -> file d'attente -> analyse Python -> mesures + vidéo annotée -> application
 
 - **Sprint** : OpenCV seul. Caméra fixe et joueur unique permettent de le repérer par différence
-  avec le décor. Plots pointés à la main pour l'instant.
+  avec le décor. Plots repérés par leur couleur, leur alignement et leur
+  espacement ; pointage à la main en secours.
 - **Slalom et suite** : RF-DETR (joueur, ballon, plots), estimation de pose si nécessaire.
   Licence de chaque modèle et jeu de données vérifiée avant usage ; pas de YOLO sous AGPL.
 - **Prototype** : simple commande qui prend une vidéo et rend un JSON et une vidéo annotée.

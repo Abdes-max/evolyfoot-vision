@@ -63,10 +63,10 @@ def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np
     return np.array(times), np.median(samples, axis=0).astype(np.uint8), float(np.hypot(*shift)), size
 
 
-def track_player(path: Path, calibration: LineCalibration) -> Track:
+def track_player(path: Path, calibration: LineCalibration, camera: dict[float, np.ndarray] | None = None) -> Track:
     height = next(read_frames(path))[1].shape[0]
     region = _region(calibration, height)
-    camera, _ = camera_motion(path)
+    camera = camera_motion(path)[0] if camera is None else camera
     frame_times, background, shift, size = _background(path, region, camera)
     ppm = calibration.pixels_per_meter
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(0.08 * ppm)) | 1,) * 2)

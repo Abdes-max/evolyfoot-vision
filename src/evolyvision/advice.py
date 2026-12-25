@@ -9,7 +9,10 @@ from pathlib import Path
 
 from .sprint import SprintResult
 
-CATEGORIES = {"u10": "U10-U11", "u12": "U12-U13"}
+CATEGORIES = {"u8": "U8-U9", "u10": "U10-U11", "u12": "U12-U13", "u14": "U14-U15"}
+# Les exercices U10-U11 valent aussi pour les U8-U9. Les U14-U15 n'ont pas encore les leurs : ceux des U12-U13 sont
+# repris, et le coach en est prévenu.
+NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-U13, à durcir si besoin.")}
 
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
@@ -36,6 +39,10 @@ def load_exercises(category: str, catalog: Path | None = None) -> list[dict]:
     source = catalog or files(__package__).joinpath("exercices.json")
     exercises = json.loads(source.read_text(encoding="utf-8"))
     chosen = [exercise for exercise in exercises if exercise["categorie"] == category]
+    if not chosen and category in NEIGHBOURS:
+        neighbour, warning = NEIGHBOURS[category]
+        chosen = [exercise | ({"adaptation": warning} if warning else {})
+                  for exercise in exercises if exercise["categorie"] == neighbour]
     if not chosen:
         raise AdviceError(f"Aucun exercice pour la catégorie {CATEGORIES[category]}.")
     return chosen
@@ -112,8 +119,11 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
 
     def describe(names):
         # Décimales à la française, comme sur la fiche.
-        return " ; ".join(f"{n} : {rows[n]['valeur']:.2f} {rows[n]['unite']} contre {rows[n]['test_precedent']:.2f}"
-                          for n in names).replace(".", ",")
+        def one(row):
+            # Vitesses en km/h, comme dans l'application.
+            factor, unit, digits = (3.6, "km/h", 1) if row["unite"] == "m/s" else (1, row["unite"], 2)
+            return f"{row['valeur'] * factor:.{digits}f} {unit} contre {row['test_precedent'] * factor:.{digits}f}"
+        return " ; ".join(f"{n} : {one(rows[n])}" for n in names).replace(".", ",")
 
     if request["premier_test"]:
         finding = "Premier test : il sert de point de départ, sans comparaison possible."
@@ -142,6 +152,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     chosen = _pick(exercises, qualities, done or [])
     return {
         "statut": "a_valider_par_le_coach", "source": "regles", "constat": finding, "priorite": priority,
-        "exercices": [{"id": e["id"], "titre": e["titre"], "raison": f"Pour travailler {why}."} for e, why in chosen],
+        "exercices": [{"id": e["id"], "titre": e["titre"],
+                       "raison": " ".join(filter(None, [f"Pour travailler {why}.", e.get("adaptation")]))} for e, why in chosen],
         "a_observer": chosen[0][0].get("observable", "La qualité des appuis."), "prochain_test": next_test,
     }

@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { Conseil, Mesure, Test } from "../api";
 import { useApi } from "../contexte";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Carte, Chargement, date, Erreur, nombre, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
+import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
 
 export function EcranTest({ id, supprime }: { id: string; supprime: () => void }) {
@@ -25,7 +25,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
     <Page titre="Sprint 15 m" sous={`${test.joueur}, ${date(test.cree_le)}`}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
-        <Erreur texte={`Analyse refusée. ${test.erreur}\n\nReplace les plots ci-dessous, ou filme un nouveau passage.`} />
+        <Erreur texte={`Analyse refusée. ${test.erreur}\n\nPlace les plots ci-dessous, ou filme un nouveau passage.`} />
       ) : null}
       {refus ? <Erreur texte={refus} /> : null}
       {test.taille_image ? (
@@ -49,7 +49,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
       {test.etape === "analyse" ? (
         <Carte titre="Analyse en cours">
           <ActivityIndicator color={colors.primary} />
-          <Texte>Compte environ 20 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</Texte>
+          <Texte>Les plots sont repérés automatiquement. Compte environ 30 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</Texte>
         </Carte>
       ) : null}
       {test.etape === "termine" ? <Resultat test={test} /> : null}
@@ -107,6 +107,7 @@ function VideoAnnotee({ id }: { id: string }) {
   return (
     <Carte titre="Vidéo annotée">
       <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
+      <Texte note>Les traits 0, 5, 10 et 15 m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</Texte>
     </Carte>
   );
 }
@@ -134,11 +135,12 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const depart = valeur("vitesse_depart_m_s");
   const total = valeur("temps_15m_s");
+  const vitesse = valeur("vitesse_max_m_s");
   const passages = [0, depart ? 5 / depart : null, valeur("temps_10m_s"), total];
   return (
     <View style={styles.course}>
-      <Text style={styles.chrono}>{total === null ? "–" : `${nombre(total)} s`}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15 }}>pour 15 mètres</Text>
+      <Text style={styles.chrono}>{vitesse === null ? "–" : `${kmh(vitesse)} km/h`}</Text>
+      <Text style={{ color: colors.muted, fontSize: 15 }}>Vitesse maximale{total === null ? "" : ` (15 m en ${nombre(total)} s)`}</Text>
       <View style={styles.ligne}>
         {passages.map((temps, i) => (
           <View key={i} style={{ alignItems: "center", gap: 2 }}>
@@ -161,13 +163,17 @@ const EVOLUTIONS = {
 function LigneMesure({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
   const decimales = unite === "s" ? 2 : 1;
+  const texte = (nombreBrut: number) => {
+    const [montre, enUnite] = enClair(nombreBrut, unite);
+    return `${nombre(montre, decimales)} ${enUnite}`;
+  };
   const record = part !== null && part >= 1;
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={styles.rang}>
         <Text style={{ color: colors.ink, fontSize: 15, flex: 1 }}>{mesure.libelle}</Text>
         <Text style={valeur === null ? { color: colors.muted } : styles.valeur}>
-          {valeur === null ? "Non mesurée" : `${nombre(valeur, decimales)} ${unite}`}
+          {valeur === null ? "Non mesurée" : texte(valeur)}
         </Text>
       </View>
       {part !== null && valeur !== null ? (
@@ -176,10 +182,10 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
           <View style={styles.rang}>
             <Text style={{ color: evolution ? EVOLUTIONS[evolution].couleur : colors.muted, fontSize: 13.5, flex: 1 }}>
               {evolution ? EVOLUTIONS[evolution].texte : ""}
-              {evolution && evolution !== "stable" && ecart !== null ? ` de ${nombre(ecart, 2)} ${unite}` : ""}
+              {evolution && evolution !== "stable" && ecart !== null ? ` de ${texte(ecart)}` : ""}
             </Text>
             <Text style={{ color: colors.muted, fontSize: 13.5 }}>
-              {record ? "Meilleur résultat" : `Record : ${nombre(meilleur!, decimales)} ${unite}`}
+              {record ? "Meilleur résultat" : `Record : ${texte(meilleur!)}`}
             </Text>
           </View>
         </>
@@ -192,7 +198,7 @@ const styles = StyleSheet.create({
   alerte: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.warn, backgroundColor: colors.warnSoft },
   fort: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   course: { alignItems: "center", paddingVertical: spacing.md },
-  chrono: { color: colors.ink, fontFamily: fonts.display, fontSize: 76, lineHeight: 82 },
+  chrono: { color: colors.ink, fontFamily: fonts.display, fontSize: 60, lineHeight: 66 },
   ligne: { width: "100%", flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingHorizontal: spacing.sm },
   cone: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 14, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: colors.orange },
   rang: { flexDirection: "row", alignItems: "baseline", gap: spacing.md },

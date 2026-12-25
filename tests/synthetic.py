@@ -24,6 +24,7 @@ class Scene:
     yaw_deg: float = 0.0
     sound: bool = True
     lane_offset: float = 0.0  # joueur décalé derrière les plots
+    visible_cones: bool = True
     shake_px: float = 0.0  # téléphone tenu à la main : lente dérive et tremblement
 
     @property
@@ -58,7 +59,7 @@ class Scene:
         texture = cv2.GaussianBlur(rng.integers(0, 255, (HEIGHT, WIDTH, 3), np.uint8), (0, 0), 3)
         field = np.clip(np.full_like(texture, (70, 130, 80)) + (texture.astype(int) - 127), 0, 255).astype(np.uint8)
         field[: HEIGHT // 2] = np.clip(field[: HEIGHT // 2].astype(int) + 60, 0, 255)
-        for x, y in self.cones:
+        for x, y in self.cones if self.visible_cones else []:
             cv2.circle(field, (int(x), int(y)), 9, (0, 110, 255), -1)
         noise = [np.repeat(rng.normal(0, 4, (HEIGHT, WIDTH, 1)).astype(np.int16), 3, 2) for _ in range(4)]
         count = int((self.start + self.split(15) + 0.6) * self.fps)

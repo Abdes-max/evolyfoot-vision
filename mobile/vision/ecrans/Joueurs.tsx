@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
 import { colors, radii, spacing } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, Erreur, nombre, Page, Texte, texteErreur, useDonnees } from "../ui";
+import { Bouton, Carte, Champ, Chargement, date, Erreur, kmh, nombre, Page, Texte, texteErreur, useDonnees } from "../ui";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
   const api = useApi();
@@ -20,6 +20,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           titre={joueur.surnom}
           detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? `, testé le ${date(joueur.dernier_test.cree_le)}` : "")}
           temps={joueur.dernier_test?.temps_15m_s ?? null}
+          vitesse={joueur.dernier_test?.vitesse_max_m_s ?? null}
           etat="Pas encore testé"
           onPress={() => ouvrirJoueur(joueur.id)}
         />
@@ -38,18 +39,19 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
   );
 }
 
-export function Ligne(props: { titre: string; detail: string; temps: number | null; etat: string; douteux?: boolean; onPress: () => void }) {
+export function Ligne(props: { titre: string; detail: string; temps: number | null; vitesse: number | null; etat: string; douteux?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
         <Text style={styles.nom}>{props.titre}</Text>
         <Text style={styles.detail}>{props.detail}</Text>
       </View>
-      {props.temps === null ? (
+      {props.temps === null || props.vitesse === null ? (
         <Text style={styles.detail}>{props.etat}</Text>
       ) : (
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={styles.temps}>{nombre(props.temps)} s</Text>
+          <Text style={styles.temps}>{kmh(props.vitesse)} km/h</Text>
+          <Text style={styles.detail}>({nombre(props.temps)} s)</Text>
           {props.douteux ? <Text style={{ color: colors.warn, fontSize: 13 }}>À vérifier</Text> : null}
         </View>
       )}
@@ -83,9 +85,9 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
         onChangeText={setSurnom}
         value={surnom}
       />
-      <View accessibilityLabel="Exercices proposés" accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-        <Text style={styles.detail}>Exercices proposés</Text>
-        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      <View accessibilityLabel="Catégorie" accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+        <Text style={styles.detail}>Catégorie</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {(Object.keys(CATEGORIES) as Categorie[]).map((cle) => (
             <Pressable
               key={cle}
@@ -121,6 +123,6 @@ const styles = StyleSheet.create({
   nom: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   detail: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
   temps: { color: colors.ink, fontSize: 20, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  choix: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
+  choix: { flexGrow: 1, flexBasis: "40%", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
   choisi: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });

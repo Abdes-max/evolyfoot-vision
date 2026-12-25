@@ -15,7 +15,7 @@ Cadrage et protocole de tournage : [`docs/cadrage.md`](docs/cadrage.md).
     cd web && npm ci && npm run build && cd ..   # une fois, puis après chaque changement de web/
     .venv/bin/evolyvision serveur                # http://127.0.0.1:8200
 
-Parcours : joueur, vidéo du sprint, 4 plots à toucher, puis mesures, vidéo annotée et conseil.
+Parcours : joueur, vidéo du sprint, plots repérés tout seuls (ou à toucher s'ils ne sont pas reconnus), puis mesures, vidéo annotée et conseil.
 Données dans `donnees/`, exclu de Git. La vidéo d'origine est supprimée après l'analyse ; une vidéo
 jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
 
@@ -33,10 +33,11 @@ Application iPhone et Android avec caméra guidée à 60 images/s : [`mobile/`](
 
 ## Analyser un sprint en ligne de commande
 
-    # 1. Image quadrillée pour lire la position des plots, en pixels
-    .venv/bin/evolyvision reperes videos/essai.mov resultats/reperes.png
+    # Les 4 plots sont repérés tout seuls : couleur vive, alignés, tous les 5 m
+    .venv/bin/evolyvision sprint videos/essai.mov
 
-    # 2. Analyse : plots à 0, 5, 10 et 15 m, dans cet ordre
+    # S'ils ne sont pas reconnus : image quadrillée pour lire leur position, puis plots 0, 5, 10 et 15 m dans cet ordre
+    .venv/bin/evolyvision reperes videos/essai.mov resultats/reperes.png
     .venv/bin/evolyvision sprint videos/essai.mov --plots "x0,y0 x5,y5 x10,y10 x15,y15"
 
 Le résultat arrive dans `resultats/<vidéo>/` : `mesures.json`, `fiche.html`, `annotee.mp4`.

@@ -7,10 +7,16 @@ import numpy as np
 
 from .audio import find_beeps
 from .calibration import LineCalibration
+from .cones import cones_in_video
+from .stabilise import camera_motion
 from .tracking import Track, track_player
 from .video import VideoError, read_audio
 
 SPEED_OF_SOUND = 343.0
+
+
+class ConesNotFound(VideoError):
+    """À pointer à la main."""
 
 
 @dataclass(frozen=True)
@@ -127,9 +133,23 @@ def measure_sprint(track: Track, calibration: LineCalibration, beeps: list[float
         bip_video_s=beep, images_par_seconde=fps, erreur_plots_m=calibration.max_error_m)
 
 
-def analyse_sprint(path: Path, cones: list[tuple[float, float]], beep_distance_m: float = 0.0):
-    calibration = LineCalibration.from_cones(cones)
-    track = track_player(path, calibration)
+def _in_running_order(cones: list[tuple[float, float]], track: Track) -> list[tuple[float, float]]:
+    """Remet dans le sens de la course des plots donnés de gauche à droite : le sprint est le moment le plus rapide."""
+    t, x = track.times, track.torso_x
+    _, speed = _local_fit(t, x, t, 0.3)
+    return cones if speed[np.nanargmax(np.abs(speed))] > 0 else cones[::-1]
+
+
+def analyse_sprint(path: Path, cones: list[tuple[float, float]] | None = None, beep_distance_m: float = 0.0):
+    """Sans plots donnés, ils sont repérés dans la vidéo."""
+    camera = camera_motion(path)[0]
+    found = cones_in_video(path, camera) if cones is None else cones
+    if found is None:
+        raise ConesNotFound("Les 4 plots n'ont pas été reconnus automatiquement.")
+    calibration = LineCalibration.from_cones(found)
+    track = track_player(path, calibration, camera)
+    if cones is None:
+        calibration = LineCalibration.from_cones(_in_running_order(found, track))
     audio = read_audio(path)
     result = measure_sprint(track, calibration, find_beeps(*audio) if audio else None, beep_distance_m)
     return result, track, calibration

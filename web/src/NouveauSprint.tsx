@@ -33,7 +33,7 @@ export function NouveauSprint({ joueurId }: { joueurId: string }) {
         <h2>Avant de filmer</h2>
         <Terrain />
         <ul className="consignes">
-          <li>4 plots alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.</li>
+          <li>4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.</li>
           <li>Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.</li>
           <li>1080p à 60 images/s. Les 4 plots et 3 m après le dernier sont visibles.</li>
           <li>Le joueur reste immobile 2 s, part au bip, court le long des plots et freine après 15 m.</li>

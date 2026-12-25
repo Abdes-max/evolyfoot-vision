@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from .advice import MEASURES, advise, blocking_alerts, build_request, compare
+from .advice import CATEGORIES, MEASURES, advise, blocking_alerts, build_request, compare
 from .audio import make_beep
 from .auth import (
     MIN_LENGTH,
@@ -71,7 +71,7 @@ NewPassword = Annotated[str, StringConstraints(min_length=MIN_LENGTH, max_length
 
 class NewPlayer(BaseModel):
     surnom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
-    categorie: Literal["u10", "u12"]
+    categorie: Literal[tuple(CATEGORIES)]
 
 
 class Login(BaseModel):
@@ -201,7 +201,7 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
                        "fiable": _reliable(test)}
         return output
 
-    def analyse(test_id: str, cones: list[tuple[float, float]], beep_distance: float) -> None:
+    def analyse(test_id: str, cones: list[tuple[float, float]] | None, beep_distance: float) -> None:
         place = store.test_folder(test_id)
         try:
             result, track, calibration = analyse_sprint(place / "video", cones, beep_distance)
@@ -300,7 +300,8 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
         output = []
         for player in store.players(coach["id"]):
             done = [test for test in store.tests(player["id"]) if test["etape"] == "termine"]
-            last = {"cree_le": done[-1]["cree_le"], "temps_15m_s": done[-1]["mesures"]["temps_15m_s"]} if done else None
+            last = {"cree_le": done[-1]["cree_le"], "temps_15m_s": done[-1]["mesures"]["temps_15m_s"],
+                    "vitesse_max_m_s": done[-1]["mesures"]["vitesse_max_m_s"]} if done else None
             output.append(player | {"dernier_test": last})
         return output
 
@@ -312,7 +313,8 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
     def get_player(player_id: str, coach: Coach):
         player = known_player(player_id, coach)
         tests = [{"id": t["id"], "cree_le": t["cree_le"], "etape": t["etape"], "fiable": _reliable(t),
-                  "temps_15m_s": t["mesures"]["temps_15m_s"] if t["mesures"] else None} for t in store.tests(player_id)]
+                  "temps_15m_s": t["mesures"]["temps_15m_s"] if t["mesures"] else None,
+                  "vitesse_max_m_s": t["mesures"]["vitesse_max_m_s"] if t["mesures"] else None} for t in store.tests(player_id)]
         return player | {"tests": tests}
 
     @app.delete("/api/joueurs/{player_id}", status_code=204)
@@ -337,12 +339,16 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
                         raise HTTPException(413, "Vidéo trop lourde : 500 Mo au plus.")
                     await run_in_threadpool(target.write, chunk)
             await run_in_threadpool(_first_frame, place / "video", place / "image.jpg")
-            return view(await run_in_threadpool(store.add_test, test_id, player_id))
+            await run_in_threadpool(store.add_test, test_id, player_id)
         except BaseException as error:  # y compris un envoi coupé en route
             shutil.rmtree(place, ignore_errors=True)
             if isinstance(error, VideoError):
                 raise HTTPException(422, str(error)) from error
             raise
+        # Les plots sont repérés tout seuls ; en cas d'échec, l'éducateur les place à la main.
+        await run_in_threadpool(store.start_analysis, test_id)
+        worker.submit(analyse, test_id, None, BEEP_DISTANCE_M)
+        return await run_in_threadpool(lambda: view(store.test(test_id)))
 
     @app.get("/api/tests/{test_id}")
     def get_test(test_id: str, coach: Coach):

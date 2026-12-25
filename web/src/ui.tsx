@@ -2,6 +2,9 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 export const nombre = (value: number, digits = 2) =>
   value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Une vitesse se lit en km/h ; l'API la donne en m/s. */
+export const enClair = (value: number, unit: string): [number, string] => (unit === "m/s" ? [value * 3.6, "km/h"] : [value, unit]);
+export const kmh = (value: number) => nombre(value * 3.6, 1);
 export const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : "Une erreur est survenue. Réessaie.");
 
