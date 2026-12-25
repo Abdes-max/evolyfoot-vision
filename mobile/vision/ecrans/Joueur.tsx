@@ -42,11 +42,11 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
   );
 }
 
-/** Derniers tests fiables d'un exercice : la vitesse d'un sprint, le temps d'un aller-retour. */
+/** Derniers tests fiables d'un exercice : la vitesse d'un sprint, le temps d'un autre exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
   const sprint = tests[0].exercice === "sprint";
-  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : test.temps_total_s!);
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s)!);
   const record = sprint ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
   const part = (test: TestResume) => (sprint ? valeur(test) / record : record / valeur(test));
   return (
@@ -63,7 +63,7 @@ function Progression({ tests }: { tests: TestResume[] }) {
         </View>
       ))}
       <Texte note>
-        {sprint ? `Entre parenthèses, le temps à 15 m. Record : ${kmh(record)} km/h.` : `Temps total. Record : ${nombre(record)} s.`}
+        {sprint ? `Entre parenthèses, le temps à 15 m. Record : ${kmh(record)} km/h.` : `${tests[0].exercice === "slalom" ? "Temps du slalom" : "Temps total"}. Record : ${nombre(record)} s.`}
       </Texte>
     </Carte>
   );

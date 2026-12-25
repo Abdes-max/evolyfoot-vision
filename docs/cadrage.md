@@ -56,7 +56,8 @@ réelle. La barre arrive en V1, la note sur 100 plus tard (voir plus bas).
 | Vitesse | Vitesse de départ (moyenne sur 0-5 m, à valider) | m/s | Sprint 15 m | Prototype |
 | Agilité | Réaction | s | Sprint 15 m | Prototype |
 | Conduite | Temps du slalom | s | Slalom | Prototype |
-| Conduite | Touches, plots touchés | nombre | Slalom | Prototype |
+| Conduite | Plots déplacés | nombre | Slalom | Prototype |
+| Conduite | Touches | nombre | Slalom | Plus tard |
 | Conduite | Répartition des touches pied droit / gauche | % | Slalom | V1 |
 | Conduite | Temps total de l'aller-retour | s | Aller-retour | V1 |
 | Agilité | Changement de direction (demi-tour) | s | Aller-retour | V1 |
@@ -92,7 +93,10 @@ et tir restent évalués par le coach.
   Le ballon n'est pas suivi : le coach refait le passage s'il s'échappe.
 - Plots posés sur la caméra du téléphone, au choix : repères prédéfinis, ou quatre croix placées au doigt une fois par séance.
   Le repérage automatique affine ces croix ; s'il trouve les plots ailleurs, le test est « à vérifier ».
-- Slalom : tracé et distances à fixer avant le tournage, puis à ne plus changer.
+- Slalom : cinq plots tous les 2 m (0 à 8 m), aller simple, téléphone à 14 m face au plot du milieu. Départ immobile 2 s, 1 m avant
+  le premier plot, toujours du même côté ; passer d'un côté puis de l'autre et dépasser le dernier plot sans ralentir. Temps du
+  premier mouvement au passage du dernier plot, à 0,15 s près car le joueur passe à côté de la ligne. Un plot qui n'est plus à sa
+  place après le passage compte comme déplacé. Touches et plots sautés ne sont pas détectés. Tracé à ne plus changer.
 - Départ du sprint au bip, émis près du téléphone et enregistré dans la vidéo. Le chrono part au premier mouvement ; la réaction
   (du bip au premier mouvement) est affichée à part.
 

@@ -4,7 +4,7 @@ from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
-from synthetic import Scene, Shuttle
+from synthetic import Scene, Shuttle, Slalom
 
 from evolyvision import server
 from evolyvision.sprint import SprintResult
@@ -165,6 +165,20 @@ def test_shuttle_uses_the_cones_placed_on_the_camera(client, player, tmp_path):
     assert summary["dernier_test"]["temps_total_s"] and summary["evolution"] is None
 
 
-@pytest.mark.parametrize("query", [{"exercice": "tir"}, {"plots": [0.1, 0.5]}, {"plots": [2, 0.5] * 4}])
+def test_slalom_from_placed_cones_to_result(client, player, tmp_path):
+    scene = Slalom(visible_cones=False)
+    plots = [share for x, y in scene.cones for share in (x / 1920, y / 1080)]
+    test = client.post(f"/api/joueurs/{player['id']}/tests", params={"exercice": "slalom", "plots": plots},
+                       content=scene.write(tmp_path / "s.mp4").read_bytes()).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine" and test["exercice"] == "slalom", test
+    rows = {row["cle"]: row for row in test["mesures"]}
+    assert set(rows) == {"slalom_s", "plots_deplaces"} and rows["plots_deplaces"]["valeur"] is None
+    assert rows["slalom_s"]["valeur"] == pytest.approx(scene.split(8), abs=0.15)
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["slalom_s"]
+
+
+@pytest.mark.parametrize("query", [{"exercice": "tir"}, {"plots": [0.1, 0.5]}, {"plots": [2, 0.5] * 4},
+                                   {"exercice": "slalom", "plots": [0.1, 0.5] * 4}])
 def test_invalid_test_settings_are_refused(client, player, query):
     assert client.post(f"/api/joueurs/{player['id']}/tests", params=query, content=b"x").status_code == 422

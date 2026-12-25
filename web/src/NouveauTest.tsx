@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api, envoyerVideo } from "./api";
-import { exercice as trouver, PASSAGES } from "./exercices";
+import { enumere, exercice as trouver, PASSAGES } from "./exercices";
 import { Erreur, nombre, Page, texteErreur, useData } from "./ui";
 
 export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
-  const { consignes, tutoriel } = PASSAGES[exercice];
+  const { consignes, metres, tutoriel } = PASSAGES[exercice];
   const [part, setPart] = useState<number>();
   const [error, setError] = useState<string>();
   const envoi = useRef<ReturnType<typeof envoyerVideo>>(undefined);
@@ -27,15 +27,19 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
   return (
     <Page titre={trouver(exercice).nom} sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
       {chargement && <Erreur texte={chargement} />}
-      <section className="carte">
-        <h2>Comment filmer, en 1 minute</h2>
-        <video className="tutoriel" src={`/${tutoriel}.mp4`} poster={`/${tutoriel}.jpg`} controls playsInline preload="none" />
-      </section>
+      {tutoriel && (
+        <section className="carte">
+          <h2>Comment filmer, en 1 minute</h2>
+          <video className="tutoriel" src={`/${tutoriel}.mp4`} poster={`/${tutoriel}.jpg`} controls playsInline preload="none" />
+        </section>
+      )}
       <section className="carte">
         <h2>Avant de filmer</h2>
-        <Terrain retour={exercice === "aller-retour"} />
+        {exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
-          <li>4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.</li>
+          <li>
+            {metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {enumere(metres)} m.
+          </li>
           <li>Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.</li>
           <li>1080p à 60 images/s.</li>
           {consignes.map((consigne) => (
@@ -135,6 +139,30 @@ function Terrain({ retour }: { retour: boolean }) {
       <text x={x(7.5) + 24} y="152">14 m</text>
       <rect x={x(7.5) - 16} y="256" width="32" height="8" rx="2" className="telephone" />
       <text x={x(7.5)} y="284">téléphone</text>
+    </svg>
+  );
+}
+
+/** Trajectoire : d'un côté puis de l'autre de chaque plot. */
+const slalom = (x: (m: number) => number) => `M${x(-1)} 50 Q${x(-0.5)} 34 ${x(0)} 34 ${[2, 4, 6, 8].map((m, i) => `S${x(m - 0.7)} ${i % 2 ? 34 : 66} ${x(m)} ${i % 2 ? 34 : 66}`).join(" ")} L${x(9.6)} 50`;
+/** Le slalom vu de dessus : 1 m = 24 unités. Le téléphone est rapproché pour tenir dans le dessin. */
+function TerrainSlalom() {
+  const x = (m: number) => 69 + m * 24;
+  return (
+    <svg className="terrain" viewBox="0 0 330 210" role="img" aria-label="5 plots tous les 2 m, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu">
+      <path d={`M${x(4)} 176 L${x(-2.5)} 24 H${x(10.5)} Z`} className="champ" />
+      <path d={slalom(x)} fill="none" className="ligne pointille" />
+      {[0, 2, 4, 6, 8].map((m) => (
+        <g key={m}>
+          <circle cx={x(m)} cy="50" r="6" className="plot" />
+          <text x={x(m)} y="18">{m} m</text>
+        </g>
+      ))}
+      <text x={x(-1) - 14} y="80">départ</text>
+      <line x1={x(4)} y1="84" x2={x(4)} y2="168" className="cote" />
+      <text x={x(4) + 24} y="130">14 m</text>
+      <rect x={x(4) - 16} y="174" width="32" height="8" rx="2" className="telephone" />
+      <text x={x(4)} y="202">téléphone</text>
     </svg>
   );
 }

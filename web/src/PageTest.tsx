@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, type Mesure, type Test } from "./api";
-import { exercice } from "./exercices";
+import { enumere, exercice, PASSAGES } from "./exercices";
 import { Plots } from "./Plots";
-import { date, enClair, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
+import { date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, texteErreur, useData } from "./ui";
 
 export function PageTest({ id }: { id: string }) {
   const { data: test, error, reload } = useData(() => api.test(id), id);
@@ -35,6 +35,7 @@ export function PageTest({ id }: { id: string }) {
       {(test.etape === "plots" || test.etape === "echec") && (
         <Plots
           image={`/api/tests/${id}/image`}
+          metres={PASSAGES[test.exercice].metres}
           occupe={envoi}
           valider={async (plots) => {
             setEnvoi(true);
@@ -105,7 +106,7 @@ function Resultat({ test }: { test: Test }) {
       <section className="carte">
         <h2>Vidéo annotée</h2>
         <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
-        <p className="note">Les traits 0, 5, 10 et 15 m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</p>
+        <p className="note">Les traits {enumere(PASSAGES[test.exercice].metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</p>
       </section>
       {conseil && (
         <section className="carte conseil">
@@ -137,6 +138,17 @@ function Resultat({ test }: { test: Test }) {
 /** La course sur sa ligne de plots : le temps de passage à chaque distance. */
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const slalom = valeur("slalom_s");
+  if (slalom !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {nombre(slalom)}
+          <small> s</small>
+        </p>
+        <p>Slalom, {plotsDeplaces(valeur("plots_deplaces"))}</p>
+      </section>
+    );
   const total = valeur("temps_total_s");
   if (total !== null) {
     const aller = valeur("temps_10m_s")!;
@@ -187,7 +199,7 @@ const FLECHES = { progrès: "En progrès", recul: "En recul", stable: "Stable" }
 
 function Ligne({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const digits = unite === "s" ? 2 : 1;
+  const digits = unite === "s" ? 2 : unite ? 1 : 0;
   const texte = (value: number, places = digits) => {
     const [shown, unit] = enClair(value, unite);
     return `${nombre(shown, places)} ${unit}`;

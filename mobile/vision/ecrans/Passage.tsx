@@ -5,20 +5,20 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useApi } from "../contexte";
 import { supprimerFichier } from "../envoi";
-import { exercice as trouver, PASSAGES } from "../exercices";
+import { enumere, exercice as trouver, PASSAGES } from "../exercices";
 import { colors, radii, spacing } from "../theme";
 import { Avancement, Bouton, Carte, Erreur, Page, Texte } from "../ui";
 import { useEnvoi } from "../useEnvoi";
 
 const CONSIGNES = [
-  "4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.",
   "Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.",
   "Personne d'autre dans l'image.",
 ];
 
 export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; ouvrirTest: (id: string) => void }) {
   const { url } = useApi();
-  const tutoriel = useVideoPlayer(`${url}/${PASSAGES[props.exercice].tutoriel}.mp4`);
+  const { metres, consignes, tutoriel: fichier } = PASSAGES[props.exercice];
+  const tutoriel = useVideoPlayer(fichier ? `${url}/${fichier}.mp4` : null);
   const { part, erreur, envoyer } = useEnvoi({ joueurId: props.joueurId, exercice: props.exercice }, props.ouvrirTest);
   const [choisie, setChoisie] = useState<string>();
   const [refus, setRefus] = useState<string>();
@@ -46,12 +46,15 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
 
   return (
     <Page titre={trouver(props.exercice).nom}>
-      <Carte titre="Comment filmer, en 1 minute">
-        <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
-      </Carte>
+      {fichier ? (
+        <Carte titre="Comment filmer, en 1 minute">
+          <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
+        </Carte>
+      ) : null}
       <Carte titre="Avant de filmer">
-        <Terrain retour={props.exercice === "aller-retour"} />
-        {[...CONSIGNES, ...PASSAGES[props.exercice].consignes].map((consigne) => (
+        {props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
+        <Texte>{`• ${metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : ${enumere(metres)} m.`}</Texte>
+        {[...CONSIGNES, ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
         ))}
       </Carte>
@@ -106,6 +109,41 @@ function Terrain({ retour }: { retour: boolean }) {
         </SvgText>
         <Rect x={x(7.5) - 16} y={256} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={x(7.5)} y={284} {...texte}>
+          téléphone
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Trajectoire : d'un côté puis de l'autre de chaque plot. */
+const slalom = (x: (m: number) => number) =>
+  `M${x(-1)} 50 Q${x(-0.5)} 34 ${x(0)} 34 ${[2, 4, 6, 8].map((m, i) => `S${x(m - 0.7)} ${i % 2 ? 34 : 66} ${x(m)} ${i % 2 ? 34 : 66}`).join(" ")} L${x(9.6)} 50`;
+
+/** Le slalom vu de dessus : 1 m = 24 unités. Le téléphone est rapproché pour tenir dans le dessin. */
+function TerrainSlalom() {
+  const x = (m: number) => 69 + m * 24;
+  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="5 plots tous les 2 m, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu">
+      <Svg viewBox="0 0 330 210" style={{ width: "100%", aspectRatio: 330 / 210, maxHeight: 300 }}>
+        <Path d={`M${x(4)} 176 L${x(-2.5)} 24 H${x(10.5)} Z`} fill={colors.primarySoft} />
+        <Path d={slalom(x)} stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+        {[0, 2, 4, 6, 8].map((m) => (
+          <G key={m}>
+            <Circle cx={x(m)} cy={50} r={6} fill={colors.orange} />
+            <SvgText x={x(m)} y={18} {...texte}>{`${m} m`}</SvgText>
+          </G>
+        ))}
+        <SvgText x={x(-1) - 14} y={80} {...texte}>
+          départ
+        </SvgText>
+        <Line x1={x(4)} y1={84} x2={x(4)} y2={168} stroke={colors.primary} strokeDasharray="4 4" />
+        <SvgText x={x(4) + 24} y={130} {...texte}>
+          14 m
+        </SvgText>
+        <Rect x={x(4) - 16} y={174} width={32} height={8} rx={2} fill={colors.primary} />
+        <SvgText x={x(4)} y={202} {...texte}>
           téléphone
         </SvgText>
       </Svg>

@@ -3,7 +3,7 @@
 Mesure des tests techniques de football à partir d'une vidéo de téléphone.
 Cadrage et protocole de tournage : [`docs/cadrage.md`](docs/cadrage.md).
 
-**État** : sprint de 15 m, validé sur vidéos de synthèse seulement. Précision réelle non mesurée.
+**État** : sprint de 15 m, aller-retour et slalom avec ballon, validés sur vidéos de synthèse seulement. Précision réelle non mesurée.
 
 ## Installation
 

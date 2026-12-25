@@ -4,7 +4,6 @@ import type { Point } from "../api";
 import { colors, radii, spacing } from "../theme";
 import { Bouton, Carte, Erreur, Texte } from "../ui";
 
-const METRES = [0, 5, 10, 15];
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
 let derniers: { plots: Point[]; taille: string } | undefined;
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
@@ -12,11 +11,13 @@ const LOUPE = 220;
 
 type Source = { uri: string; headers: Record<string, string> };
 
-/** Pointage des 4 plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
-export function Plots(props: { image: Source; taille: Point; valider: (plots: Point[]) => void; occupe: boolean }) {
-  const { image, taille, occupe } = props;
+/** Pointage des plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
+export function Plots(props: { image: Source; taille: Point; metres: number[]; valider: (plots: Point[]) => void; occupe: boolean }) {
+  const { image, taille, metres, occupe } = props;
   const [largeurImage, hauteurImage] = taille;
-  const [plots, setPlots] = useState<(Point | null)[]>(() => (derniers?.taille === String(taille) ? derniers.plots : [null, null, null, null]));
+  const [plots, setPlots] = useState<(Point | null)[]>(() => 
+    derniers?.taille === String(taille) && derniers.plots.length === metres.length ? derniers.plots : metres.map(() => null),
+  );
   const [actif, setActif] = useState(0);
   const [cassee, setCassee] = useState(false);
   const [cadre, setCadre] = useState(0);
@@ -28,7 +29,7 @@ export function Plots(props: { image: Source; taille: Point; valider: (plots: Po
   }
   function surImage(x: number, y: number) {
     if (!cadre) return;
-    // Un appui place le prochain plot manquant ; une fois les 4 posés, il déplace le plot choisi.
+    // Un appui place le prochain plot manquant ; une fois tous posés, il déplace le plot choisi.
     const manquant = plots[actif] ? plots.indexOf(null) : actif;
     const index = manquant === -1 ? actif : manquant;
     setActif(index);
@@ -37,16 +38,16 @@ export function Plots(props: { image: Source; taille: Point; valider: (plots: Po
 
   const point = plots[actif];
   const suivant = plots.indexOf(null);
-  const sens = places.length === 4 ? Math.sign(places[3][0] - places[0][0]) : 0;
-  const ordre = places.length < 4 || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
+  const sens = places.length === metres.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
+  const ordre = places.length < metres.length || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
 
   if (cassee) return <Erreur texte="L'image de la vidéo ne s'affiche pas." reessayer={() => setCassee(false)} />;
   return (
-    <Carte titre="Place les 4 plots">
+    <Carte titre={`Place les ${metres.length} plots`}>
       <Texte>
         {suivant === -1
           ? "Vérifie chaque plot dans la loupe, puis lance l'analyse."
-          : `Touche la base du plot ${METRES[suivant]} m, celui ${suivant === 0 ? "du départ" : "d'après"}.`}
+          : `Touche la base du plot ${metres[suivant]} m, celui ${suivant === 0 ? "du départ" : "d'après"}.`}
       </Texte>
       <View
         accessible
@@ -61,26 +62,26 @@ export function Plots(props: { image: Source; taille: Point; valider: (plots: Po
           {plots.map((plot, i) =>
             plot ? (
               <View
-                key={METRES[i]}
+                key={metres[i]}
                 style={[styles.repere, i === actif && styles.repereActif, { left: `${(plot[0] / largeurImage) * 100}%`, top: `${(plot[1] / hauteurImage) * 100}%` }]}
               >
-                <Text style={styles.metres}>{METRES[i]}</Text>
+                <Text style={styles.metres}>{metres[i]}</Text>
               </View>
             ) : null,
           )}
         </View>
       </View>
       <View style={styles.onglets}>
-        {METRES.map((metres, i) => (
+        {metres.map((distance, i) => (
           <Pressable
-            key={metres}
+            key={distance}
             accessibilityRole="button"
             accessibilityState={{ selected: i === actif }}
             onPress={() => setActif(i)}
             style={[styles.onglet, i === actif && styles.ongletActif]}
           >
             <Text style={[styles.metres, { color: i === actif ? colors.primary : colors.ink }]}>
-              {metres} m{plots[i] ? " ✓" : ""}
+              {distance} m{plots[i] ? " ✓" : ""}
             </Text>
           </Pressable>
         ))}
@@ -89,16 +90,16 @@ export function Plots(props: { image: Source; taille: Point; valider: (plots: Po
         <>
           <Loupe image={image} taille={taille} point={point} deplacer={(x, y) => placer(actif, x, y)} />
           <Texte note>
-            {`Loupe du plot ${METRES[actif]} m : fais glisser l'image pour mettre la base du plot sous la croix.`}
+            {`Loupe du plot ${metres[actif]} m : fais glisser l'image pour mettre la base du plot sous la croix.`}
           </Texte>
         </>
       ) : null}
-      {ordre ? null : <Erreur texte="Les plots ne se suivent pas dans l'ordre 0, 5, 10, 15 m. Corrige celui qui est mal placé." />}
+      {ordre ? null : <Erreur texte={`Les plots ne se suivent pas dans l'ordre : ${metres.join(", ")} m. Corrige celui qui est mal placé.`} />}
       <Bouton
         genre="principal"
         libelle="Lancer l'analyse"
         occupe={occupe}
-        disabled={places.length < 4 || !ordre}
+        disabled={places.length < metres.length || !ordre}
         onPress={() => {
           derniers = { plots: places, taille: String(taille) };
           props.valider(places);

@@ -61,22 +61,23 @@ def _local_fit(t: np.ndarray, y: np.ndarray, at: np.ndarray, half: float) -> tup
     return values, slopes
 
 
-def _movement_start(t: np.ndarray, m: np.ndarray, speed: np.ndarray) -> float:
+def _movement_start(t: np.ndarray, m: np.ndarray, speed: np.ndarray, pace: float) -> float:
     """Premier mouvement. Au départ x ~ a·t²/2, donc √x est une droite dont on cherche le zéro.
 
     Attendre un déplacement visible donnerait un départ systématiquement en retard.
+    `pace` : vitesse, en m/s, à partir de laquelle le joueur est parti.
     """
     fast = None
-    for index in np.flatnonzero(speed > 1.5):
+    for index in np.flatnonzero(speed > pace):
         following = speed[(t >= t[index]) & (t <= t[index] + 0.4)]
-        if np.nanmin(following) > 1.2:
+        if np.nanmin(following) > 0.8 * pace:
             fast = index
             break
     if fast is None:
-        raise VideoError("Aucun sprint détecté dans le sens des plots.")
+        raise VideoError("Aucune course détectée dans le sens des plots.")
     rest = (t < t[fast] - 0.6) & (t > t[fast] - 1.6)
     if rest.sum() < 15:
-        raise VideoError("Départ non exploitable : filmer au moins 2 s de joueur immobile avant le sprint.")
+        raise VideoError("Départ non exploitable : filmer au moins 2 s de joueur immobile avant le départ.")
     base, noise = float(np.median(m[rest])), float(np.std(m[rest]))
     if noise > 0.08:
         raise VideoError("Le joueur bouge avant le départ : refaire le passage.")
@@ -117,7 +118,7 @@ class Run:
         return bool(np.diff(self.t[(self.t >= self.start) & (self.t <= end)]).max() > 0.1)
 
 
-def read_run(track: Track, calibration: LineCalibration) -> Run:
+def read_run(track: Track, calibration: LineCalibration, pace: float = 1.5) -> Run:
     t, m = track.times, calibration.to_meters(track.torso_x)
     alerts = list(track.notes)
     if calibration.max_error_m > 0.25:
@@ -134,7 +135,7 @@ def read_run(track: Track, calibration: LineCalibration) -> Run:
         alerts.append("Le téléphone semble avoir bougé.")
     if track.crowded_ratio > 0.2:
         alerts.append("Une autre personne semble présente sur le parcours.")
-    return Run(t, smooth, speed, _movement_start(t, m, speed), fps, alerts)
+    return Run(t, smooth, speed, _movement_start(t, m, speed, pace), fps, alerts)
 
 
 def measure_sprint(track: Track, calibration: LineCalibration, beeps: list[float] | None,
@@ -169,48 +170,49 @@ def measure_sprint(track: Track, calibration: LineCalibration, beeps: list[float
         bip_video_s=beep, images_par_seconde=run.fps, erreur_plots_m=calibration.max_error_m)
 
 
-def _in_running_order(cones: list[tuple[float, float]], track: Track) -> list[tuple[float, float]]:
-    """Remet dans le sens de la course des plots donnés de gauche à droite : le sprint est le moment le plus rapide."""
+def in_running_order(cones: list[tuple[float, float]], track: Track) -> list[tuple[float, float]]:
+    """Remet dans le sens de la course des plots donnés de gauche à droite : la course est le moment le plus rapide."""
     t, x = track.times, track.torso_x
     _, speed = _local_fit(t, x, t, 0.3)
     return cones if speed[np.nanargmax(np.abs(speed))] > 0 else cones[::-1]
 
 
-def _settle(found: list | None, placed: list) -> tuple[list, list[str]]:
+def _settle(found: list | None, placed: list, meters: tuple[float, ...] = CONE_METERS) -> tuple[list, list[str]]:
     """Plots posés au doigt sur la caméra : le repérage automatique les affine s'il tombe au même endroit."""
     if found is None:
         return placed, []
-    found = found if placed[0][0] < placed[3][0] else found[::-1]
-    gaps = LineCalibration.from_cones(placed).to_meters([x for x, _ in found]) - np.array(CONE_METERS)
-    if np.abs(gaps).max() < 1:
+    found = found if placed[0][0] < placed[-1][0] else found[::-1]
+    gaps = LineCalibration.from_cones(placed, meters).to_meters([x for x, _ in found]) - np.array(meters)
+    if np.abs(gaps).max() < 0.2 * (meters[1] - meters[0]):
         return found, []
     return placed, ["Les plots placés sur la caméra ne tombent pas sur ceux de la vidéo : refaire le calibrage."]
 
 
 def follow(path: Path, cones: list[tuple[float, float]] | None, in_order,
-           placed: list[tuple[float, float]] | None = None) -> tuple[Track, LineCalibration]:
+           placed: list[tuple[float, float]] | None = None,
+           meters: tuple[float, ...] = CONE_METERS) -> tuple[Track, LineCalibration]:
     """Suit le joueur. Sans plots donnés, ils sont repérés dans la vidéo, puis `in_order` les remet dans le sens de course.
 
     `placed` : plots posés sur la caméra avant de filmer, déjà dans le sens de course.
     """
     camera, notes = camera_motion(path)[0], []
-    found = cones_in_video(path, camera) if cones is None else cones
+    found = cones_in_video(path, camera, meters) if cones is None else cones
     if cones is None and placed:
-        found, notes = _settle(found, placed)
+        found, notes = _settle(found, placed, meters)
         cones = found
     if found is None:
-        raise ConesNotFound("Les 4 plots n'ont pas été reconnus automatiquement.")
-    calibration = LineCalibration.from_cones(found)
+        raise ConesNotFound(f"Les {len(meters)} plots n'ont pas été reconnus automatiquement.")
+    calibration = LineCalibration.from_cones(found, meters)
     track = track_player(path, calibration, camera)
     track.notes += notes
     if cones is None:
-        calibration = LineCalibration.from_cones(in_order(found, track))
+        calibration = LineCalibration.from_cones(in_order(found, track), meters)
     return track, calibration
 
 
 def analyse_sprint(path: Path, cones: list[tuple[float, float]] | None = None, beep_distance_m: float = 0.0,
                    placed: list[tuple[float, float]] | None = None):
-    track, calibration = follow(path, cones, _in_running_order, placed)
+    track, calibration = follow(path, cones, in_running_order, placed)
     audio = read_audio(path)
     result = measure_sprint(track, calibration, find_beeps(*audio) if audio else None, beep_distance_m)
     return result, track, calibration

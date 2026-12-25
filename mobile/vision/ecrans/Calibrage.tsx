@@ -3,16 +3,14 @@ import { PanResponder, StyleSheet, Text, View } from "react-native";
 import type { Point } from "../api";
 import { colors } from "../theme";
 
-const METRES = [0, 5, 10, 15];
-
 /** Les plots se suivent d'un côté à l'autre de l'image. */
 export function enOrdre(plots: Point[]) {
-  const sens = Math.sign(plots[3][0] - plots[0][0]);
+  const sens = Math.sign(plots.at(-1)![0] - plots[0][0]);
   return plots.every((plot, i) => i === 0 || (plot[0] - plots[i - 1][0]) * sens > 0.02);
 }
 
-/** Les 4 croix posées sur les plots, calées sur le cadre 16:9 réellement filmé. `deplacer` : réglage en cours. */
-export function Calibrage(props: { plots: Point[]; deplacer?: (plots: Point[]) => void }) {
+/** Les croix posées sur les plots, calées sur le cadre 16:9 réellement filmé. `deplacer` : réglage en cours. */
+export function Calibrage(props: { plots: Point[]; metres: number[]; deplacer?: (plots: Point[]) => void }) {
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const largeur = Math.min(zone.width, (zone.height * 16) / 9);
   const hauteur = (largeur * 9) / 16;
@@ -55,10 +53,10 @@ export function Calibrage(props: { plots: Point[]; deplacer?: (plots: Point[]) =
           {props.plots.map(([x, y], i) => {
             const couleur = i === actif ? colors.primary : colors.orange;
             return (
-              <View key={METRES[i]} style={[styles.croix, { left: `${x * 100}%`, top: `${y * 100}%` }]}>
+              <View key={props.metres[i]} style={[styles.croix, { left: `${x * 100}%`, top: `${y * 100}%` }]}>
                 <View style={[styles.trait, { left: 21.5, top: 0, width: 1, height: 44, backgroundColor: couleur }]} />
                 <View style={[styles.trait, { top: 21.5, left: 0, height: 1, width: 44, backgroundColor: couleur }]} />
-                <Text style={[styles.metres, { borderColor: couleur }]}>{METRES[i]} m</Text>
+                <Text style={[styles.metres, { borderColor: couleur }]}>{props.metres[i]} m</Text>
               </View>
             );
           })}

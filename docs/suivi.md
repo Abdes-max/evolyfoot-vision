@@ -41,6 +41,8 @@
 
 - Aller-retour avec ballon (`shuttle.py`), sur le site et dans l'application : temps total, demi-tour, temps à 10 m, vitesse.
   Sur 7 passages de synthèse, erreur maximale de 0,022 s. Chaque exercice a sa progression et son conseil.
+- Slalom avec ballon (`slalom.py`), sur le site et dans l'application : temps et plots déplacés. Tracé dans le cadrage, à faire
+  valider par un éducateur. Pas encore de tutoriel vidéo.
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
@@ -48,7 +50,7 @@
 
 ## Pas encore vérifié
 
-- Aller-retour sur une vraie vidéo : aucune n'a encore été filmée.
+- Aller-retour et slalom sur une vraie vidéo : aucune n'a encore été filmée.
 - Calibrage au doigt sur un vrai téléphone : essayé dans un navigateur seulement, l'alignement avec la vidéo reste à voir.
 - Précision sur de vraies vidéos. Sur trois sprints réels tenus à la main à 30 images/s, un seul est mesurable (10 m en
   2,42 s, 15 m en 3,24 s, passages conformes à l'image). Les autres sont refusés : départ coupé, et second enfant sur
@@ -70,7 +72,7 @@
    attribuées par Claude, et écrire des exercices propres aux U14-U15 : cette catégorie reprend pour
    l'instant ceux des U12-U13, et le conseil le signale au coach. Les U8-U9 partagent ceux des U10-U11 (choix de
    l'utilisateur).
-4. Fixer le tracé du slalom avant de coder son analyse.
+4. Filmer un slalom réel, et comparer le temps et les plots déplacés à une lecture à la main.
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.

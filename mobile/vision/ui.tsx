@@ -24,8 +24,11 @@ export const kmh = (valeur: number) => nombre(valeur * 3.6, 1);
 
 /** Le chiffre principal d'un test, et son détail ; rien tant que l'analyse n'est pas finie. */
 export type Resume = { valeur: string; unite: string; detail: string };
+export const plotsDeplaces = (nombre: number | null) =>
+  nombre === null ? "plots non contrôlés" : nombre === 0 ? "aucun plot déplacé" : nombre === 1 ? "1 plot déplacé" : `${nombre} plots déplacés`;
 export function resume(test: TestResume): Resume | null {
   if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: `demi-tour ${nombre(test.demi_tour_s!)} s` };
+  if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
   if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
   return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
 }

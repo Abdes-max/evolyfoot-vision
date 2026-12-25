@@ -26,8 +26,9 @@ const CHAMP_M = 19; // largeur filmée visée : 15 m de course, 3 m pour finir d
 const BIP = require("../../assets/bip.wav");
 
 type Phase = "cadrage" | "attente" | "course" | "fin";
-/** Plots posés au doigt, gardés jusqu'à la fermeture de l'application : un seul calibrage par séance. Rien : repères prédéfinis. */
-let calibrage: Point[] | undefined;
+/** Plots posés au doigt, gardés jusqu'à la fermeture de l'application : un seul calibrage par séance et par
+ * disposition des plots (clé : leurs distances). Rien : repères prédéfinis. */
+const calibrages: Record<string, Point[] | undefined> = {};
 type Props = { joueurId: string; exercice: string; fermer: () => void; ouvrirTest: (id: string) => void };
 
 export function EcranCamera(props: Props) {
@@ -80,11 +81,11 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [versLaGauche, setVersLaGauche] = useState(false);
-  const { avant, apresBip, visible: aVoir } = PASSAGES[exercice];
-  const [plots, setPlots] = useState(calibrage);
+  const { metres, avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const [plots, setPlots] = useState(calibrages[String(metres)]);
   const [reglage, setReglage] = useState(false);
   function garder(nouveaux: Point[] | undefined) {
-    calibrage = nouveaux;
+    calibrages[String(metres)] = nouveaux;
     setPlots(nouveaux);
     setReglage(false);
   }
@@ -206,9 +207,9 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         onError={() => setErreur("La caméra ne répond pas. Ferme cet écran, puis rouvre-le.")}
       />
       {plots ? (
-        <Calibrage plots={plots} deplacer={reglage ? setPlots : undefined} />
+        <Calibrage plots={plots} metres={metres} deplacer={reglage ? setPlots : undefined} />
       ) : (
-        <Reperes versLaGauche={versLaGauche} avant={avant} />
+        <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
       )}
       <View style={styles.haut}>
         <Text style={styles.pastille}>{cadence ? `${Math.round(cadence)} images/s` : "Caméra…"}</Text>
@@ -224,7 +225,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         {phase === "cadrage" && reglage && plots ? (
           <>
             <Text style={styles.consigne}>
-              {enOrdre(plots) ? "Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite." : "Les plots doivent se suivre : 0, 5, 10 puis 15 m."}
+              {enOrdre(plots) ? "Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite." : `Les plots doivent se suivre : ${metres.join(", ")} m.`}
             </Text>
             <View style={styles.boutons}>
               <Bouton libelle="Repères prédéfinis" onPress={() => garder(undefined)} />
@@ -246,7 +247,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
               <Bouton
                 libelle={plots ? "Refaire le calibrage" : "Placer les plots"}
                 onPress={() => {
-                  if (!plots) setPlots(METRES.map((metres) => [part(metres, avant, versLaGauche), 0.62]));
+                  if (!plots) setPlots(metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
                   setReglage(true);
                 }}
               />
@@ -270,7 +271,6 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
   );
 }
 
-const METRES = [0, 5, 10, 15];
 /** Place d'un repère prédéfini, en part de la largeur de l'image. */
 function part(metres: number, avant: number, versLaGauche: boolean) {
   const place = (metres + avant) / CHAMP_M;
@@ -278,15 +278,15 @@ function part(metres: number, avant: number, versLaGauche: boolean) {
 }
 
 /** Où doivent tomber les plots dans l'image, calés sur le cadre 16:9 réellement filmé. */
-function Reperes({ versLaGauche, avant }: { versLaGauche: boolean; avant: number }) {
+function Reperes({ versLaGauche, avant, metres }: { versLaGauche: boolean; avant: number; metres: number[] }) {
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const largeur = Math.min(zone.width, (zone.height * 16) / 9);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.milieu]} onLayout={(e) => setZone(e.nativeEvent.layout)}>
       <View style={{ width: largeur, height: (largeur * 9) / 16 }}>
-        {METRES.map((metres) => (
-          <View key={metres} style={[styles.repere, { left: `${part(metres, avant, versLaGauche) * 100}%` }]}>
-            <Text style={styles.metres}>{metres} m</Text>
+        {metres.map((distance) => (
+          <View key={distance} style={[styles.repere, { left: `${part(distance, avant, versLaGauche) * 100}%` }]}>
+            <Text style={styles.metres}>{distance} m</Text>
             <View style={styles.trait} />
           </View>
         ))}
@@ -311,7 +311,7 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrir
         {erreur ? <Erreur texte={erreur} /> : null}
         {part === undefined ? (
           <>
-            <Text style={styles.consigne}>Le joueur et les 4 plots sont visibles {props.aVoir} ?</Text>
+            <Text style={styles.consigne}>Le joueur et tous les plots sont visibles {props.aVoir} ?</Text>
             <View style={styles.boutons}>
               <Bouton libelle="Refaire" onPress={props.refaire} />
               <Bouton genre="principal" libelle="Envoyer" onPress={() => void envoyer(uri)} />

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import cv2
 
-from .calibration import CONE_METERS, LineCalibration
+from .calibration import LineCalibration
 from .exercises import Result
 from .sprint import SprintResult
 from .stabilise import steady_frames
@@ -27,7 +27,7 @@ def write_annotated(source: Path, target: Path, track: Track, calibration: LineC
     def frames():
         for time, image in steady_frames(source, track.camera):
             image = image.copy()
-            for meters in CONE_METERS:
+            for meters in calibration.meters:
                 x, y = map(int, calibration.to_pixel(meters))
                 passed = any(meters == cone and time - start >= moment for moment, cone, _ in passages)
                 cv2.line(image, (x, y), (x, y - height), GREEN if passed else WHITE, 2, cv2.LINE_AA)

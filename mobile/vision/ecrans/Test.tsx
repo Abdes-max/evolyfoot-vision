@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { Conseil, Mesure, Test } from "../api";
 import { useApi } from "../contexte";
-import { exercice } from "../exercices";
+import { enumere, exercice, PASSAGES } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
+import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
 
 export function EcranTest({ id, supprime }: { id: string; supprime: () => void }) {
@@ -36,6 +36,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
         <Plots
           image={image}
           taille={test.taille_image}
+          metres={PASSAGES[test.exercice].metres}
           occupe={envoi}
           valider={async (plots) => {
             setEnvoi(true);
@@ -97,13 +98,13 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} />
+      <VideoAnnotee id={test.id} metres={PASSAGES[test.exercice].metres} />
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id }: { id: string }) {
+function VideoAnnotee({ id, metres }: { id: string; metres: number[] }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => api.fichier(id, "video"), [api, id]), (l) => {
     l.muted = true;
@@ -111,7 +112,7 @@ function VideoAnnotee({ id }: { id: string }) {
   return (
     <Carte titre="Vidéo annotée">
       <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
-      <Texte note>Les traits 0, 5, 10 et 15 m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</Texte>
+      <Texte note>{`Les traits ${enumere(metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`}</Texte>
     </Carte>
   );
 }
@@ -141,8 +142,16 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   const total = valeur("temps_15m_s");
   const vitesse = valeur("vitesse_max_m_s");
   const tour = valeur("temps_total_s");
+  const slalom = valeur("slalom_s");
   const dix = valeur("temps_10m_s");
   const demiTour = valeur("demi_tour_s") ?? 0;
+  if (slalom !== null)
+    return (
+      <View style={styles.course}>
+        <Text style={styles.chrono}>{`${nombre(slalom)} s`}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>{`Slalom, ${plotsDeplaces(valeur("plots_deplaces"))}`}</Text>
+      </View>
+    );
   const passages: [string, number | null][] =
     tour === null
       ? [["0 m", 0], ["5 m", depart ? 5 / depart : null], ["10 m", dix], ["15 m", total]]
@@ -174,7 +183,7 @@ const EVOLUTIONS = {
 
 function LigneMesure({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const decimales = unite === "s" ? 2 : 1;
+  const decimales = unite === "s" ? 2 : unite ? 1 : 0;
   const texte = (nombreBrut: number) => {
     const [montre, enUnite] = enClair(nombreBrut, unite);
     return `${nombre(montre, decimales)} ${enUnite}`;

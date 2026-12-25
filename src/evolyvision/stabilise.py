@@ -28,7 +28,8 @@ def camera_motion(path: Path) -> tuple[dict[float, np.ndarray], float]:
             reference = gray
             height, width = image.shape[:2]
             corners = np.float32([[[0, 0]], [[width, 0]], [[width, height]], [[0, height]]])
-            points = cv2.goodFeaturesToTrack(gray, 500, 0.01, 12)
+            # Seuil bas : un ballon blanc, très contrasté, ne doit pas éclipser les points du décor.
+            points = cv2.goodFeaturesToTrack(gray, 500, 0.002, 12)
             if points is None or len(points) < MIN_POINTS:
                 return {}, 0.0  # décor uni : rien à quoi se raccrocher
             guess = points.copy()

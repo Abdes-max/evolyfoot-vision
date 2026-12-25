@@ -42,7 +42,7 @@ from .auth import (
     temporary_password,
     token_hash,
 )
-from .exercises import EXERCISES, read_result
+from .exercises import CONE_COUNTS, EXERCISES, read_result
 from .mailer import Mailer
 from .render import write_annotated
 from .sprint import ConesNotFound
@@ -110,7 +110,7 @@ class PasswordChange(BaseModel):
 
 
 class Cones(BaseModel):
-    plots: Annotated[list[tuple[float, float]], Field(min_length=4, max_length=4)]
+    plots: Annotated[list[tuple[float, float]], Field(min_length=4, max_length=5)]
     distance_bip_m: Annotated[float, Field(ge=0, le=50)] = BEEP_DISTANCE_M
 
 
@@ -241,7 +241,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         measures = test["mesures"] or {}
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test),
-                **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s")}}
+                **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
+                                                      "slalom_s", "plots_deplaces")}}
 
     def view(test: dict) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}
@@ -451,10 +452,12 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
 
     @app.post("/api/joueurs/{player_id}/tests", status_code=201)
     async def add_test(player_id: str, request: Request, coach: Coach, exercice: Literal[tuple(EXERCISES)] = "sprint",
-                       plots: Annotated[list[Share] | None, Query(min_length=8, max_length=8)] = None):
-        """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des 4 plots posés sur la caméra,
+                       plots: Annotated[list[Share] | None, Query(min_length=8, max_length=10)] = None):
+        """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des plots posés sur la caméra,
         dans le sens de course, en part de la largeur et de la hauteur de l'image."""
         await run_in_threadpool(known_player, player_id, coach)
+        if plots and len(plots) != 2 * CONE_COUNTS[exercice]:
+            _refuse(422, f"Il faut {CONE_COUNTS[exercice]} plots pour cet exercice.")
         await run_in_threadpool(store.purge_abandoned)
         test_id = uuid.uuid4().hex
         place = store.test_folder(test_id)
@@ -491,7 +494,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
 
     @app.post("/api/tests/{test_id}/analyse", status_code=202)
     def start_analysis(test_id: str, cones: Cones, coach: Coach):
-        known_test(test_id, coach)
+        count = CONE_COUNTS[known_test(test_id, coach)["exercice"]]
+        if len(cones.plots) != count:
+            _refuse(422, f"Il faut {count} plots pour cet exercice.")
         if not store.start_analysis(test_id):
             raise HTTPException(409, "Ce test est déjà analysé ou en cours d'analyse.")
         worker.submit(analyse, test_id, cones.plots, cones.distance_bip_m)

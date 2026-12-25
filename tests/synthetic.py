@@ -25,6 +25,9 @@ class Scene:
     sound: bool = True
     lane_offset: float = 0.0  # joueur décalé derrière les plots
     visible_cones: bool = True
+    marks: tuple = (0, 5, 10, 15)
+    center: float = 7.5
+    distance: float = 14.0
     shake_px: float = 0.0  # téléphone tenu à la main : lente dérive et tremblement
 
     @property
@@ -47,8 +50,8 @@ class Scene:
         return self.top_speed * (1 - np.exp(-self.split(meters) / self.tau))
 
     def project(self, meters: float, up: float = 0.0, depth: float = 0.0) -> tuple[float, float]:
-        """Caméra à 14 m de la ligne, à 1,5 m de hauteur, tournée de yaw_deg."""
-        x, z = (meters - 7.5) * (-1 if self.leftward else 1), 14 + depth
+        """Caméra à `distance` de la ligne, à 1,5 m de hauteur, tournée de yaw_deg."""
+        x, z = (meters - self.center) * (-1 if self.leftward else 1), self.distance + depth
         yaw = np.radians(self.yaw_deg)
         x, z = x * np.cos(yaw) - z * np.sin(yaw), x * np.sin(yaw) + z * np.cos(yaw)
         focal = 1250
@@ -56,7 +59,7 @@ class Scene:
 
     @property
     def cones(self):
-        return [self.project(meters) for meters in (0, 5, 10, 15)]
+        return [self.project(meters) for meters in self.marks]
 
     def write(self, path: Path) -> Path:
         rng = np.random.default_rng(1)
@@ -73,6 +76,7 @@ class Scene:
         def frames():
             for index, time in enumerate(times):
                 image = field.copy()
+                self._extras(image, time)
                 self._runner(image, float(self.position(time)), time)
                 if self.shake_px:
                     image = cv2.warpAffine(image, self._hand(time), (WIDTH, HEIGHT), borderMode=cv2.BORDER_REFLECT)
@@ -86,6 +90,9 @@ class Scene:
         write_video(path, frames(), audio)
         return path
 
+    def _extras(self, image, time):
+        """Ce qui bouge en plus du joueur."""
+
     def _hand(self, time):
         """Nul à la première image, où les plots sont pointés."""
         x = self.shake_px * (0.8 * np.sin(0.9 * time) + 0.2 * np.sin(11 * time))
@@ -98,7 +105,7 @@ class Scene:
         depth = self.lane_offset
         swing = 0.35 * np.sin(meters * 4) * min(1, meters)
         point = lambda dx, up: tuple(int(round(v * 16)) for v in self.project(meters + dx, up, depth))
-        ppm = 1250 / 14
+        ppm = 1250 / self.distance
         line = lambda a, b, color, width: cv2.line(image, point(*a), point(*b), color, max(1, int(width * ppm)), cv2.LINE_AA, 4)
         for side in (1, -1):
             line((0, 0.9), (side * swing, 0.08), (40, 40, 40), 0.13)
@@ -142,4 +149,42 @@ class Shuttle(Scene):
         ahead = 0.6 * np.sign(self.position(time + 0.05) - meters or 1)
         ball = tuple(int(v) for v in self.project(meters + ahead, 0.11, self.lane_offset))
         cv2.circle(image, ball, 10, (240, 240, 240), -1, cv2.LINE_AA)
+        super()._runner(image, meters, time)
+
+
+@dataclass
+class Slalom(Scene):
+    """Slalom : le joueur part 1 m avant le premier plot et passe d'un côté puis de l'autre des suivants."""
+
+    top_speed: float = 2.5
+    tau: float = 0.5
+    marks: tuple = (0, 2, 4, 6, 8)
+    center: float = 4.0
+    distance: float = 14.0
+    knocked: int | None = None  # plot déplacé de 40 cm au passage du joueur
+
+    def position(self, time):
+        return super().position(time) - 1
+
+    @property
+    def finish(self) -> float:
+        return self.split(8) + 0.5  # filmé un peu après le dernier plot
+
+    def write(self, path):
+        self._kept = self.visible_cones
+        self.visible_cones = False  # dessinés à part : l'un d'eux peut bouger
+        try:
+            return super().write(path)
+        finally:
+            self.visible_cones = self._kept
+
+    def _extras(self, image, time):
+        for index, meters in enumerate(self.marks if self._kept else ()):
+            moved = index == self.knocked and self.position(time) > meters
+            x, y = self.project(meters + 0.4 * moved)
+            cv2.circle(image, (int(x), int(y)), 11, (0, 110, 255), -1)
+
+    def _runner(self, image, meters, time):
+        self.lane_offset = float(0.45 * np.cos(np.pi * meters / 2))
+        cv2.circle(image, tuple(int(v) for v in self.project(meters + 0.4, 0.11, self.lane_offset)), 14, (240, 240, 240), -1)
         super()._runner(image, meters, time)

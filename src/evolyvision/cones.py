@@ -1,12 +1,12 @@
-"""Repérage automatique des 4 plots : petites taches de couleur vive au sol, alignées et espacées de 5 m."""
+"""Repérage automatique des plots : petites taches de couleur vive au sol, alignées et à intervalles égaux."""
 
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from .calibration import LineCalibration
+from .calibration import CONE_METERS, LineCalibration
 from .stabilise import camera_motion
 from .video import read_frames
 
@@ -15,7 +15,7 @@ CONE_GAP = 19  # même écart, en moyenne sur le plot : au moins 21 sur nos vid�
 VIVID = 15  # distance au gris : écarte les lignes blanches et les chaussures
 GROUND_GAP = 12  # écart de couleur toléré entre deux zones du même terrain
 MAX_CANDIDATES = 20
-MAX_SPACING_ERROR_M = 0.25  # au-delà, l'analyse refuserait ces plots
+MAX_SPACING_ERROR = 0.05  # en part de l'écart entre deux plots ; pour 5 m, au-delà, l'analyse refuserait ces plots
 MIN_SPAN = 0.35  # part de la largeur de l'image entre le premier et le dernier plot
 
 
@@ -51,36 +51,40 @@ def _candidates(image: np.ndarray) -> list[tuple[float, float, float, np.ndarray
     return found[:MAX_CANDIDATES]
 
 
-def find_cones(image: np.ndarray) -> list[tuple[float, float]] | None:
-    """Les 4 plots de gauche à droite, ou None si rien ne correspond nettement."""
+def find_cones(image: np.ndarray, meters: tuple[float, ...] = CONE_METERS) -> list[tuple[float, float]] | None:
+    """Les plots de gauche à droite, ou None si rien ne correspond nettement."""
     width = image.shape[1]
-    best = None
-    for group in combinations(sorted(_candidates(image), key=lambda spot: spot[0]), 4):
+    best, tolerance = None, MAX_SPACING_ERROR * (meters[1] - meters[0])
+    for group in combinations(sorted(_candidates(image), key=lambda spot: spot[0]), len(meters)):
+        steps = [after[0] - before[0] for before, after in pairwise(group)]
+        if sum(steps) < MIN_SPAN * width or max(steps) > 2 * min(steps):
+            continue  # écarte vite la plupart des groupes
         x, y, size = (np.array([spot[i] for spot in group]) for i in range(3))
         colours = np.array([spot[3] for spot in group], float)
-        if x[3] - x[0] < MIN_SPAN * width or size.max() > 2.5 * size.min():
+        if size.max() > 2.5 * size.min():
             continue
         if np.linalg.norm(colours - np.median(colours, axis=0), axis=1).max() > 25:
             continue
         slope, start = np.polyfit(x, y, 1)
         off_line = np.abs(slope * x + start - y).max() / width
-        if abs(slope) > 0.25 or off_line > 0.006 or np.diff(x).max() > 2 * np.diff(x).min():
+        if abs(slope) > 0.25 or off_line > 0.006:
             continue
-        error = LineCalibration.from_cones(list(zip(x, y, strict=True))).max_error_m
-        if error > MAX_SPACING_ERROR_M:
+        error = LineCalibration.from_cones(list(zip(x, y, strict=True)), meters).max_error_m
+        if error > tolerance:
             continue
         # À espacement égal, les taches les plus nettes : un plot l'est plus qu'une touffe d'herbe.
-        score = error / MAX_SPACING_ERROR_M + off_line / 0.006 - min(spot[4] for spot in group) / 20
+        score = error / tolerance + off_line / 0.006 - min(spot[4] for spot in group) / 20
         if best is None or score < best[0]:
             best = score, [(float(a), float(b)) for a, b in zip(x, y, strict=True)]
     return best[1] if best else None
 
 
-def cones_in_video(path: Path, camera: dict[float, np.ndarray] | None = None) -> list[tuple[float, float]] | None:
-    """Les 4 plots, de gauche à droite, dans le repère de la première image.
+def cones_in_video(path: Path, camera: dict[float, np.ndarray] | None = None,
+                   meters: tuple[float, ...] = CONE_METERS) -> list[tuple[float, float]] | None:
+    """Les plots, de gauche à droite, dans le repère de la première image.
 
     Le joueur peut cacher un plot, au départ surtout : on cherche deux fois par seconde et on garde l'avis
-    majoritaire parmi les images où 4 plots sont visibles.
+    majoritaire parmi les images où tous les plots sont visibles.
     """
     camera = camera_motion(path)[0] if camera is None else camera
     seen, following = [], 0.0
@@ -88,7 +92,7 @@ def cones_in_video(path: Path, camera: dict[float, np.ndarray] | None = None) ->
         if time < following:
             continue
         following = time + 0.5
-        cones = find_cones(image)
+        cones = find_cones(image, meters)
         if cones:
             points = np.float32(cones)[None]
             seen.append(cv2.perspectiveTransform(points, camera[time])[0] if camera else points[0])

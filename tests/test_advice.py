@@ -8,6 +8,7 @@ from evolyvision.advice import AdviceError, advise, build_request, compare, load
 from evolyvision.ai_advice import ask_advice
 from evolyvision.render import write_card
 from evolyvision.shuttle import ShuttleResult
+from evolyvision.slalom import SlalomResult
 from evolyvision.sprint import SprintResult
 
 
@@ -151,3 +152,12 @@ def test_shuttle_decline_on_the_turn_gives_a_braking_exercise():
     slower = advise(build_request(shuttle(demi_tour_s=3.9), shuttle(), "u12"))
     assert "Demi-tour" in slower["constat"] and "tourner court" in slower["priorite"]
     assert "freinage" in slower["exercices"][0]["raison"]
+
+
+def test_slalom_advice_works_on_the_ball():
+    def slalom(**changes):
+        return SlalomResult(**dict(statut="ok", alertes=[], slalom_s=5.0, plots_deplaces=0, depart_video_s=2.9,
+                                   images_par_seconde=60.0, erreur_plots_m=0.001) | changes)
+    assert "conduite du ballon" in advise(build_request(slalom(), None, "u10"))["priorite"]
+    advice = advise(build_request(slalom(slalom_s=4.9, plots_deplaces=2), slalom(), "u10"))
+    assert "Plots déplacés : 2 contre 0" in advice["constat"] and "slalom" not in advice["constat"]

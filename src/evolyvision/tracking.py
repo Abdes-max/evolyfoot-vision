@@ -36,8 +36,8 @@ def _region(calibration: LineCalibration, height: int) -> slice:
     return slice(top, bottom)
 
 
-def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np.ndarray, float, tuple[int, int]]:
-    """Décor sans le joueur : médiane d'images réparties selon le mouvement, pas selon le temps.
+def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np.ndarray, list[np.ndarray], tuple[int, int]]:
+    """Décor sans le joueur, première et dernière images : médiane d'images réparties selon le mouvement, pas selon le temps.
 
     Un joueur qui attend longtemps au départ apparaîtrait sinon dans le décor.
     """
@@ -53,7 +53,6 @@ def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np
         first = gray if first is None else first
     if len(times) < 30:
         raise VideoError("Vidéo trop courte.")
-    shift = cv2.phaseCorrelate(np.float32(first), np.float32(last), cv2.createHanningWindow(first.shape[::-1], cv2.CV_32F))[0]
     energy = np.array(motion)
     energy = np.clip(energy - np.percentile(energy, 10), 0, None)
     if energy.sum() == 0:
@@ -61,14 +60,25 @@ def _background(path: Path, region: slice, camera: dict) -> tuple[np.ndarray, np
     progress = np.cumsum(energy) / energy.sum()
     wanted = set(np.searchsorted(progress, np.linspace(0.02, 0.98, BACKGROUND_SAMPLES)).tolist())
     samples = [image[region].copy() for index, (_, image) in enumerate(steady_frames(path, camera)) if index in wanted]
-    return np.array(times), np.median(samples, axis=0).astype(np.uint8), float(np.hypot(*shift)), size
+    return np.array(times), np.median(samples, axis=0).astype(np.uint8), [first, last], size
+
+
+def _camera_shift(ends: list[np.ndarray], background: np.ndarray, boxes: dict, top: int, margin: int) -> float:
+    """Décalage du décor entre la première et la dernière image. Le joueur, qui a changé de place, est effacé des deux."""
+    plain, seen = cv2.cvtColor(background, cv2.COLOR_BGR2GRAY), [min(boxes), max(boxes)]
+    for image, time in zip(ends, seen, strict=True):
+        x, y, w, h = boxes[time]
+        area = np.s_[max(0, y - top - margin) : y - top + h + margin, max(0, x - margin) : x + w + margin]
+        image[area] = plain[area]
+    window = cv2.createHanningWindow(plain.shape[::-1], cv2.CV_32F)
+    return float(np.hypot(*cv2.phaseCorrelate(np.float32(ends[0]), np.float32(ends[1]), window)[0]))
 
 
 def track_player(path: Path, calibration: LineCalibration, camera: dict[float, np.ndarray] | None = None) -> Track:
     height = next(read_frames(path))[1].shape[0]
     region = _region(calibration, height)
     camera = camera_motion(path)[0] if camera is None else camera
-    frame_times, background, shift, size = _background(path, region, camera)
+    frame_times, background, ends, size = _background(path, region, camera)
     ppm = calibration.pixels_per_meter
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(0.08 * ppm)) | 1,) * 2)
     minimum_area = 0.06 * ppm**2
@@ -96,4 +106,5 @@ def track_player(path: Path, calibration: LineCalibration, camera: dict[float, n
         boxes[time] = (int(x), int(y + region.start), int(w), int(h))
     if len(times) < 30:
         raise VideoError("Joueur introuvable sur le parcours.")
+    shift = _camera_shift(ends, background, boxes, region.start, int(0.6 * ppm))
     return Track(frame_times, np.array(times), np.array(xs), boxes, shift, crowded / len(times), size, camera)

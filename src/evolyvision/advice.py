@@ -17,6 +17,8 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "slalom_s": ("Temps du slalom", "s", True, 0.15),
+    "plots_deplaces": ("Plots déplacés", "", True, 1),
     "temps_total_s": ("Temps de l'aller-retour", "s", True, 0.1),
     "demi_tour_s": ("Demi-tour (10 m, 15 m, 10 m)", "s", True, 0.1),
     "temps_10m_s": ("Temps à 10 m", "s", True, 0.05),
@@ -85,11 +87,11 @@ QUALITIES = {
     "vitesse": (("Vitesse maximale (estimation)", "Temps à 15 m"), "Continuer d'accélérer jusqu'au bout de la course."),
     "reaction": (("Réaction au bip",), "Partir plus vite au signal."),
     "freinage": (("Demi-tour (10 m, 15 m, 10 m)",), "Ralentir avant le plot, tourner court et repartir fort."),
-    "ballon": (("Temps de l'aller-retour",), "Garder le ballon près du pied en accélérant."),
+    "ballon": (("Temps de l'aller-retour", "Temps du slalom", "Plots déplacés"), "Garder le ballon près du pied en accélérant."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
 VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
-SHUTTLE_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
+BALL_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
                   "ballon": "l'enchaînement avec le ballon"}
@@ -120,20 +122,22 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    variety = SHUTTLE_VARIETY if (shuttle := MEASURES["demi_tour_s"][0] in rows) else VARIETY
+    shuttle, slalom = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s"))
+    variety = BALL_VARIETY if shuttle or slalom else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
     def describe(names):
         # Décimales à la française, comme sur la fiche.
         def one(row):
             # Vitesses en km/h, comme dans l'application.
-            factor, unit, digits = (3.6, "km/h", 1) if row["unite"] == "m/s" else (1, row["unite"], 2)
-            return f"{row['valeur'] * factor:.{digits}f} {unit} contre {row['test_precedent'] * factor:.{digits}f}"
+            factor, unit, digits = {"m/s": (3.6, " km/h", 1), "": (1, "", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
+            return f"{row['valeur'] * factor:.{digits}f}{unit} contre {row['test_precedent'] * factor:.{digits}f}"
         return " ; ".join(f"{n} : {one(rows[n])}" for n in names).replace(".", ",")
 
     if request["premier_test"]:
         finding = "Premier test : il sert de point de départ, sans comparaison possible."
         priority = ("Travailler la conduite du ballon et le demi-tour." if shuttle
+                    else "Travailler la conduite du ballon, par petites touches." if slalom
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:
