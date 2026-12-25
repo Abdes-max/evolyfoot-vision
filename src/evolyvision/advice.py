@@ -17,6 +17,8 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "touches": ("Touches en 30 s", "", False, 3),
+    "serie_max": ("Plus longue série", "", False, 3),
     "slalom_s": ("Temps du slalom", "s", True, 0.15),
     "plots_deplaces": ("Plots déplacés", "", True, 1),
     "temps_total_s": ("Temps de l'aller-retour", "s", True, 0.1),
@@ -88,6 +90,7 @@ QUALITIES = {
     "reaction": (("Réaction au bip",), "Partir plus vite au signal."),
     "freinage": (("Demi-tour (10 m, 15 m, 10 m)",), "Ralentir avant le plot, tourner court et repartir fort."),
     "ballon": (("Temps de l'aller-retour", "Temps du slalom", "Plots déplacés"), "Garder le ballon près du pied en accélérant."),
+    "jonglage": (("Touches en 30 s", "Plus longue série"), "Jongler quelques minutes à chaque séance, sans chercher la hauteur."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
 VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
@@ -122,8 +125,8 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s"))
-    variety = BALL_VARIETY if shuttle or slalom else VARIETY
+    shuttle, slalom, juggling = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches"))
+    variety = BALL_VARIETY if shuttle or slalom or juggling else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
     def describe(names):
@@ -138,6 +141,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         finding = "Premier test : il sert de point de départ, sans comparaison possible."
         priority = ("Travailler la conduite du ballon et le demi-tour." if shuttle
                     else "Travailler la conduite du ballon, par petites touches." if slalom
+                    else "Jongler quelques minutes à chaque séance, sans chercher la hauteur." if juggling
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:

@@ -10,6 +10,8 @@ dist/
 .ruff_cache/
 .env
 donnees/
+# Modèle de reconnaissance du ballon, téléchargé (voir README)
+modele/
 # Application web : dépendances et pages construites
 node_modules/
 src/evolyvision/static/

@@ -6,6 +6,7 @@ import pytest
 
 from evolyvision.advice import AdviceError, advise, build_request, compare, load_exercises
 from evolyvision.ai_advice import ask_advice
+from evolyvision.juggling import JugglingResult
 from evolyvision.render import write_card
 from evolyvision.shuttle import ShuttleResult
 from evolyvision.slalom import SlalomResult
@@ -161,3 +162,13 @@ def test_slalom_advice_works_on_the_ball():
     assert "conduite du ballon" in advise(build_request(slalom(), None, "u10"))["priorite"]
     advice = advise(build_request(slalom(slalom_s=4.9, plots_deplaces=2), slalom(), "u10"))
     assert "Plots déplacés : 2 contre 0" in advice["constat"] and "slalom" not in advice["constat"]
+
+
+def test_juggling_advice():
+    def juggled(touches, best):
+        return JugglingResult(statut="ok", alertes=[], touches=touches, serie_max=best, depart_video_s=4.0, images_par_seconde=60)
+    assert "Jongler" in advise(build_request(juggled(20, 8), None, "u10"))["priorite"]
+    advice = advise(build_request(juggled(28, 9), juggled(20, 8), "u10"))
+    assert "En progrès. Touches en 30 s : 28 contre 20." in advice["constat"]
+    advice = advise(build_request(juggled(12, 8), juggled(20, 8), "u10"))
+    assert "En recul" in advice["constat"] and "Jongler" in advice["priorite"] and advice["exercices"]

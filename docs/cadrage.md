@@ -93,6 +93,9 @@ et tir restent évalués par le coach.
   Le ballon n'est pas suivi : le coach refait le passage s'il s'échappe.
 - Plots posés sur la caméra du téléphone, au choix : repères prédéfinis, ou quatre croix placées au doigt une fois par séance.
   Le repérage automatique affine ces croix ; s'il trouve les plots ailleurs, le test est « à vérifier ».
+- Jonglage : sans plots. Téléphone à 4 m, à hauteur de hanche, joueur de profil et visible en entier, 1 m libre autour.
+  Ballon lâché des mains au bip ; 30 s comptées depuis la première touche. Ballon tombé : repris à la main, la série repart
+  de zéro. Toute touche compte (pied, cuisse, tête) ; le pied utilisé n'est pas encore reconnu.
 - Slalom : cinq plots tous les 2 m (0 à 8 m), aller simple, téléphone à 14 m face au plot du milieu. Départ immobile 2 s, 1 m avant
   le premier plot, toujours du même côté ; passer d'un côté puis de l'autre et dépasser le dernier plot sans ralentir. Temps du
   premier mouvement au passage du dernier plot, à 0,15 s près car le joueur passe à côté de la ligne. Un plot qui n'est plus à sa

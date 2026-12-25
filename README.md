@@ -3,12 +3,19 @@
 Mesure des tests techniques de football à partir d'une vidéo de téléphone.
 Cadrage et protocole de tournage : [`docs/cadrage.md`](docs/cadrage.md).
 
-**État** : sprint de 15 m, aller-retour et slalom avec ballon, validés sur vidéos de synthèse seulement. Précision réelle non mesurée.
+**État** : sprint de 15 m, aller-retour et slalom avec ballon, validés sur vidéos de synthèse seulement. Jonglage de 30 s, essayé en plus
+sur une vraie vidéo. Précision réelle non mesurée.
 
 ## Installation
 
     python3 -m venv .venv
     .venv/bin/pip install -e '.[dev]'
+
+Le jonglage reconnaît le ballon avec RF-DETR nano (Roboflow, licence Apache 2.0), exécuté sur la machine. À télécharger une fois :
+
+    curl -sSL --create-dirs -o modele/ballon.onnx https://huggingface.co/onnx-community/rfdetr_nano-ONNX/resolve/eae21cee0687a91bcf9fa071605c48d7705d2d91/onnx/model_int8.onnx
+
+`EVOLYVISION_MODELE` indique un autre emplacement. L'image Docker le contient déjà. Les tests n'en ont pas besoin.
 
 ## Application web
 

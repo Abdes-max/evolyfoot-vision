@@ -3,12 +3,13 @@ export const EXERCICES = [
   { id: "sprint", nom: "Sprint 15 m", mesures: "Vitesse maximale, départ, réaction", pret: true, icone: "M4 40h40M8 34l4-8 4 8ZM32 34l4-8 4 8ZM8 16h22M24 9l7 7-7 7" },
   { id: "slalom", nom: "Slalom avec ballon", mesures: "Temps, plots déplacés", pret: true, icone: "M4 30c5-16 10-16 13 0s9 16 13 0 9-16 14 0M10 40h1M24 40h1M37 40h1" },
   { id: "aller-retour", nom: "Aller-retour avec ballon", mesures: "Temps total, demi-tour", pret: true, icone: "M8 14h24a9 9 0 0 1 0 18H10M17 25l-7 7 7 7" },
-  { id: "jonglage", nom: "Jonglage 30 s", mesures: "Touches, série maximale, pied utilisé", pret: false, icone: "M24 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 28v6M14 30v4M34 30v4M10 42h28" },
+  { id: "jonglage", nom: "Jonglage 30 s", mesures: "Touches, plus longue série", pret: true, icone: "M24 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 28v6M14 30v4M34 30v4M10 42h28" },
   { id: "passes", nom: "Passes contre un mur 30 s", mesures: "Passes réussies, pied utilisé", pret: false, icone: "M40 6v36M12 40a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM17 30l17-10M17 14l17 6M22 9l-6 5 5 6" },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 
-/** Ce qui change d'un exercice analysé à l'autre. `avant` : mètres à garder dans l'image avant le plot de départ. */
+/** Ce qui change d'un exercice analysé à l'autre. `metres` : place des plots, vide pour un exercice sans plots.
+ * `avant` : mètres à garder dans l'image avant le plot de départ. */
 export type Reglage = { metres: number[]; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[] };
 export const PASSAGES: Record<string, Reglage> = {
   sprint: {
@@ -30,6 +31,18 @@ export const PASSAGES: Record<string, Reglage> = {
       "Il passe d'un côté puis de l'autre de chaque plot et dépasse le dernier sans ralentir.",
       "Il commence toujours du même côté : c'est nécessaire pour comparer deux tests.",
       "Si le ballon s'échappe ou si un plot est sauté, refais le passage : l'analyse ne le voit pas.",
+    ],
+  },
+  jonglage: {
+    metres: [],
+    avant: 0,
+    apresBip: 35000, // la première touche, puis 30 s
+    visible: "du début à la fin",
+    consignes: [
+      "Le joueur est visible en entier, de profil, avec 1 m libre au-dessus de sa tête et de chaque côté.",
+      "Au bip, il lâche le ballon des mains et jongle : les 30 s partent de la première touche.",
+      "Si le ballon tombe, il le reprend à la main, le lâche et continue : seule la série repart de zéro.",
+      "Il reste à la même distance du téléphone et garde le ballon sous la hauteur de sa tête.",
     ],
   },
   "aller-retour": {

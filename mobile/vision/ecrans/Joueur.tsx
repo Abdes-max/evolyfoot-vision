@@ -42,13 +42,17 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
   );
 }
 
-/** Derniers tests fiables d'un exercice : la vitesse d'un sprint, le temps d'un autre exercice. */
+/** Ce que suit la progression de chaque exercice. Seuls une vitesse et un nombre de touches doivent monter. */
+const SUIVIS: Record<string, string> = { sprint: "Entre parenthèses, le temps à 15 m", slalom: "Temps du slalom", "aller-retour": "Temps total", jonglage: "Touches en 30 s" };
+
+/** Derniers tests fiables d'un exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
   const sprint = tests[0].exercice === "sprint";
-  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s)!);
-  const record = sprint ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
-  const part = (test: TestResume) => (sprint ? valeur(test) / record : record / valeur(test));
+  const monte = sprint || tests[0].exercice === "jonglage";
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s ?? test.touches)!);
+  const record = monte ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
+  const part = (test: TestResume) => (monte ? valeur(test) / record : record / valeur(test));
   return (
     <Carte titre={sprint ? "Vitesse maximale" : exercice(tests[0].exercice).nom}>
       {recents.map((test) => (
@@ -63,7 +67,7 @@ function Progression({ tests }: { tests: TestResume[] }) {
         </View>
       ))}
       <Texte note>
-        {sprint ? `Entre parenthèses, le temps à 15 m. Record : ${kmh(record)} km/h.` : `${tests[0].exercice === "slalom" ? "Temps du slalom" : "Temps total"}. Record : ${nombre(record)} s.`}
+        {`${SUIVIS[tests[0].exercice]}. Record : ${sprint ? `${kmh(record)} km/h` : monte ? record : `${nombre(record)} s`}.`}
       </Texte>
     </Carte>
   );

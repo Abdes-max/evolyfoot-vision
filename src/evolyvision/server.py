@@ -242,13 +242,13 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
-                                                      "slalom_s", "plots_deplaces")}}
+                                                      "slalom_s", "plots_deplaces", "touches", "serie_max")}}
 
     def view(test: dict) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}
         output["joueur"] = store.player(test["joueur_id"])["surnom"]
         image = store.test_folder(test["id"]) / "image.jpg"
-        if test["etape"] in ("plots", "echec") and image.exists():
+        if test["etape"] in ("plots", "echec") and CONE_COUNTS[test["exercice"]] and image.exists():
             height, width = cv2.imread(str(image)).shape[:2]
             output["taille_image"] = [width, height]
         if test["etape"] == "termine":
@@ -457,7 +457,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         dans le sens de course, en part de la largeur et de la hauteur de l'image."""
         await run_in_threadpool(known_player, player_id, coach)
         if plots and len(plots) != 2 * CONE_COUNTS[exercice]:
-            _refuse(422, f"Il faut {CONE_COUNTS[exercice]} plots pour cet exercice.")
+            _refuse(422, f"Il faut {CONE_COUNTS[exercice]} plots pour cet exercice."
+                    if CONE_COUNTS[exercice] else "Cet exercice se fait sans plots.")
         await run_in_threadpool(store.purge_abandoned)
         test_id = uuid.uuid4().hex
         place = store.test_folder(test_id)
@@ -495,6 +496,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     @app.post("/api/tests/{test_id}/analyse", status_code=202)
     def start_analysis(test_id: str, cones: Cones, coach: Coach):
         count = CONE_COUNTS[known_test(test_id, coach)["exercice"]]
+        if not count:
+            _refuse(422, "Cet exercice se fait sans plots : filme un nouveau passage.")
         if len(cones.plots) != count:
             _refuse(422, f"Il faut {count} plots pour cet exercice.")
         if not store.start_analysis(test_id):

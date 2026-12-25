@@ -17,6 +17,7 @@ export function PageTest({ id }: { id: string }) {
 
   if (!test) return <Page titre="Test" retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
   const joueur = `#/joueur/${test.joueur_id}`;
+  const { metres } = PASSAGES[test.exercice];
   return (
     <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`} retour={joueur}>
       {error && <Erreur texte={error} reessayer={reload} />}
@@ -25,17 +26,17 @@ export function PageTest({ id }: { id: string }) {
           <p>
             <strong>Analyse refusée.</strong> {test.erreur}
           </p>
-          <p>Place les plots ci-dessous, ou filme un nouveau passage.</p>
+          <p>{metres.length ? "Place les plots ci-dessous, ou filme un nouveau passage." : "Filme un nouveau passage."}</p>
         </div>
       )}
       {test.etape === "plots" && (
         <p className="note">Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.</p>
       )}
       {refus && <Erreur texte={refus} />}
-      {(test.etape === "plots" || test.etape === "echec") && (
+      {metres.length > 0 && (test.etape === "plots" || test.etape === "echec") && (
         <Plots
           image={`/api/tests/${id}/image`}
-          metres={PASSAGES[test.exercice].metres}
+          metres={metres}
           occupe={envoi}
           valider={async (plots) => {
             setEnvoi(true);
@@ -55,7 +56,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>Analyse en cours</h2>
           <progress />
-          <p>Les plots sont repérés automatiquement. Compte environ 30 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
+          <p>{metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : "Le ballon est suivi image par image. Compte 3 à 5 minutes."} Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} />}
@@ -106,7 +107,11 @@ function Resultat({ test }: { test: Test }) {
       <section className="carte">
         <h2>Vidéo annotée</h2>
         <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
-        <p className="note">Les traits {enumere(PASSAGES[test.exercice].metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.</p>
+        <p className="note">
+          {test.exercice === "jonglage"
+            ? "Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme."
+            : `Les traits ${enumere(PASSAGES[test.exercice].metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`}
+        </p>
       </section>
       {conseil && (
         <section className="carte conseil">
@@ -138,6 +143,17 @@ function Resultat({ test }: { test: Test }) {
 /** La course sur sa ligne de plots : le temps de passage à chaque distance. */
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const touches = valeur("touches");
+  if (touches !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {touches}
+          <small> touche{touches > 1 && "s"}</small>
+        </p>
+        <p>En 30 s, plus longue série : {valeur("serie_max")}</p>
+      </section>
+    );
   const slalom = valeur("slalom_s");
   if (slalom !== null)
     return (

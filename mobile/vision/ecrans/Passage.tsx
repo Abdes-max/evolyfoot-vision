@@ -10,8 +10,8 @@ import { colors, radii, spacing } from "../theme";
 import { Avancement, Bouton, Carte, Erreur, Page, Texte } from "../ui";
 import { useEnvoi } from "../useEnvoi";
 
-const CONSIGNES = [
-  "Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.",
+const consignesCommunes = (plots: boolean) => [
+  `Téléphone à l'horizontale sur trépied, à ${plots ? "14 m, face au milieu" : "4 m du joueur, à hauteur de hanche"}. Il ne bouge plus.`,
   "Personne d'autre dans l'image.",
 ];
 
@@ -52,9 +52,9 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         </Carte>
       ) : null}
       <Carte titre="Avant de filmer">
-        {props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
-        <Texte>{`• ${metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : ${enumere(metres)} m.`}</Texte>
-        {[...CONSIGNES, ...consignes].map((consigne) => (
+        {props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
+        {metres.length ? <Texte>{`• ${metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : ${enumere(metres)} m.`}</Texte> : null}
+        {[...consignesCommunes(metres.length > 0), ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
         ))}
       </Carte>
@@ -145,6 +145,34 @@ function TerrainSlalom() {
         <Rect x={x(4) - 16} y={174} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={x(4)} y={202} {...texte}>
           téléphone
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Le jonglage vu de côté : joueur de profil, ballon devant lui, cadre de l'image. */
+function TerrainJonglage() {
+  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const trait = { stroke: colors.muted, strokeWidth: 2, fill: "none" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m">
+      <Svg viewBox="0 0 330 200" style={{ width: "100%", aspectRatio: 330 / 200, maxHeight: 300 }}>
+        <Rect x={45} y={10} width={240} height={135} rx={6} fill={colors.primarySoft} />
+        <Line x1={45} y1={132} x2={285} y2={132} stroke={colors.muted} strokeWidth={2} />
+        <Circle cx={155} cy={62} r={8} fill={colors.primary} />
+        <Path d="M155 72v28M155 100l-5 30M155 100l14 8 8 14M155 80l12 12M155 80l-10 13" {...trait} strokeLinecap="round" strokeWidth={5} />
+        <Circle cx={186} cy={104} r={7} fill={colors.orange} />
+        <Path d="M186 92V66m-5 6 5-6 5 6" {...trait} />
+        <Line x1={155} y1={16} x2={155} y2={48} stroke={colors.primary} strokeDasharray="4 4" />
+        <SvgText x={176} y={38} {...texte}>
+          1 m
+        </SvgText>
+        <SvgText x={165} y={172} {...texte}>
+          téléphone à 4 m,
+        </SvgText>
+        <SvgText x={165} y={190} {...texte}>
+          joueur de profil
         </SvgText>
       </Svg>
     </View>

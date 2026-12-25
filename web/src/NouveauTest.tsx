@@ -35,12 +35,12 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
       )}
       <section className="carte">
         <h2>Avant de filmer</h2>
-        {exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
-          <li>
+          {metres.length > 0 && <li>
             {metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {enumere(metres)} m.
-          </li>
-          <li>Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.</li>
+          </li>}
+          <li>Téléphone à l'horizontale sur trépied, à {metres.length ? "14 m, face au milieu" : "4 m du joueur, à hauteur de hanche"}. Il ne bouge plus.</li>
           <li>1080p à 60 images/s.</li>
           {consignes.map((consigne) => (
             <li key={consigne}>{consigne}</li>
@@ -163,6 +163,24 @@ function TerrainSlalom() {
       <text x={x(4) + 24} y="130">14 m</text>
       <rect x={x(4) - 16} y="174" width="32" height="8" rx="2" className="telephone" />
       <text x={x(4)} y="202">téléphone</text>
+    </svg>
+  );
+}
+
+/** Le jonglage vu de côté : joueur de profil, ballon devant lui, cadre de l'image. */
+function TerrainJonglage() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 200" role="img" aria-label="Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m">
+      <rect x="45" y="10" width="240" height="135" rx="6" className="champ" />
+      <line x1="45" y1="132" x2="285" y2="132" className="ligne" />
+      <circle cx="155" cy="62" r="8" className="telephone" />
+      <path d="M155 72v28M155 100l-5 30M155 100l14 8 8 14M155 80l12 12M155 80l-10 13" fill="none" className="ligne" strokeLinecap="round" strokeWidth="5" />
+      <circle cx="186" cy="104" r="7" className="plot" />
+      <path d="M186 92V66m-5 6 5-6 5 6" fill="none" className="ligne" />
+      <line x1="155" y1="16" x2="155" y2="48" className="cote" />
+      <text x="176" y="38">1 m</text>
+      <text x="165" y="172">téléphone à 4 m,</text>
+      <text x="165" y="190">joueur de profil</text>
     </svg>
   );
 }

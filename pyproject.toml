@@ -11,7 +11,7 @@ dependencies = ["numpy", "opencv-python-headless", "av"]
 
 [project.optional-dependencies]
 ia = ["anthropic>=2.25,<3", "pydantic>=2"]
-app = ["fastapi>=0.115", "uvicorn>=0.30"]
+app = ["fastapi>=0.115", "uvicorn>=0.30", "onnxruntime>=1.20"]
 dev = ["evolyvision[ia,app]", "httpx", "pytest", "pytest-xdist", "ruff", "build"]
 
 [project.scripts]

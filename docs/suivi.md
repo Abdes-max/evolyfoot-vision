@@ -41,6 +41,10 @@
 
 - Aller-retour avec ballon (`shuttle.py`), sur le site et dans l'application : temps total, demi-tour, temps à 10 m, vitesse.
   Sur 7 passages de synthèse, erreur maximale de 0,022 s. Chaque exercice a sa progression et son conseil.
+- Jonglage 30 s (`juggling.py`, `detection.py`), sur le site et dans l'application : touches et plus longue série. Le ballon est
+  reconnu par RF-DETR nano, sur le serveur, 20 fois par seconde ; les touches sont les changements de trajectoire entre deux
+  vols. Essai sur une vraie vidéo libre de droits (adulte, 14 s, 15 images/s, téléphone tenu à la main) : 19 touches sur 19
+  quand le ballon est dans l'image, 18 avec un ballon de la taille prévue à 4 m, et 1 ou 2 en trop. Le pied utilisé n'est pas reconnu.
 - Slalom avec ballon (`slalom.py`), sur le site et dans l'application : temps et plots déplacés. Tracé dans le cadrage, à faire
   valider par un éducateur. Pas encore de tutoriel vidéo.
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
@@ -73,6 +77,8 @@
    l'instant ceux des U12-U13, et le conseil le signale au coach. Les U8-U9 partagent ceux des U10-U11 (choix de
    l'utilisateur).
 4. Filmer un slalom réel, et comparer le temps et les plots déplacés à une lecture à la main.
+   Filmer aussi un jonglage de 30 s à 60 images/s, téléphone à 4 m, et comparer le nombre de touches à un compte à l'œil.
+   Tutoriel du slalom : texte prêt ([`tutoriel-slalom.md`](tutoriel-slalom.md)), en attente de crédits Synthesia.
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.

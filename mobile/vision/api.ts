@@ -4,7 +4,7 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
 export type Evolution = "progrès" | "recul" | "stable";
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null };
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
 /** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
 export type JoueurListe = JoueurDetail & {
@@ -13,7 +13,7 @@ export type JoueurListe = JoueurDetail & {
 };
 
 export type Mesure = {
-  cle: "slalom_s" | "plots_deplaces" | "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
+  cle: "touches" | "serie_max" | "slalom_s" | "plots_deplaces" | "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
   famille: string;
   libelle: string;
   unite: string;

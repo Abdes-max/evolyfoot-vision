@@ -2,11 +2,13 @@ import sqlite3
 import time
 from contextlib import closing
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from synthetic import Scene, Shuttle, Slalom
+from synthetic import Juggling, Scene, Shuttle, Slalom
+from test_juggling import fake_detect
 
-from evolyvision import server
+from evolyvision import juggling, server
 from evolyvision.sprint import SprintResult
 from evolyvision.store import Store
 
@@ -178,7 +180,30 @@ def test_slalom_from_placed_cones_to_result(client, player, tmp_path):
     assert client.get("/api/joueurs").json()[0]["dernier_test"]["slalom_s"]
 
 
-@pytest.mark.parametrize("query", [{"exercice": "tir"}, {"plots": [0.1, 0.5]}, {"plots": [2, 0.5] * 4},
+def test_juggling_needs_no_cones(client, player, tmp_path, monkeypatch):
+    scene = Juggling(fps=30)
+    times = np.arange(0, scene.finish + 1, juggling.STEP_S)
+    monkeypatch.setattr(juggling, "detect", fake_detect(scene, times, missed=0.1))
+    path, video = f"/api/joueurs/{player['id']}/tests", scene.write(tmp_path / "j.mp4").read_bytes()
+    test = client.post(path, params={"exercice": "jonglage"}, content=video).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine", test
+    rows = {row["cle"]: row["valeur"] for row in test["mesures"]}
+    assert rows == {"touches": len(scene.touches), "serie_max": max(scene.series)}
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["touches"] == len(scene.touches)
+    assert client.get(f"/api/tests/{test['id']}/video").status_code == 200
+
+    # Ballon jamais vu : refus, sans demander de placer des plots.
+    monkeypatch.setattr(juggling, "detect", fake_detect(scene, times, missed=1, wrong=0))
+    test = client.post(path, params={"exercice": "jonglage"}, content=video).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "echec" and "Ballon introuvable" in test["erreur"] and "taille_image" not in test
+    refusal = client.post(f"/api/tests/{test['id']}/analyse", json={"plots": [[1, 1]] * 4})
+    assert refusal.status_code == 422 and "sans plots" in refusal.json()["detail"]
+
+
+@pytest.mark.parametrize("query", [{"exercice": "jonglage", "plots": [0.1, 0.5] * 4},
+                                   {"exercice": "tir"}, {"plots": [0.1, 0.5]}, {"plots": [2, 0.5] * 4},
                                    {"exercice": "slalom", "plots": [0.1, 0.5] * 4}])
 def test_invalid_test_settings_are_refused(client, player, query):
     assert client.post(f"/api/joueurs/{player['id']}/tests", params=query, content=b"x").status_code == 422

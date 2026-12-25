@@ -22,11 +22,12 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
   }, [etape, recharger]);
 
   if (!test) return <Page titre="Test">{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
+  const { metres } = PASSAGES[test.exercice];
   return (
     <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
-        <Erreur texte={`Analyse refusée. ${test.erreur}\n\nPlace les plots ci-dessous, ou filme un nouveau passage.`} />
+        <Erreur texte={`Analyse refusée. ${test.erreur}\n\n${metres.length ? "Place les plots ci-dessous, ou filme" : "Filme"} un nouveau passage.`} />
       ) : null}
       {test.etape === "plots" ? (
         <Texte note>{"Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes."}</Texte>
@@ -36,7 +37,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
         <Plots
           image={image}
           taille={test.taille_image}
-          metres={PASSAGES[test.exercice].metres}
+          metres={metres}
           occupe={envoi}
           valider={async (plots) => {
             setEnvoi(true);
@@ -54,7 +55,10 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
       {test.etape === "analyse" ? (
         <Carte titre="Analyse en cours">
           <ActivityIndicator color={colors.primary} />
-          <Texte>Les plots sont repérés automatiquement. Compte environ 30 secondes. Tu peux quitter cette page : le résultat sera dans la liste des tests.</Texte>
+          <Texte>
+            {metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : "Le ballon est suivi image par image. Compte 3 à 5 minutes."}
+            {" Tu peux quitter cette page : le résultat sera dans la liste des tests."}
+          </Texte>
         </Carte>
       ) : null}
       {test.etape === "termine" ? <Resultat test={test} /> : null}
@@ -112,7 +116,11 @@ function VideoAnnotee({ id, metres }: { id: string; metres: number[] }) {
   return (
     <Carte titre="Vidéo annotée">
       <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
-      <Texte note>{`Les traits ${enumere(metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`}</Texte>
+      <Texte note>
+        {metres.length
+          ? `Les traits ${enumere(metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`
+          : "Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme."}
+      </Texte>
     </Carte>
   );
 }
@@ -145,6 +153,14 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   const slalom = valeur("slalom_s");
   const dix = valeur("temps_10m_s");
   const demiTour = valeur("demi_tour_s") ?? 0;
+  const touches = valeur("touches");
+  if (touches !== null)
+    return (
+      <View style={styles.course}>
+        <Text style={styles.chrono}>{`${touches} touche${touches > 1 ? "s" : ""}`}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>{`En 30 s, plus longue série : ${valeur("serie_max")}`}</Text>
+      </View>
+    );
   if (slalom !== null)
     return (
       <View style={styles.course}>

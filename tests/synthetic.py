@@ -188,3 +188,79 @@ class Slalom(Scene):
         self.lane_offset = float(0.45 * np.cos(np.pi * meters / 2))
         cv2.circle(image, tuple(int(v) for v in self.project(meters + 0.4, 0.11, self.lane_offset)), 14, (240, 240, 240), -1)
         super()._runner(image, meters, time)
+
+
+@dataclass
+class Juggling:
+    """Joueur de profil, à 4 m. Chaque série : hauteurs des touches ; entre deux, le ballon rebondit au sol puis est repris."""
+
+    runs: tuple = ((0.5, 0.45, 0.55, 0.5), (0.5, 0.6, 0.5))
+    rise: float = 0.45  # hauteur gagnée après chaque touche, en m
+    fps: float = 60
+    ball: tuple = (240, 240, 240)
+    distance: float = 4.0
+    seed: int = 1
+
+    def __post_init__(self):
+        """Suite de vols : (début, fin, hauteur de départ, vitesse verticale, place, vitesse latérale)."""
+        rng, time, self.flights, self.touches, self.series = np.random.default_rng(self.seed), 1.0, [], [], []
+        for heights in self.runs:
+            level, speed, x = 1.0, 0.0, 0.45  # lâché des mains
+            for target, following in zip(heights, [*heights[1:], 0.0], strict=True):
+                time, level, speed, x = self._fly(time, level, speed, x, target, 0.45 + rng.uniform(-0.12, 0.12))
+                self.touches.append(time)
+                speed = np.sqrt(2 * 9.81 * (max(0.0, following - level) + self.rise * rng.uniform(0.75, 1.3)))
+            self.series.append(len(heights))
+            for _ in range(3):
+                time, level, down, x = self._fly(time, level, speed, x, 0.11, x + 0.1)
+                speed = -0.7 * down
+            time += 1.5  # ramassé
+        self.finish = time
+
+    def _fly(self, time, level, speed, x, target, goal):
+        length = (speed + np.sqrt(speed**2 + 2 * 9.81 * (level - target))) / 9.81
+        self.flights.append((time, time + length, level, speed, x, (goal - x) / length))
+        return time + length, target, speed - 9.81 * length, goal
+
+    def ball_at(self, time):
+        for start, end, level, speed, x, drift in self.flights:
+            if start <= time < end:
+                t = time - start
+                return x + drift * t, level + speed * t - 9.81 * t**2 / 2
+        return None  # dans les mains, cachées par le corps
+
+    def _point(self, x, up):
+        focal = 1250
+        return int(WIDTH / 2 + focal * x / self.distance), int(0.55 * HEIGHT - focal * (up - 0.6) / self.distance)
+
+    def write(self, path: Path) -> Path:
+        rng = np.random.default_rng(self.seed)
+        texture = cv2.GaussianBlur(rng.integers(0, 255, (HEIGHT, WIDTH, 3), np.uint8), (0, 0), 3)
+        field = np.clip(np.full_like(texture, (70, 130, 80)) + (texture.astype(int) - 127), 0, 255).astype(np.uint8)
+        field[: HEIGHT // 3] = np.clip(field[: HEIGHT // 3].astype(int) + 60, 0, 255)
+        noise = [np.repeat(rng.normal(0, 4, (HEIGHT, WIDTH, 1)).astype(np.int16), 3, 2) for _ in range(4)]
+        ppm = 1250 / self.distance
+
+        def frames():
+            for index in range(int((self.finish + 0.5) * self.fps)):
+                time, image = index / self.fps, field.copy()
+                sway = 0.03 * np.sin(1.7 * time)
+                near = min((abs(time - touch) for touch in self.touches), default=1)
+                lift = max(0, 1 - near / 0.18)  # la jambe monte vers le ballon
+                nearest = min(self.touches, key=lambda touch: abs(time - touch))
+                level = self.ball_at(nearest + 1e-6)[1] - 0.16
+                knee, foot = (0.2 + sway, 0.45 + 0.25 * lift), (0.05 + 0.38 * lift, 0.05 + (level - 0.05) * lift)
+                line = lambda a, b, colour, width, image=image: cv2.line(
+                    image, self._point(*a), self._point(*b), colour, int(width * ppm), cv2.LINE_AA)
+                line((sway, 0.75), (0, 0.05), (40, 40, 40), 0.13)
+                line((sway, 0.75), knee, (40, 40, 40), 0.13)
+                line(knee, foot, (225, 225, 225), 0.1)  # chaussette claire, comme le ballon
+                line((sway, 0.75), (sway, 1.15), (200, 40, 30), 0.26)
+                cv2.circle(image, self._point(sway, 1.32), int(0.11 * ppm), (150, 170, 220), -1, cv2.LINE_AA)
+                if place := self.ball_at(time):
+                    cv2.circle(image, self._point(*place), int(0.105 * ppm), self.ball, -1, cv2.LINE_AA)
+                    cv2.circle(image, self._point(place[0] + 0.03, place[1]), int(0.035 * ppm), (30, 30, 30), -1, cv2.LINE_AA)
+                yield time, cv2.add(image, noise[index % 4], dtype=cv2.CV_8U)
+
+        write_video(path, frames())
+        return path

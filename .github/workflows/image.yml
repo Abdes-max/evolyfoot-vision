@@ -51,6 +51,7 @@ jobs:
           pip install -q numpy opencv-python-headless av
           PYTHONPATH=src:tests python -c "from pathlib import Path; from synthetic import Scene; s = Scene(top_speed=7.6); s.write(Path('/tmp/s.mp4')); print(' '.join(f'{x},{y}' for x, y in s.cones))" > /tmp/plots
           docker compose cp /tmp/s.mp4 app:/donnees/s.mp4
+          docker compose exec -T app python -c "import numpy as np; from evolyvision.detection import detect; detect(np.zeros((1080, 1920, 3), np.uint8))"
           time docker compose exec -T app evolyvision sprint /donnees/s.mp4 --plots "$(cat /tmp/plots)" --sortie /donnees/essai
 
       - name: Journaux en cas d'échec

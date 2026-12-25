@@ -7,10 +7,11 @@ import cv2
 
 from .calibration import LineCalibration
 from .exercises import Result
+from .juggling import DURATION_S, BallTrack, JugglingResult, count
 from .sprint import SprintResult
 from .stabilise import steady_frames
 from .tracking import Track
-from .video import write_video
+from .video import read_frames, write_video
 
 GREEN, ORANGE, WHITE = (60, 190, 30), (40, 140, 255), (255, 255, 255)
 
@@ -20,7 +21,32 @@ def _text(image, text, origin, scale, color=WHITE):
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, int(scale * 2) + 1, cv2.LINE_AA)
 
 
-def write_annotated(source: Path, target: Path, track: Track, calibration: LineCalibration, result: Result) -> None:
+def _write_juggling(source: Path, target: Path, track: BallTrack, result: JugglingResult) -> None:
+    kicks, start = count(track.contacts)[0], result.depart_video_s
+
+    def frames():
+        for time, image in read_frames(source):
+            if time > start + DURATION_S + 2:
+                return
+            image = image.copy()
+            flight = next((flight for flight in track.flights if flight.start <= time <= flight.end), None)
+            if flight:
+                cv2.circle(image, tuple(int(v) for v in flight.at(time)), int(0.6 * flight.size), ORANGE, 3, cv2.LINE_AA)
+            for kick in kicks:
+                if 0 <= time - kick.time < 0.25:
+                    cv2.circle(image, (int(kick.x), int(kick.y)), int(track.flights[0].size), GREEN, 4, cv2.LINE_AA)
+            touches = sum(kick.time <= time for kick in kicks)
+            _text(image, f"{touches} touche{'s' if touches > 1 else ''}", (30, 70), 2)
+            _text(image, f"{min(max(0.0, time - start), DURATION_S):.0f} s", (30, 125), 1.1)
+            yield time, image
+
+    write_video(target, frames())
+
+
+def write_annotated(source: Path, target: Path, track: Track | BallTrack, calibration: LineCalibration | None,
+                    result: Result) -> None:
+    if isinstance(track, BallTrack):
+        return _write_juggling(source, target, track, result)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)
     passages = result.passages
 

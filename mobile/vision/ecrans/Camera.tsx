@@ -134,7 +134,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
     setErreur(undefined);
     setPhase("attente");
     try {
-      const nouveau = await sortie.createRecorder({ maxDuration: 40 });
+      const nouveau = await sortie.createRecorder({ maxDuration: 50 });
       if (moi !== essai.current) return;
       enregistreur.current = nouveau;
       await nouveau.startRecording((chemin) => {
@@ -208,8 +208,10 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
       />
       {plots ? (
         <Calibrage plots={plots} metres={metres} deplacer={reglage ? setPlots : undefined} />
-      ) : (
+      ) : metres.length ? (
         <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
+      ) : (
+        <Cadre />
       )}
       <View style={styles.haut}>
         <Text style={styles.pastille}>{cadence ? `${Math.round(cadence)} images/s` : "Caméra…"}</Text>
@@ -217,7 +219,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? "À vos marques" : "Partez !"}
+          {phase === "attente" ? "À vos marques" : metres.length ? "Partez !" : "Jongle !"}
         </Text>
       ) : null}
       <View style={styles.bas}>
@@ -240,18 +242,22 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
                 ? "Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis."
                 : plots
                   ? "Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile."
-                  : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
-              {son ? "" : " Micro refusé : la réaction ne sera pas mesurée."}
+                  : !metres.length
+                    ? "Place le joueur de profil dans le cadre, les pieds sur la ligne du bas. Lance quand il a le ballon en mains."
+                    : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
+              {son || !metres.length ? "" : " Micro refusé : la réaction ne sera pas mesurée."}
             </Text>
             <View style={styles.boutons}>
-              <Bouton
-                libelle={plots ? "Refaire le calibrage" : "Placer les plots"}
-                onPress={() => {
-                  if (!plots) setPlots(metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
-                  setReglage(true);
-                }}
-              />
-              {plots ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
+              {metres.length ? (
+                <Bouton
+                  libelle={plots ? "Refaire le calibrage" : "Placer les plots"}
+                  onPress={() => {
+                    if (!plots) setPlots(metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
+                    setReglage(true);
+                  }}
+                />
+              ) : null}
+              {plots || !metres.length ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
               <Bouton genre="principal" libelle="Lancer le départ" disabled={!prete} onPress={lancer} />
             </View>
           </>
@@ -295,6 +301,15 @@ function Reperes({ versLaGauche, avant, metres }: { versLaGauche: boolean; avant
   );
 }
 
+/** Sans plots : où placer le joueur, au milieu, avec de la place au-dessus pour le ballon. */
+function Cadre() {
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.milieu]}>
+      <View style={styles.cadre} />
+    </View>
+  );
+}
+
 function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrirTest: (id: string) => void; refaire: () => void }) {
   const { uri } = props;
   const { part, erreur, envoyer } = useEnvoi(props.passage, props.ouvrirTest);
@@ -311,7 +326,7 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrir
         {erreur ? <Erreur texte={erreur} /> : null}
         {part === undefined ? (
           <>
-            <Text style={styles.consigne}>Le joueur et tous les plots sont visibles {props.aVoir} ?</Text>
+            <Text style={styles.consigne}>{`Le joueur et ${props.passage.exercice === "jonglage" ? "le ballon" : "tous les plots"} sont visibles ${props.aVoir} ?`}</Text>
             <View style={styles.boutons}>
               <Bouton libelle="Refaire" onPress={props.refaire} />
               <Bouton genre="principal" libelle="Envoyer" onPress={() => void envoyer(uri)} />
@@ -347,6 +362,7 @@ const styles = StyleSheet.create({
   consigne: { color: colors.ink, fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, overflow: "hidden", backgroundColor: voile },
   envoi: { width: "100%", maxWidth: 420, padding: spacing.md, borderRadius: radii.md, backgroundColor: voile },
   repere: { position: "absolute", top: "30%", height: "36%", width: 60, marginLeft: -30, alignItems: "center" },
+  cadre: { position: "absolute", top: "26%", bottom: "24%", aspectRatio: 0.6, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.orange, borderRadius: radii.sm },
   metres: { color: colors.ink, fontSize: 14, fontWeight: "800", paddingHorizontal: 6, borderRadius: 6, overflow: "hidden", backgroundColor: voile },
   trait: { flex: 1, width: 2, backgroundColor: colors.orange },
 });
