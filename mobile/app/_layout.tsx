@@ -20,8 +20,9 @@ function Navigation() {
       }}
     >
       <Stack.Protected guard={jeton !== null}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="compte" />
+        <Stack.Screen name="(onglets)" options={{ headerShown: false }} />
+        <Stack.Screen name="filmer/[exercice]" />
+        <Stack.Screen name="exercices/[joueur]" />
         <Stack.Screen name="joueur/[id]" />
         <Stack.Screen name="sprint/[joueur]" />
         <Stack.Screen name="test/[id]" />

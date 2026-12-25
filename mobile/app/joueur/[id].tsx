@@ -6,9 +6,9 @@ export default function Joueur() {
   return (
     <EcranJoueur
       id={id}
-      filmer={() => router.push(`/sprint/${id}`)}
+      filmer={() => router.push(`/exercices/${id}`)}
       ouvrirTest={(test) => router.push(`/test/${test}`)}
-      supprime={() => router.dismissTo("/")}
+      supprime={() => router.dismissTo("/joueurs")}
     />
   );
 }

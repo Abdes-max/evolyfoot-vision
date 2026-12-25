@@ -1,21 +1,13 @@
-import { router, Stack } from "expo-router";
-import { Pressable, Text } from "react-native";
-import { EcranJoueurs } from "../vision";
-import { colors } from "../vision/theme";
+import { router } from "expo-router";
+import { EcranAccueil } from "../../vision";
 
 export default function Accueil() {
   return (
-    <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable accessibilityRole="button" hitSlop={12} onPress={() => router.push("/compte")} style={{ paddingHorizontal: 12 }}>
-              <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "800" }}>Mon compte</Text>
-            </Pressable>
-          ),
-        }}
-      />
-      <EcranJoueurs ouvrirJoueur={(id) => router.push(`/joueur/${id}`)} />
-    </>
+    <EcranAccueil
+      filmer={() => router.navigate("/filmer")}
+      voirJoueurs={() => router.navigate("/joueurs")}
+      ouvrirJoueur={(id) => router.push(`/joueur/${id}`)}
+      ouvrirTest={(id) => router.push(`/test/${id}`)}
+    />
   );
 }

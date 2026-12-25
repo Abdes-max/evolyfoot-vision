@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
-import { colors, radii, spacing } from "../theme";
+import { colors, fonts, radii, spacing } from "../theme";
 import { Bouton, Carte, Champ, Chargement, date, Erreur, kmh, nombre, Page, Texte, texteErreur, useDonnees } from "../ui";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
@@ -10,7 +10,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   const [ajout, setAjout] = useState(false);
   return (
-    <Page titre="Joueurs" sous="Choisis un joueur pour filmer son sprint de 15 m." recharger={recharger}>
+    <Page titre="Joueurs" sous="Choisis un joueur pour voir ses tests ou en filmer un." recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
       {joueurs?.length === 0 && !ajout ? <Texte>{"Aucun joueur pour l'instant. Ajoute le premier pour commencer."}</Texte> : null}
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   },
   nom: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   detail: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
-  temps: { color: colors.ink, fontSize: 20, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  temps: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
   choix: { flexGrow: 1, flexBasis: "40%", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
   choisi: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });

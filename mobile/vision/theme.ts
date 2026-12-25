@@ -1,21 +1,24 @@
-// Mêmes noms et mêmes valeurs que le thème sombre de `@evolyfoot/design-tokens` : à l'intégration dans EvolyFoot,
-// ce fichier se remplace par une simple réexportation de ce paquet.
+// Charte Vision : mêmes noms, polices et arrondis que `@evolyfoot/design-tokens`, couleurs violet et magenta du site
+// (web/src/style.css). À l'intégration dans EvolyFoot, ces noms se branchent sur ceux de ce paquet.
 export const colors = {
-  ink: "#f4f6f9",
-  muted: "#8b96a8",
-  paper: "#0a0e15",
-  surface: "#121924",
-  line: "#232c3c",
-  primary: "#3ec6f5",
-  primarySoft: "#0f2233",
-  primaryInk: "#062330",
-  warn: "#ffb073",
-  warnSoft: "#3a2416",
-  danger: "#ff8080",
-  dangerSoft: "#3a1a20",
-  success: "#34d399",
-  lime: "#c6ff3d",
-  orange: "#ffb073",
+  ink: "#ffffff",
+  muted: "#b7abcf",
+  paper: "#0b0418",
+  bar: "#120823",
+  surface: "#160c2a",
+  highlight: "#3a0a40",
+  line: "#38295a",
+  primary: "#ff70b8",
+  primarySoft: "#2f1145",
+  action: "#d9127a",
+  actionInk: "#ffffff",
+  violet: "#8b5cf6",
+  warn: "#fbbf24",
+  warnSoft: "#2b1d12",
+  danger: "#ff8a8a",
+  dangerSoft: "#34101f",
+  success: "#4ade80",
+  orange: "#ff9147",
 } as const;
 export const fonts = { display: "BarlowCondensed-ExtraBold" } as const;
 export const radii = { sm: 10, md: 18, lg: 28, pill: 999 } as const;

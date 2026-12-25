@@ -3,9 +3,14 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
-export type JoueurListe = Joueur & { dernier_test: { cree_le: string; temps_15m_s: number; vitesse_max_m_s: number } | null };
-export type TestResume = { id: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
+export type Evolution = "progrès" | "recul" | "stable";
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
+/** `evolution` : vitesse maximale du dernier test fiable, comparée au précédent. */
+export type JoueurListe = JoueurDetail & {
+  dernier_test: (TestResume & { temps_15m_s: number; vitesse_max_m_s: number }) | null;
+  evolution: Evolution | null;
+};
 
 export type Mesure = {
   cle: "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
@@ -13,7 +18,7 @@ export type Mesure = {
   libelle: string;
   unite: string;
   valeur: number | null;
-  evolution: "progrès" | "recul" | "stable" | null;
+  evolution: Evolution | null;
   ecart: number | null;
   meilleur: number | null;
   part_du_meilleur: number | null;
@@ -38,7 +43,11 @@ export type Test = {
   mesures?: Mesure[];
   fiable?: boolean;
 };
-export type Session = { etat: "local" | "installation" | "deconnecte" } | { etat: "connecte"; email: string; admin: boolean };
+/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
+export type Session =
+  | { etat: "local" | "installation" }
+  | { etat: "deconnecte"; emails: boolean }
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean };
 export type Point = [number, number];
 
 export const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
@@ -85,7 +94,10 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     entetes,
     surDeconnexion,
     session: () => appel<Session>("/session"),
-    connexion: (email: string, mot_de_passe: string) => appel<{ jeton: string }>("/connexion", "POST", { email, mot_de_passe }),
+    connexion: (email: string, mot_de_passe: string, rester: boolean) =>
+      appel<{ jeton: string }>("/connexion", "POST", { email, mot_de_passe, rester }),
+    motDePasseOublie: (email: string) => appel<void>("/mot-de-passe-oublie", "POST", { email }),
+    renvoyerConfirmation: () => appel<void>("/compte/confirmation", "POST"),
     deconnexion: () => appel<void>("/session", "DELETE"),
     changerMotDePasse: (actuel: string, nouveau: string) =>
       appel<{ jeton: string }>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),

@@ -95,13 +95,16 @@ export function Chargement() {
   return <ActivityIndicator accessibilityLabel="Chargement" color={colors.primary} style={{ marginTop: spacing.xl }} />;
 }
 
-export function Carte({ titre, children }: { titre?: string; children: ReactNode }) {
+export function Carte({ titre, detail, children }: { titre?: string; detail?: string; children: ReactNode }) {
   return (
     <View style={styles.carte}>
       {titre ? (
-        <Text accessibilityRole="header" style={styles.titreCarte}>
-          {titre}
-        </Text>
+        <View style={styles.enTete}>
+          <Text accessibilityRole="header" style={styles.titreCarte}>
+            {titre}
+          </Text>
+          {detail ? <Text style={styles.note}>{detail}</Text> : null}
+        </View>
       ) : null}
       {children}
     </View>
@@ -112,10 +115,12 @@ export function Texte({ children, note }: { children: ReactNode; note?: boolean 
   return <Text style={note ? styles.note : styles.texte}>{children}</Text>;
 }
 
+export const Bientot = () => <Text style={styles.bientot}>Bientôt</Text>;
+
 type Genre = "principal" | "secondaire" | "discret" | "danger";
 export function Bouton({ libelle, genre = "secondaire", occupe, disabled, ...reste }: Omit<PressableProps, "children" | "style"> & { libelle: string; genre?: Genre; occupe?: boolean }) {
   const inactif = Boolean(disabled || occupe);
-  const encre = genre === "principal" ? colors.primaryInk : genre === "danger" ? colors.danger : genre === "discret" ? colors.muted : colors.ink;
+  const encre = genre === "principal" ? colors.actionInk : genre === "danger" ? colors.danger : genre === "discret" ? colors.muted : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -161,7 +166,7 @@ export function Avancement({ part }: { part: number }) {
 export function Barre({ part, record }: { part: number; record?: boolean }) {
   return (
     <View style={styles.piste}>
-      <View style={[styles.barre, { width: `${Math.min(1, Math.max(0, part)) * 100}%`, backgroundColor: record ? colors.lime : colors.primary }]} />
+      <View style={[styles.barre, { width: `${Math.min(1, Math.max(0, part)) * 100}%`, backgroundColor: record ? colors.success : colors.primary }]} />
     </View>
   );
 }
@@ -200,7 +205,9 @@ const styles = StyleSheet.create({
   titre: { color: colors.ink, fontFamily: fonts.display, fontSize: 38, lineHeight: 42, textTransform: "uppercase" },
   sous: { color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
   carte: { gap: spacing.md, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  titreCarte: { color: colors.ink, fontSize: 18, fontWeight: "800" },
+  enTete: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.md },
+  titreCarte: { flexShrink: 1, color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28, textTransform: "uppercase" },
+  bientot: { overflow: "hidden", paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.line, color: colors.muted, fontSize: 12.5, fontWeight: "700" },
   texte: { color: colors.ink, fontSize: 15, lineHeight: 22 },
   note: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
   bouton: {
@@ -215,7 +222,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  principal: { backgroundColor: colors.primary },
+  principal: { backgroundColor: colors.action },
   secondaire: { backgroundColor: colors.surface, borderColor: colors.line },
   discret: {},
   danger: { borderColor: colors.danger },

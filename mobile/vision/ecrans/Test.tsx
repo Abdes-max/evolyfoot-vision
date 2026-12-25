@@ -116,7 +116,7 @@ function CarteConseil({ conseil }: { conseil: Conseil }) {
   return (
     <Carte titre="Conseil">
       <Texte>{conseil.constat}</Texte>
-      <Text style={[styles.fort, { color: colors.lime }]}>{conseil.priorite}</Text>
+      <Text style={[styles.fort, { color: colors.primary }]}>{conseil.priorite}</Text>
       {conseil.exercices.map((exercice) => (
         <View key={exercice.id}>
           <Text style={styles.fort}>{exercice.titre}</Text>
@@ -197,7 +197,7 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
 const styles = StyleSheet.create({
   alerte: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.warn, backgroundColor: colors.warnSoft },
   fort: { color: colors.ink, fontSize: 15, fontWeight: "800" },
-  course: { alignItems: "center", paddingVertical: spacing.md },
+  course: { alignItems: "center", padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.highlight },
   chrono: { color: colors.ink, fontFamily: fonts.display, fontSize: 60, lineHeight: 66 },
   ligne: { width: "100%", flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingHorizontal: spacing.sm },
   cone: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 14, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: colors.orange },

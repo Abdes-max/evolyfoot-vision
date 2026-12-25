@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { useApi } from "../vision";
@@ -14,12 +14,26 @@ export default function Connexion() {
   const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState<string>();
   const [occupe, setOccupe] = useState(false);
+  const [rester, setRester] = useState(true);
+  const [info, setInfo] = useState<string>();
+
+  async function oublie() {
+    setErreur(undefined);
+    setInfo(undefined);
+    if (!email.trim()) return setErreur("Écris d'abord ton adresse e-mail ci-dessus.");
+    try {
+      await api.motDePasseOublie(email);
+      setInfo("Si un compte existe pour cette adresse, un lien vient de partir. Il est valable 1 heure.");
+    } catch (raison) {
+      setErreur(texteErreur(raison));
+    }
+  }
 
   async function connecter() {
     setErreur(undefined);
     setOccupe(true);
     try {
-      ouvrir((await api.connexion(email, motDePasse)).jeton);
+      ouvrir((await api.connexion(email, motDePasse, rester)).jeton, rester);
     } catch (raison) {
       const session = await api.session().catch(() => null);
       setErreur(
@@ -37,7 +51,7 @@ export default function Connexion() {
         <Image source={require("../assets/auth-logo.png")} style={styles.logo} />
         <Text style={styles.nom}>EvolyFoot Vision</Text>
       </View>
-      <Page titre="Connexion" sous="Filme les sprints de tes joueurs et suis leurs progrès.">
+      <Page titre="Connexion" sous="Filme tes joueurs, mesure et suis leurs progrès.">
         <Champ
           libelle="Adresse e-mail"
           autoCapitalize="none"
@@ -59,9 +73,26 @@ export default function Connexion() {
           textContentType="password"
           value={motDePasse}
         />
+        <View style={styles.rester}>
+          <Text style={styles.libelle}>Rester connecté</Text>
+          <Switch
+            accessibilityLabel="Rester connecté"
+            onValueChange={setRester}
+            thumbColor={colors.ink}
+            trackColor={{ true: colors.action, false: colors.line }}
+            value={rester}
+          />
+        </View>
+        {info ? (
+          <Text accessibilityLiveRegion="polite" style={styles.libelle}>
+            {info}
+          </Text>
+        ) : null}
         {erreur ? <Erreur texte={erreur} /> : null}
         <Bouton genre="principal" libelle="Se connecter" occupe={occupe} disabled={!email.trim() || !motDePasse} onPress={connecter} />
-        <Text style={styles.aide}>{"Ton compte est créé par l'administrateur. Mot de passe perdu : demande-lui-en un nouveau."}</Text>
+        <Bouton genre="discret" libelle="Mot de passe oublié ?" onPress={oublie} />
+        <Text style={styles.aide}>{"Ton compte est créé par l'administrateur."}</Text>
+        <Bouton genre="discret" libelle="Politique de confidentialité" onPress={() => void Linking.openURL(`${api.url}/confidentialite/`)} />
       </Page>
     </View>
   );
@@ -71,5 +102,7 @@ const styles = StyleSheet.create({
   marque: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.md },
   logo: { width: 48, height: 48, borderRadius: 12 },
   nom: { color: colors.ink, fontFamily: fonts.display, fontSize: 24 },
+  rester: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
+  libelle: { color: colors.ink, fontSize: 15, lineHeight: 22 },
   aide: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
 });

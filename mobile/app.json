@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0a0e15"
+      "backgroundColor": "#0b0418"
     },
     "userInterfaceStyle": "dark",
     "plugins": [
@@ -39,7 +39,7 @@
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0a0e15"
+        "backgroundColor": "#0b0418"
       }
     }
   }

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type TestResume } from "../api";
 import { useApi } from "../contexte";
+import { exercice } from "../exercices";
 import { colors, spacing } from "../theme";
 import { Barre, Bouton, Carte, Chargement, date, dateCourte, Erreur, kmh, nombre, Page, Supprimer, Texte, useDonnees } from "../ui";
 import { Ligne } from "./Joueurs";
@@ -15,13 +16,13 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
   return (
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
-      <Bouton genre="principal" libelle="Filmer un sprint" onPress={props.filmer} />
+      <Bouton genre="principal" libelle="Filmer un test" onPress={props.filmer} />
       {fiables.length > 1 ? <Progression tests={fiables} /> : null}
-      {joueur.tests.length === 0 ? <Texte>Aucun test. Le premier sprint servira de point de départ.</Texte> : null}
+      {joueur.tests.length === 0 ? <Texte>Aucun test. Le premier servira de point de départ.</Texte> : null}
       {[...joueur.tests].reverse().map((test) => (
         <Ligne
           key={test.id}
-          titre="Sprint 15 m"
+          titre={exercice(test.exercice).nom}
           detail={date(test.cree_le)}
           temps={test.temps_15m_s}
           vitesse={test.vitesse_max_m_s}

@@ -1,31 +1,34 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { creerApi, VisionProvider } from "../vision";
 import { garderJeton, lireJeton, oublierJeton } from "./jeton";
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://vision.evolyfoot.com";
 
-type Valeur = { jeton: string | null; chargement: boolean; ouvrir: (jeton: string) => void; fermer: () => void };
+type Valeur = { jeton: string | null; chargement: boolean; /** `rester` à faux : le jeton n'est pas gardé sur le téléphone, fermer l'application déconnecte. */
+  ouvrir: (jeton: string, rester?: boolean) => void; fermer: () => void };
 const Contexte = createContext<Valeur | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [jeton, setJeton] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
+  const garde = useRef(true);
   const fermer = useCallback(() => {
     setJeton(null);
     void oublierJeton();
   }, []);
-  const ouvrir = useCallback((nouveau: string) => {
+  const ouvrir = useCallback((nouveau: string, rester = garde.current) => {
+    garde.current = rester;
     setJeton(nouveau);
-    void garderJeton(nouveau);
+    void (rester ? garderJeton(nouveau) : oublierJeton());
   }, []);
 
   useEffect(() => {
-    lireJeton().then((garde) => {
-      setJeton(garde);
+    lireJeton().then((ancien) => {
+      setJeton(ancien);
       setChargement(false);
-      if (!garde) return;
+      if (!ancien) return;
       // Session refusée : retour à la connexion. Sans réseau, elle est gardée.
-      creerApi(API_URL, garde, fermer)
+      creerApi(API_URL, ancien, fermer)
         .session()
         .then(
           (session) => session.etat !== "connecte" && fermer(),
