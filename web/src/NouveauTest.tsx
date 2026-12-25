@@ -5,6 +5,7 @@ import { Erreur, nombre, Page, texteErreur, useData } from "./ui";
 
 export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
+  const { consignes, tutoriel } = PASSAGES[exercice];
   const [part, setPart] = useState<number>();
   const [error, setError] = useState<string>();
   const envoi = useRef<ReturnType<typeof envoyerVideo>>(undefined);
@@ -26,12 +27,10 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
   return (
     <Page titre={trouver(exercice).nom} sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
       {chargement && <Erreur texte={chargement} />}
-      {exercice === "sprint" && (
-        <section className="carte">
-          <h2>Comment filmer, en 53 s</h2>
-          <video className="tutoriel" src="/tutoriel-sprint.mp4" poster="/tutoriel-sprint.jpg" controls playsInline preload="none" />
-        </section>
-      )}
+      <section className="carte">
+        <h2>Comment filmer, en 1 minute</h2>
+        <video className="tutoriel" src={`/${tutoriel}.mp4`} poster={`/${tutoriel}.jpg`} controls playsInline preload="none" />
+      </section>
       <section className="carte">
         <h2>Avant de filmer</h2>
         <Terrain retour={exercice === "aller-retour"} />
@@ -39,7 +38,7 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
           <li>4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.</li>
           <li>Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.</li>
           <li>1080p à 60 images/s.</li>
-          {PASSAGES[exercice].consignes.map((consigne) => (
+          {consignes.map((consigne) => (
             <li key={consigne}>{consigne}</li>
           ))}
           <li>Personne d'autre dans l'image.</li>

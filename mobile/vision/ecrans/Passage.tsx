@@ -18,7 +18,7 @@ const CONSIGNES = [
 
 export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; ouvrirTest: (id: string) => void }) {
   const { url } = useApi();
-  const tutoriel = useVideoPlayer(`${url}/tutoriel-sprint.mp4`);
+  const tutoriel = useVideoPlayer(`${url}/${PASSAGES[props.exercice].tutoriel}.mp4`);
   const { part, erreur, envoyer } = useEnvoi({ joueurId: props.joueurId, exercice: props.exercice }, props.ouvrirTest);
   const [choisie, setChoisie] = useState<string>();
   const [refus, setRefus] = useState<string>();
@@ -46,11 +46,9 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
 
   return (
     <Page titre={trouver(props.exercice).nom}>
-      {props.exercice === "sprint" ? (
-        <Carte titre="Comment filmer, en 53 s">
-          <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
-        </Carte>
-      ) : null}
+      <Carte titre="Comment filmer, en 1 minute">
+        <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
+      </Carte>
       <Carte titre="Avant de filmer">
         <Terrain retour={props.exercice === "aller-retour"} />
         {[...CONSIGNES, ...PASSAGES[props.exercice].consignes].map((consigne) => (

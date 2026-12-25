@@ -9,14 +9,16 @@ export const EXERCICES = [
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 
 /** Ce qui change d'un exercice analysé à l'autre. `avant` : mètres à garder dans l'image avant le plot de départ. */
-export const PASSAGES: Record<string, { avant: number; apresBip: number; visible: string; consignes: string[] }> = {
+export const PASSAGES: Record<string, { tutoriel: string; avant: number; apresBip: number; visible: string; consignes: string[] }> = {
   sprint: {
+    tutoriel: "tutoriel-sprint",
     avant: 1,
     apresBip: 9000, // réaction, 15 m d'un enfant lent et freinage
     visible: "du départ au plot 15 m",
     consignes: ["Les 4 plots et 3 m après le dernier sont visibles.", "Le joueur reste immobile 2 s, part au bip, court le long des plots et freine après 15 m."],
   },
   "aller-retour": {
+    tutoriel: "tutoriel-aller-retour",
     avant: 3,
     apresBip: 22000, // 30 m ballon au pied d'un enfant lent
     visible: "du départ jusqu'au retour au plot 0 m",

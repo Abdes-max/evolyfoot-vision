@@ -30,6 +30,9 @@
 - Vitesse maximale affichée en premier, en km/h, avec le temps à 15 m entre parenthèses.
 - Catégories U8-U9 à U14-U15.
 - Tutoriel Synthesia intégré à la page « Sprint 15 m » (version provisoire, avec logo).
+- Tutoriel de l'aller-retour (Synthesia, 56 s, même présentateur et même voix), sur le site et dans l'application. Panneaux clairs
+  ajoutés derrière les textes. Crédits Synthesia épuisés le 25 décembre 2026 : plus de retouche ni de nouvelle vidéo sans
+  forfait payant.
 - Application mobile (`mobile/`), première version : connexion par jeton, joueurs, caméra guidée (60 images/s, repères des
   4 plots, bip, arrêt automatique), envoi, plots, résultat. Parcours essayé dans Chromium avec un sprint de synthèse, sauf
   la caméra. Conçue pour être intégrée à EvolyFoot : `mobile/README.md`.
@@ -88,5 +91,5 @@
   freinage. Deux séquences générées par IA étaient trop lentes (la seconde à environ 3,3 m/s, sans
   atteindre 15 m). Piste : filmer un adulte sur le terrain. En attendant, le montage garde la
   première séquence, où la scène se termine quand le coureur est au plot 10 m.
-- Retirer du tutoriel la mention « Made with Synthesia » (pastille en bas à droite et écran de fin), et rien d'autre :
+- Retirer des deux tutoriels la mention « Made with Synthesia » (pastille en bas à droite et écran de fin), et rien d'autre :
   consigne de l'utilisateur. Le forfait gratuit l'impose : réexporter la même vidéo avec un forfait qui l'enlève.
