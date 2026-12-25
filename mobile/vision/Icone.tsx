@@ -8,7 +8,7 @@ const TRACES = {
 };
 export type NomIcone = keyof typeof TRACES;
 
-export const Icone = ({ nom, couleur }: { nom: NomIcone; couleur: string }) => <Trace trace={TRACES[nom]} boite={24} taille={24} epaisseur={2} couleur={couleur} />;
+export const Icone = ({ nom, couleur, taille = 24 }: { nom: NomIcone; couleur: string; taille?: number }) => <Trace trace={TRACES[nom]} boite={24} taille={taille} epaisseur={2} couleur={couleur} />;
 
 export function Trace(props: { trace: string; boite: number; taille: number; epaisseur: number; couleur: string }) {
   return (

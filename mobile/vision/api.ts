@@ -47,7 +47,7 @@ export type Test = {
 export type Session =
   | { etat: "local" | "installation" }
   | { etat: "deconnecte"; emails: boolean }
-  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean };
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null };
 export type Point = [number, number];
 
 export const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
@@ -101,6 +101,9 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     deconnexion: () => appel<void>("/session", "DELETE"),
     changerMotDePasse: (actuel: string, nouveau: string) =>
       appel<{ jeton: string }>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
+    supprimerPhoto: () => appel<void>("/compte/photo", "DELETE"),
+    /** Photo de profil ; `version` vient de la session et change avec la photo. */
+    photo: (version: string) => ({ uri: `${url}/api/compte/photo?${version}`, headers: entetes }),
     joueurs: () => appel<JoueurListe[]>("/joueurs"),
     joueur: (id: string) => appel<JoueurDetail>(`/joueurs/${id}`),
     ajouterJoueur: (surnom: string, categorie: Categorie) => appel<Joueur>("/joueurs", "POST", { surnom, categorie }),

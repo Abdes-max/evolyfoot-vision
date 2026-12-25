@@ -43,11 +43,11 @@ export type Test = {
   mesures?: Mesure[];
   fiable?: boolean;
 };
-/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
+/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. `photo` : version de la photo de profil. */
 export type Session =
   | { etat: "local" | "installation" }
   | { etat: "deconnecte"; emails: boolean }
-  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean };
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null };
 export type Educateur = { id: string; email: string; admin: boolean; confirme: boolean; cree_le: string; joueurs: number };
 export type Acces = { id: string; email: string; mot_de_passe: string };
 export type Point = [number, number];
@@ -91,6 +91,14 @@ export const api = {
   renvoyerConfirmation: () => call<void>("/compte/confirmation", "POST"),
   deconnexion: () => call<void>("/session", "DELETE"),
   changerMotDePasse: (actuel: string, nouveau: string) => call<void>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
+  envoyerPhoto: async (photo: File) => {
+    const answer = await fetch("/api/compte/photo", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: photo }).catch(() => {
+      throw new Error(HORS_LIGNE);
+    });
+    if (answer.status === 401) dispatchEvent(new Event(DECONNECTE));
+    if (!answer.ok) throw new Error(message(await answer.text()));
+  },
+  supprimerPhoto: () => call<void>("/compte/photo", "DELETE"),
   educateurs: () => call<Educateur[]>("/educateurs"),
   ajouterEducateur: (email: string) => call<Acces>("/educateurs", "POST", { email }),
   nouveauMotDePasse: (id: string) => call<Acces>(`/educateurs/${id}/mot-de-passe`, "POST"),

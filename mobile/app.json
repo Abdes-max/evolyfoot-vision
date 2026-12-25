@@ -20,7 +20,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "EvolyFoot Vision accède à tes vidéos pour analyser un sprint déjà filmé.",
+          "photosPermission": "EvolyFoot Vision accède à tes vidéos pour analyser un sprint déjà filmé, et à la photo que tu choisis pour ton compte.",
           "cameraPermission": "EvolyFoot Vision filme les sprints pour mesurer les temps de course.",
           "microphonePermission": "EvolyFoot Vision enregistre le bip de départ pour mesurer la réaction du joueur."
         }

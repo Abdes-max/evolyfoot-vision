@@ -38,7 +38,7 @@ function App() {
   const compte = session.etat === "connecte";
   return (
     <div className="appli">
-      <Menu page={page} compte={compte} />
+      <Menu page={page} compte={compte} photo={session.etat === "connecte" ? session.photo : null} />
       <Contenu hash={hash} session={session} reload={reload} />
     </div>
   );
@@ -53,7 +53,7 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
   if (page === "filmer") return id === "sprint" ? <ChoixJoueur id={id} /> : <Filmer />;
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
-    if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} quitte={reload} />;
+    if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} photo={session.photo} recharger={reload} />;
     if (page === "educateurs" && session.admin) return <Educateurs />;
   }
   if (page === "joueurs") return <Joueurs key={id} ajouter={id === "nouveau"} />;

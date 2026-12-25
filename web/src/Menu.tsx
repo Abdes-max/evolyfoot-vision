@@ -6,18 +6,17 @@ const ICONES = {
 };
 
 /** À gauche sur ordinateur, en bas de l'écran sur téléphone. */
-export function Menu({ page, compte }: { page: string; compte: boolean }) {
+export function Menu({ page, compte, photo }: { page: string; compte: boolean; photo: string | null }) {
   const joueurs = ["joueurs", "joueur", "test"].includes(page);
   const reglages = ["compte", "educateurs"].includes(page);
   const entrees = [
     { nom: "Accueil", lien: "#/", icone: ICONES.accueil, actif: !joueurs && !reglages && page !== "filmer" },
     { nom: "Filmer", lien: "#/filmer", icone: ICONES.filmer, actif: page === "filmer" },
     { nom: "Joueurs", lien: "#/joueurs", icone: ICONES.joueurs, actif: joueurs },
-    ...(compte ? [{ nom: "Compte", lien: "#/compte", icone: ICONES.compte, actif: reglages }] : []),
   ];
   return (
     <nav className="menu" aria-label="Menu principal">
-      <img src="/logo.png" alt="" width="44" height="44" />
+      <img className="logo" src="/logo.png" alt="" width="44" height="44" />
       {entrees.map(({ nom, lien, icone, actif }) => (
         <a key={nom} href={lien} aria-current={actif ? "page" : undefined}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -26,6 +25,23 @@ export function Menu({ page, compte }: { page: string; compte: boolean }) {
           {nom}
         </a>
       ))}
+      {compte && (
+        <a className="moi" href="#/compte" aria-current={reglages ? "page" : undefined}>
+          <Avatar photo={photo} />
+          Compte
+        </a>
+      )}
     </nav>
+  );
+}
+
+export function Avatar({ photo }: { photo: string | null }) {
+  if (photo) return <img className="avatar" src={`/api/compte/photo?${photo}`} alt="" />;
+  return (
+    <span className="avatar" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d={ICONES.compte} />
+      </svg>
+    </span>
   );
 }

@@ -51,6 +51,7 @@ from .video import VideoError, read_frames
 # Le bip sonne près du téléphone, à 14 m de la ligne et face au plot 7,5 m : le son met 46 ms à atteindre le départ.
 BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
+PHOTO_MAX_BYTES, PHOTO_SIDE = 15 * 1024 * 1024, 256
 FAMILIES = {"reaction_s": "Agilité"}  # le reste relève de la vitesse
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
@@ -135,6 +136,21 @@ def _first_frame(video: Path, target: Path) -> None:
     cv2.imwrite(str(target), frame[1], [cv2.IMWRITE_JPEG_QUALITY, 90])
 
 
+def _square_photo(data: bytes) -> bytes:
+    """Carré centré et réduit. Réencoder l'image retire aussi ses données cachées, comme le lieu de la prise de vue."""
+    try:
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        image = None
+    if image is None:
+        raise HTTPException(422, "Cette image n'est pas lisible. Choisis une photo JPEG ou PNG.")
+    height, width = image.shape[:2]
+    side = min(height, width)
+    top, left = (height - side) // 2, (width - side) // 2
+    image = cv2.resize(image[top:top + side, left:left + side], (PHOTO_SIDE, PHOTO_SIDE), interpolation=cv2.INTER_AREA)
+    return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
+
+
 def _reliable(test: dict) -> bool:
     return test["etape"] == "termine" and not blocking_alerts(SprintResult(**test["mesures"]))
 
@@ -199,6 +215,11 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             _refuse(403, "Code d'installation incorrect." if target == "installation" else "E-mail ou mot de passe incorrect.")
         attempts.succeeded(key)
 
+    def photo_version(coach: dict) -> str | None:
+        """Change à chaque nouvelle photo, pour que les écrans ne gardent pas l'ancienne."""
+        path = store.photo(coach["id"])
+        return str(path.stat().st_mtime_ns) if path.exists() else None
+
     def send_confirmation(coach: dict) -> None:
         if mailer and (token := new_link(store, coach["id"], CONFIRMATION)):
             mailer.send(coach["email"], mailer.confirmation(token))
@@ -261,7 +282,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             return {"etat": "local"}
         if coach:
             return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"]),
-                    "a_confirmer": bool(mailer) and not coach["confirme"]}
+                    "a_confirmer": bool(mailer) and not coach["confirme"], "photo": photo_version(coach)}
         return {"etat": "deconnecte", "emails": bool(mailer)} if store.coaches() else {"etat": "installation"}
 
     if setup_code:
@@ -311,6 +332,37 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         def resend_confirmation(coach: Coach):
             if not coach["confirme"]:
                 send_confirmation(coach)
+
+        @app.post("/api/compte/photo")
+        async def set_photo(request: Request, coach: Coach):
+            """Le corps de la requête est l'image elle-même."""
+            data = bytearray()
+            async for chunk in request.stream():
+                data += chunk
+                if len(data) > PHOTO_MAX_BYTES:
+                    raise HTTPException(413, "Photo trop lourde : 15 Mo au plus.")
+
+            def save() -> dict:
+                path = store.photo(coach["id"])
+                photo = _square_photo(bytes(data))
+                path.parent.mkdir(exist_ok=True)
+                partial = path.with_suffix(f".{uuid.uuid4().hex}")
+                partial.write_bytes(photo)
+                partial.replace(path)
+                return {"photo": photo_version(coach)}
+
+            return await run_in_threadpool(save)
+
+        @app.get("/api/compte/photo")
+        def get_photo(coach: Coach):
+            path = store.photo(coach["id"])
+            if not path.exists():
+                _refuse(404, "Aucune photo.")
+            return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+        @app.delete("/api/compte/photo", status_code=204)
+        def delete_photo(coach: Coach):
+            store.photo(coach["id"]).unlink(missing_ok=True)
 
         @app.delete("/api/session", status_code=204)
         def logout(request: Request, response: Response):

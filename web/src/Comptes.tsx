@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { type Acces, api } from "./api";
+import { Avatar } from "./Menu";
 import { Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
 
 const LONGUEUR = 12;
@@ -215,7 +216,49 @@ export function AConfirmer({ email }: { email: string }) {
   );
 }
 
-export function Compte({ aConfirmer, email, admin, quitte }: { aConfirmer: boolean; email: string; admin: boolean; quitte: () => Promise<void> }) {
+function Photo({ photo, recharger }: { photo: string | null; recharger: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function changer(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action();
+      await recharger();
+    } catch (reason) {
+      setError(texteErreur(reason));
+    }
+    setBusy(false);
+  }
+  return (
+    <section className="carte photo">
+      <Avatar photo={photo} />
+      <div>
+        <h2>Ma photo</h2>
+        <div className="rangee">
+          <label className="bouton" aria-disabled={busy}>
+            {busy ? "Envoi…" : photo ? "Changer" : "Ajouter une photo"}
+            <input className="cache" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => {
+              const choisie = event.target.files?.[0];
+              event.target.value = "";
+              if (choisie) void changer(() => api.envoyerPhoto(choisie));
+            }} />
+          </label>
+          {photo && <button className="discret" disabled={busy} onClick={() => changer(api.supprimerPhoto)}>Retirer</button>}
+        </div>
+        {error && <Erreur texte={error} />}
+      </div>
+    </section>
+  );
+}
+
+export function Compte({ aConfirmer, email, admin, photo, recharger }: {
+  aConfirmer: boolean;
+  email: string;
+  admin: boolean;
+  photo: string | null;
+  recharger: () => Promise<void>;
+}) {
   const [actuel, setActuel] = useState("");
   const [nouveau, setNouveau] = useState("");
   const [change, setChange] = useState(false);
@@ -223,6 +266,7 @@ export function Compte({ aConfirmer, email, admin, quitte }: { aConfirmer: boole
   return (
     <Page titre="Mon compte" sous={email}>
       {aConfirmer && <AConfirmer email={email} />}
+      <Photo photo={photo} recharger={recharger} />
       {admin && (
         <a className="bouton" href="#/educateurs">
           Gérer les éducateurs
@@ -242,7 +286,7 @@ export function Compte({ aConfirmer, email, admin, quitte }: { aConfirmer: boole
       {error && <Erreur texte={error} />}
       <button onClick={() => api.deconnexion().then(() => {
         location.hash = "#/";
-        return quitte();
+        return recharger();
       }).catch((reason) => setError(texteErreur(reason)))}>
         Se déconnecter
       </button>

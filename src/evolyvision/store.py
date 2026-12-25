@@ -174,9 +174,14 @@ class Store:
                              (token_hash, usage, _now())).fetchone()
         return self.coach(row["educateur_id"]) if row else None
 
+    def photo(self, coach_id: str) -> Path:
+        """Photo de profil, facultative : le fichier peut ne pas exister."""
+        return self.folder / "photos" / f"{coach_id}.jpg"
+
     def delete_coach(self, coach_id: str) -> None:
         # Le compte d'abord : plus aucun joueur ne peut être ajouté pendant le ménage.
         self._write("DELETE FROM educateurs WHERE id = ?", coach_id)
+        self.photo(coach_id).unlink(missing_ok=True)
         for player in self.players(coach_id):
             self.delete_player(player["id"])
 

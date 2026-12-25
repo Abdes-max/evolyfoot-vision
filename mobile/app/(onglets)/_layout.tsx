@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Avatar } from "../../lib/Avatar";
 import { Icone, type NomIcone } from "../../vision/Icone";
 import { colors } from "../../vision/theme";
 
@@ -24,7 +25,7 @@ export default function Onglets() {
       }}
     >
       {ONGLETS.map(({ name, title, icone }) => (
-        <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color }) => <Icone nom={icone} couleur={color as string} /> }} />
+        <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color }) => (icone === "compte" ? <Avatar taille={24} couleur={color as string} /> : <Icone nom={icone} couleur={color as string} />) }} />
       ))}
     </Tabs>
   );

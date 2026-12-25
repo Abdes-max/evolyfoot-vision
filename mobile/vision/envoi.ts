@@ -19,6 +19,20 @@ export function envoyerVideo(api: Api, joueurId: string, uri: string, avancement
   return { fini: envoyer(), annuler: () => tache.cancel() };
 }
 
+/** Envoie la photo de profil et donne sa nouvelle version. */
+export async function envoyerPhoto(api: Api, uri: string): Promise<string> {
+  const tache = new File(uri).createUploadTask(`${api.url}/api/compte/photo`, {
+    uploadType: UploadType.BINARY_CONTENT,
+    headers: { ...api.entetes, "Content-Type": "application/octet-stream" },
+  });
+  const reponse = await tache.uploadAsync().catch(() => {
+    throw new Error(HORS_LIGNE);
+  });
+  if (reponse.status === 401) api.surDeconnexion();
+  if (reponse.status >= 300) throw new Error(messageErreur(reponse.body));
+  return JSON.parse(reponse.body).photo;
+}
+
 /** Copie locale d'une vidéo de joueur : elle ne doit pas rester sur le téléphone. */
 export function supprimerFichier(uri: string) {
   try {

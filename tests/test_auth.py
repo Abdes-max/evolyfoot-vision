@@ -1,6 +1,8 @@
 import re
 import sqlite3
 
+import cv2
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -64,7 +66,8 @@ def test_setup_creates_one_admin_and_closes(client):
     cookie = client.post("/api/installation", json=body | {"code": CODE}).headers["set-cookie"]
     assert cookie.startswith("__Host-evolyvision=")
     assert all(part in cookie for part in ("HttpOnly", "Secure", "SameSite=strict"))
-    assert client.get("/api/session").json() == {"etat": "connecte", "email": "a@club.fr", "admin": True, "a_confirmer": False}
+    assert client.get("/api/session").json() == {"etat": "connecte", "email": "a@club.fr", "admin": True,
+                                                  "a_confirmer": False, "photo": None}
     assert client.get("/api/joueurs").headers["x-frame-options"] == "DENY"
     assert client.post("/api/installation", json=body | {"code": CODE}).status_code == 409
 
@@ -291,3 +294,26 @@ def test_mail_needs_a_relay_and_hides_failures(monkeypatch, caplog):
     mailer = Mailer("https://vision.test", broken, "Vision <no-reply@vision.test>")
     mailer._send("admin@club.fr", mailer.confirmation("secret"))
     assert "OSError" in caplog.text and "admin@club.fr" not in caplog.text and "secret" not in caplog.text
+
+
+def test_each_coach_has_a_private_square_photo(admin, coach, tmp_path):
+    picture = cv2.imencode(".png", np.full((300, 900, 3), 120, np.uint8))[1].tobytes()
+    version = coach.post("/api/compte/photo", content=picture).json()["photo"]
+    assert version and coach.get("/api/session").json()["photo"] == version
+    saved = cv2.imdecode(np.frombuffer(coach.get("/api/compte/photo").content, np.uint8), cv2.IMREAD_COLOR)
+    assert saved.shape == (256, 256, 3)
+    assert admin.get("/api/compte/photo").status_code == 404
+    for wrong in (b"", b"pas une image"):
+        assert coach.post("/api/compte/photo", content=wrong).status_code == 422
+    assert coach.get("/api/compte/photo").status_code == 200
+    assert coach.delete("/api/compte/photo").status_code == 204 and coach.get("/api/session").json()["photo"] is None
+    coach.post("/api/compte/photo", content=picture)
+    admin.delete(f"/api/educateurs/{coach.coach_id}")
+    assert list((tmp_path / "d" / "photos").iterdir()) == []
+
+
+def test_photo_needs_a_session_and_a_reasonable_size(client, admin, monkeypatch):
+    monkeypatch.setattr(server, "PHOTO_MAX_BYTES", 10)
+    assert admin.post("/api/compte/photo", content=b"x" * 11).status_code == 413
+    admin.cookies.clear()
+    assert client.get("/api/compte/photo").status_code == client.post("/api/compte/photo", content=b"x").status_code == 401
