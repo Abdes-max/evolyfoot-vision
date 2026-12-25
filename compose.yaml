@@ -10,6 +10,12 @@ services:
     init: true
     environment:
       EVOLYVISION_MOT_DE_PASSE: ${EVOLYVISION_MOT_DE_PASSE:?à définir dans .env}
+      # Relais Brevo pour les e-mails du compte. Vides : pas d'e-mail, l'administrateur redonne les mots de passe.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
       - donnees:/donnees
     networks: [edge]

@@ -87,13 +87,14 @@ def _serve(args) -> None:
     try:
         import uvicorn
 
+        from .mailer import mailer_from_env
         from .server import create_app
     except ImportError:
         sys.exit("Application non installée : pip install 'evolyvision[app]'")
     setup_code = os.environ.get("EVOLYVISION_MOT_DE_PASSE")
     if not setup_code and args.hote not in ("127.0.0.1", "::1", "localhost"):
         sys.exit("Comptes obligatoires hors de la machine locale : définir EVOLYVISION_MOT_DE_PASSE, le code d'installation.")
-    uvicorn.run(create_app(args.donnees, setup_code), host=args.hote, port=args.port)
+    uvicorn.run(create_app(args.donnees, setup_code, mailer_from_env()), host=args.hote, port=args.port)
 
 
 def main() -> None:

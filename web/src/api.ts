@@ -43,8 +43,12 @@ export type Test = {
   mesures?: Mesure[];
   fiable?: boolean;
 };
-export type Session = { etat: "local" | "installation" | "deconnecte" } | { etat: "connecte"; email: string; admin: boolean };
-export type Educateur = { id: string; email: string; admin: boolean; cree_le: string; joueurs: number };
+/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
+export type Session =
+  | { etat: "local" | "installation" }
+  | { etat: "deconnecte"; emails: boolean }
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean };
+export type Educateur = { id: string; email: string; admin: boolean; confirme: boolean; cree_le: string; joueurs: number };
 export type Acces = { id: string; email: string; mot_de_passe: string };
 export type Point = [number, number];
 
@@ -80,7 +84,11 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 export const api = {
   session: () => call<Session>("/session"),
   installer: (code: string, email: string, mot_de_passe: string) => call<void>("/installation", "POST", { code, email, mot_de_passe }),
-  connexion: (email: string, mot_de_passe: string) => call<void>("/connexion", "POST", { email, mot_de_passe }),
+  connexion: (email: string, mot_de_passe: string, rester: boolean) => call<void>("/connexion", "POST", { email, mot_de_passe, rester }),
+  motDePasseOublie: (email: string) => call<void>("/mot-de-passe-oublie", "POST", { email }),
+  choisirMotDePasse: (jeton: string, mot_de_passe: string) => call<void>("/nouveau-mot-de-passe", "POST", { jeton, mot_de_passe }),
+  confirmer: (jeton: string) => call<void>("/confirmation", "POST", { jeton }),
+  renvoyerConfirmation: () => call<void>("/compte/confirmation", "POST"),
   deconnexion: () => call<void>("/session", "DELETE"),
   changerMotDePasse: (actuel: string, nouveau: string) => call<void>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
   educateurs: () => call<Educateur[]>("/educateurs"),

@@ -29,6 +29,20 @@ Ajouter deux enregistrements, sans toucher aux autres :
 Les mots de passe se changent dans l'application : « Mon compte », ou « Gérer les éducateurs » pour en donner un
 nouveau à quelqu'un. Tant que le compte administrateur n'existe pas, toute personne qui a le code peut le créer.
 
+### E-mails du compte (Brevo, facultatif)
+
+Confirmation d'adresse et mot de passe oublié passent par le relais SMTP de Brevo, avec les mêmes noms de réglages
+qu'EvolyFoot, dans `/docker/evolyfoot-vision/.env` et jamais dans le dépôt :
+
+    SMTP_HOST=smtp-relay.brevo.com
+    SMTP_PORT=587
+    SMTP_USER=identifiant-smtp
+    SMTP_PASSWORD=cle-smtp
+
+Expéditeur par défaut : `EvolyFoot Vision <no-reply@evolyfoot.com>` (`SMTP_FROM` pour en changer). Sans `SMTP_HOST`,
+aucun e-mail ne part et l'administrateur redonne les mots de passe. Forfait gratuit : 300 e-mails par jour, partagés
+avec les autres sites du compte Brevo.
+
 ## 3. Caddy (dans le dépôt qui gère le Caddy commun)
 
     vision.{$EVOLYFOOT_DOMAIN} {

@@ -65,7 +65,9 @@
 7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
    Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Premier envoi
    reçu des deux côtés, politique de confidentialité (`/confidentialite/`) déclarée dans les deux consoles.
-8. Décliner la charte violette et l'écran « Filmer un test » du site sur l'application mobile.
+8. Activer les e-mails du compte (confirmation, mot de passe oublié) : code prêt, réglages Brevo à mettre dans le `.env`
+   du serveur ([`mise-en-ligne.md`](mise-en-ligne.md), étape 2). Tester ensuite un vrai envoi.
+9. Voir la charte violette et les onglets de l'application mobile sur un vrai téléphone.
 
 ## Plus tard
 

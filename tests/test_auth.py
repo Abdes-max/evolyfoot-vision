@@ -1,9 +1,11 @@
+import re
 import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
 from evolyvision import auth, cli, server
+from evolyvision.mailer import Mailer, mailer_from_env
 from evolyvision.store import Store
 
 CODE, PASSWORD = "code-d-installation", "un mot de passe long"
@@ -62,7 +64,7 @@ def test_setup_creates_one_admin_and_closes(client):
     cookie = client.post("/api/installation", json=body | {"code": CODE}).headers["set-cookie"]
     assert cookie.startswith("__Host-evolyvision=")
     assert all(part in cookie for part in ("HttpOnly", "Secure", "SameSite=strict"))
-    assert client.get("/api/session").json() == {"etat": "connecte", "email": "a@club.fr", "admin": True}
+    assert client.get("/api/session").json() == {"etat": "connecte", "email": "a@club.fr", "admin": True, "a_confirmer": False}
     assert client.get("/api/joueurs").headers["x-frame-options"] == "DENY"
     assert client.post("/api/installation", json=body | {"code": CODE}).status_code == 409
 
@@ -71,7 +73,7 @@ def test_login_ignores_case_and_logout_ends_the_session(admin):
     session = admin.cookies["__Host-evolyvision"]
     assert admin.delete("/api/session").status_code == 204
     assert admin.get("/api/joueurs", headers={"cookie": f"__Host-evolyvision={session}"}).status_code == 401
-    assert admin.get("/api/session").json() == {"etat": "deconnecte"}
+    assert admin.get("/api/session").json() == {"etat": "deconnecte", "emails": False}
     assert login(admin, "ADMIN@club.fr", PASSWORD).status_code == 204
     assert admin.get("/api/joueurs").status_code == 200
 
@@ -178,3 +180,114 @@ def test_public_address_requires_accounts(monkeypatch):
 def test_short_setup_code_is_refused(tmp_path):
     with pytest.raises(ValueError, match="trop court"):
         server.create_app(tmp_path / "d", "court")
+
+
+class Inbox(Mailer):
+    """Garde les messages au lieu de les envoyer, tout de suite et sans fil d'exécution."""
+
+    def __init__(self):
+        self.messages = []
+        super().__init__("https://vision.test/", self.messages.append, "Vision <no-reply@vision.test>")
+
+    def send(self, to, mail):
+        self._send(to, mail)
+
+    def link(self, page):
+        text = self.messages[-1].get_body(("plain",)).get_content()
+        return re.search(rf"https://vision\.test/#/{page}/(\S+)", text)[1]
+
+
+@pytest.fixture
+def inbox():
+    return Inbox()
+
+
+@pytest.fixture
+def mailed(tmp_path, inbox):
+    with TestClient(server.create_app(tmp_path / "d", CODE, inbox), base_url="https://test") as client:
+        client.post("/api/installation", json={"code": CODE, "email": "admin@club.fr", "mot_de_passe": PASSWORD})
+        yield client
+
+
+def test_address_is_confirmed_once_by_the_emailed_link(mailed, inbox):
+    assert mailed.get("/api/session").json()["a_confirmer"] is True
+    assert inbox.messages[0]["To"] == "admin@club.fr"
+    token = inbox.link("confirmer")
+    assert mailed.post("/api/nouveau-mot-de-passe", json={"jeton": token, "mot_de_passe": PASSWORD}).status_code == 410
+    mailed.cookies.clear()  # le lien peut s'ouvrir sur un autre appareil
+    assert [mailed.post("/api/confirmation", json={"jeton": token}).status_code for _ in range(2)] == [204, 410]
+    login(mailed, "admin@club.fr", PASSWORD)
+    assert mailed.get("/api/session").json()["a_confirmer"] is False
+    assert mailed.post("/api/compte/confirmation").status_code == 204 and len(inbox.messages) == 1
+
+
+def test_forgotten_password_link_works_once_and_disconnects(mailed, inbox):
+    phone = TestClient(mailed.app, base_url="https://test")
+    assert phone.get("/api/session").json() == {"etat": "deconnecte", "emails": True}
+    for _ in range(5):
+        login(phone, "admin@club.fr", "faux")
+    assert phone.post("/api/mot-de-passe-oublie", json={"email": " ADMIN@club.fr"}).status_code == 204
+    first = inbox.link("nouveau-mot-de-passe")
+    phone.post("/api/mot-de-passe-oublie", json={"email": "admin@club.fr"})
+    token, new = inbox.link("nouveau-mot-de-passe"), "encore un mot de passe"
+    assert phone.post("/api/nouveau-mot-de-passe", json={"jeton": token, "mot_de_passe": "court"}).status_code == 422
+    assert phone.post("/api/nouveau-mot-de-passe", json={"jeton": token, "mot_de_passe": new}).status_code == 204
+    for used in (token, first):
+        assert phone.post("/api/nouveau-mot-de-passe", json={"jeton": used, "mot_de_passe": new}).status_code == 410
+    assert mailed.get("/api/joueurs").status_code == 401
+    assert login(phone, "admin@club.fr", new).status_code == 204
+    assert phone.get("/api/session").json()["a_confirmer"] is False
+
+
+def test_unknown_address_gets_the_same_answer_and_requests_are_limited(mailed, inbox):
+    sent = len(inbox.messages)
+    assert mailed.post("/api/mot-de-passe-oublie", json={"email": "inconnu@club.fr"}).status_code == 204
+    assert len(inbox.messages) == sent
+    assert {mailed.post("/api/mot-de-passe-oublie", json={"email": "admin@club.fr"}).status_code for _ in range(5)} == {204}
+    assert len(inbox.messages) == sent + 3
+
+
+def test_expired_link_is_refused(mailed, inbox, monkeypatch):
+    monkeypatch.setitem(auth.LINK_HOURS, auth.RESET, -0.01)
+    mailed.post("/api/mot-de-passe-oublie", json={"email": "admin@club.fr"})
+    body = {"jeton": inbox.link("nouveau-mot-de-passe"), "mot_de_passe": PASSWORD}
+    assert mailed.post("/api/nouveau-mot-de-passe", json=body).status_code == 410
+
+
+def test_without_mail_the_administrator_stays_the_way_back(admin):
+    assert admin.post("/api/mot-de-passe-oublie", json={"email": "admin@club.fr"}).status_code == 503
+
+
+def test_stay_connected_is_a_choice(admin):
+    body = {"email": "admin@club.fr", "mot_de_passe": PASSWORD}
+    assert "max-age" in admin.post("/api/connexion", json=body).headers["set-cookie"].lower()
+    assert "max-age" not in admin.post("/api/connexion", json=body | {"rester": False}).headers["set-cookie"].lower()
+    # Changer de mot de passe garde ce choix.
+    change = admin.put("/api/compte/mot-de-passe", json={"actuel": PASSWORD, "nouveau": PASSWORD + " !"})
+    assert change.status_code == 204 and "max-age" not in change.headers["set-cookie"].lower()
+
+
+def test_accounts_from_before_emails_still_work(tmp_path):
+    store = Store(tmp_path / "d")
+    with sqlite3.connect(tmp_path / "d" / "application.db") as db:
+        db.execute("DROP TABLE liens")
+        db.execute("ALTER TABLE educateurs DROP COLUMN confirme")
+        db.execute("ALTER TABLE sessions DROP COLUMN rester")
+        db.execute("INSERT INTO educateurs VALUES ('e', 'a@club.fr', ?, 1, '2026-12-25')", (auth.hash_password(PASSWORD),))
+        db.execute("INSERT INTO sessions VALUES (?, 'e', '2999-01-01')", (auth.token_hash("jeton"),))
+    del store
+    with TestClient(server.create_app(tmp_path / "d", CODE), base_url="https://test") as client:
+        assert client.get("/api/joueurs", headers={"authorization": "Bearer jeton"}).status_code == 200
+        assert login(client, "a@club.fr", PASSWORD).status_code == 204
+
+
+def test_mail_needs_a_relay_and_hides_failures(monkeypatch, caplog):
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    assert mailer_from_env() is None
+
+    def broken(message):
+        raise OSError("panne pour admin@club.fr")
+
+    mailer = Mailer("https://vision.test", broken, "Vision <no-reply@vision.test>")
+    mailer._send("admin@club.fr", mailer.confirmation("secret"))
+    assert "OSError" in caplog.text and "admin@club.fr" not in caplog.text and "secret" not in caplog.text

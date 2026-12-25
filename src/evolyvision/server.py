@@ -28,17 +28,21 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from .advice import CATEGORIES, MEASURES, advise, blocking_alerts, build_request, compare
 from .audio import make_beep
 from .auth import (
+    CONFIRMATION,
     MIN_LENGTH,
+    RESET,
     SESSION_DAYS,
     Attempts,
     Guard,
     check_password,
     cookie_name,
     hash_password,
+    new_link,
     new_session,
     temporary_password,
     token_hash,
 )
+from .mailer import Mailer
 from .render import write_annotated
 from .sprint import SprintResult, analyse_sprint
 from .store import Store
@@ -77,6 +81,7 @@ class NewPlayer(BaseModel):
 class Login(BaseModel):
     email: Email
     mot_de_passe: Password
+    rester: bool = True
 
 
 class Setup(BaseModel):
@@ -87,6 +92,14 @@ class Setup(BaseModel):
 
 class NewCoach(BaseModel):
     email: Email
+
+
+class Link(BaseModel):
+    jeton: Password
+
+
+class PasswordReset(Link):
+    mot_de_passe: NewPassword
 
 
 class PasswordChange(BaseModel):
@@ -146,7 +159,7 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
     return output
 
 
-def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
+def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | None = None) -> FastAPI:
     app, store = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json"), Store(folder)
     store.purge_abandoned()
     if setup_code:
@@ -166,13 +179,14 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
         mine = test and store.player(test["joueur_id"])["educateur_id"] == coach["id"]
         return test if mine else _refuse(404, "Test introuvable.")
 
-    def open_session(request: Request, coach: dict) -> Response:
-        """Cookie pour le navigateur ; jeton dans la réponse pour l'application mobile, comme dans EvolyFoot."""
-        token = new_session(store, coach["id"])
+    def open_session(request: Request, coach: dict, stay: bool = True) -> Response:
+        """Cookie pour le navigateur ; jeton dans la réponse pour l'application mobile, comme dans EvolyFoot.
+        Sans « Rester connecté », le cookie disparaît avec le navigateur et la session dure un jour."""
+        token = new_session(store, coach["id"], stay)
         if request.headers.get("x-client-platform") == "mobile":
             return JSONResponse({"jeton": token}, headers={"Cache-Control": "no-store"})
         scheme, response = request.url.scheme, Response(status_code=204)
-        response.set_cookie(cookie_name(scheme), token, max_age=SESSION_DAYS * 24 * 3600,
+        response.set_cookie(cookie_name(scheme), token, max_age=SESSION_DAYS * 24 * 3600 if stay else None,
                             httponly=True, secure=scheme == "https", samesite="strict")
         return response
 
@@ -184,6 +198,10 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
             attempts.failed(key)
             _refuse(403, "Code d'installation incorrect." if target == "installation" else "E-mail ou mot de passe incorrect.")
         attempts.succeeded(key)
+
+    def send_confirmation(coach: dict) -> None:
+        if mailer and (token := new_link(store, coach["id"], CONFIRMATION)):
+            mailer.send(coach["email"], mailer.confirmation(token))
 
     def before(test: dict) -> list[dict]:
         tests = store.tests(test["joueur_id"])
@@ -242,8 +260,9 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
         if not setup_code:
             return {"etat": "local"}
         if coach:
-            return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"])}
-        return {"etat": "deconnecte" if store.coaches() else "installation"}
+            return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"]),
+                    "a_confirmer": bool(mailer) and not coach["confirme"]}
+        return {"etat": "deconnecte", "emails": bool(mailer)} if store.coaches() else {"etat": "installation"}
 
     if setup_code:
         @app.post("/api/installation", status_code=204)
@@ -252,13 +271,46 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
                 _refuse(409, "L'application est déjà installée. Connecte-toi.")
             attempt(request, "installation", lambda: hmac.compare_digest(body.code.strip().encode(), setup_code.encode()))
             coach = store.add_first_admin(body.email, hash_password(body.mot_de_passe))
-            return open_session(request, coach or _refuse(409, "L'application est déjà installée. Connecte-toi."))
+            if coach is None:
+                _refuse(409, "L'application est déjà installée. Connecte-toi.")
+            send_confirmation(coach)
+            return open_session(request, coach)
 
         @app.post("/api/connexion", status_code=204)
         def login(body: Login, request: Request):
             coach = store.coach_by_email(body.email)
             attempt(request, body.email, lambda: check_password(body.mot_de_passe, coach and coach["empreinte"]))
-            return open_session(request, coach)
+            return open_session(request, coach, body.rester)
+
+        @app.post("/api/mot-de-passe-oublie", status_code=204)
+        def forgotten_password(body: NewCoach):
+            """Même réponse que le compte existe ou non, pour ne pas révéler les adresses inscrites."""
+            if mailer is None:
+                _refuse(503, "L'envoi d'e-mails n'est pas activé. Demande un nouveau mot de passe à l'administrateur.")
+            coach = store.coach_by_email(body.email)
+            if coach and (token := new_link(store, coach["id"], RESET)):
+                mailer.send(coach["email"], mailer.password_reset(token))
+
+        @app.post("/api/nouveau-mot-de-passe", status_code=204)
+        def reset_from_link(body: PasswordReset, request: Request):
+            coach = store.use_link(token_hash(body.jeton), RESET)
+            if coach is None:
+                _refuse(410, "Ce lien n'est plus valable. Demande-en un nouveau.")
+            store.set_password(coach["id"], hash_password(body.mot_de_passe))
+            store.confirm_email(coach["id"])  # le lien a été reçu à cette adresse
+            attempts.succeeded((request.client.host if request.client else "", coach["email"]))
+
+        @app.post("/api/confirmation", status_code=204)
+        def confirm(body: Link):
+            coach = store.use_link(token_hash(body.jeton), CONFIRMATION)
+            if coach is None:
+                _refuse(410, "Ce lien n'est plus valable. Demande-en un nouveau dans « Mon compte ».")
+            store.confirm_email(coach["id"])
+
+        @app.post("/api/compte/confirmation", status_code=204)
+        def resend_confirmation(coach: Coach):
+            if not coach["confirme"]:
+                send_confirmation(coach)
 
         @app.delete("/api/session", status_code=204)
         def logout(request: Request, response: Response):
@@ -272,17 +324,18 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
             if not check_password(body.actuel, coach["empreinte"]):
                 _refuse(403, "Mot de passe actuel incorrect.")
             store.set_password(coach["id"], hash_password(body.nouveau))
-            return open_session(request, coach)
+            return open_session(request, coach, bool(coach["rester"]))
 
         @app.get("/api/educateurs")
         def list_coaches(_: Admin):
-            return [coach | {"admin": bool(coach["admin"])} for coach in store.coaches()]
+            return [coach | {"admin": bool(coach["admin"]), "confirme": bool(coach["confirme"])} for coach in store.coaches()]
 
         @app.post("/api/educateurs", status_code=201)
         def add_coach(body: NewCoach, _: Admin):
             """Le mot de passe provisoire n'est donné qu'ici : seule son empreinte est gardée."""
             password = temporary_password()
             coach = store.add_coach(body.email, hash_password(password)) or _refuse(409, "Cette adresse a déjà un compte.")
+            send_confirmation(coach)
             return {"id": coach["id"], "email": coach["email"], "mot_de_passe": password}
 
         def other_coach(coach_id: str, admin: dict) -> dict:

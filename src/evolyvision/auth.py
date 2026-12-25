@@ -17,7 +17,11 @@ from .store import Store
 MIN_LENGTH = 12
 SESSION_DAYS = 30
 MAX_FAILURES, WINDOW_SECONDS = 5, 15 * 60
-OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/sante"}
+SHORT_SESSION_DAYS = 1  # sans « Rester connecté »
+CONFIRMATION, RESET = "confirmation", "mot_de_passe"
+LINK_HOURS, LINKS_PER_HOUR = {CONFIRMATION: 48, RESET: 1}, 3
+OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/sante",
+              "/api/mot-de-passe-oublie", "/api/nouveau-mot-de-passe", "/api/confirmation"}
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -86,10 +90,16 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def new_session(store: Store, coach_id: str) -> str:
+def new_session(store: Store, coach_id: str, stay: bool = True) -> str:
     token = secrets.token_urlsafe(32)
-    store.add_session(token_hash(token), coach_id, SESSION_DAYS)
+    store.add_session(token_hash(token), coach_id, SESSION_DAYS if stay else SHORT_SESSION_DAYS, stay)
     return token
+
+
+def new_link(store: Store, coach_id: str, usage: str) -> str | None:
+    """Jeton d'un lien envoyé par e-mail, gardé haché. Rien au-delà de trois demandes par heure."""
+    token = secrets.token_urlsafe(32)
+    return token if store.add_link(token_hash(token), coach_id, usage, LINK_HOURS[usage], LINKS_PER_HOUR) else None
 
 
 def cookie_name(scheme: str) -> str:

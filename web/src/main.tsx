@@ -4,7 +4,7 @@ import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, DECONNECTE, type Session } from "./api";
-import { Compte, Connexion, Educateurs, Installation } from "./Comptes";
+import { Compte, Confirmer, Connexion, Educateurs, Installation, MotDePasseOublie, NouveauMotDePasse } from "./Comptes";
 import { ChoixJoueur, Filmer } from "./Filmer";
 import { Joueurs, PageJoueur } from "./Joueurs";
 import { Menu } from "./Menu";
@@ -27,13 +27,18 @@ function App() {
     };
   }, [reload]);
   if (!session) return error ? <Page titre="EvolyFoot Vision"><Erreur texte={error} reessayer={reload} /></Page> : null;
+  // Pages ouvertes depuis un e-mail, connecté ou non.
+  const [, page = "", jeton] = hash.split("/");
+  if (page === "nouveau-mot-de-passe" && jeton) return <NouveauMotDePasse key={jeton} jeton={jeton} fini={reload} />;
+  if (page === "confirmer" && jeton) return <Confirmer key={jeton} jeton={jeton} fini={reload} />;
+  if (page === "mot-de-passe-oublie") return <MotDePasseOublie />;
   if (session.etat === "installation") return <Installation reussie={reload} />;
-  if (session.etat === "deconnecte") return <Connexion reussie={reload} />;
+  if (session.etat === "deconnecte") return <Connexion emails={session.emails} reussie={reload} />;
 
   const compte = session.etat === "connecte";
   return (
     <div className="appli">
-      <Menu page={hash.split("/")[1] ?? ""} compte={compte} />
+      <Menu page={page} compte={compte} />
       <Contenu hash={hash} session={session} reload={reload} />
     </div>
   );
@@ -48,7 +53,7 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
   if (page === "filmer") return id === "sprint" ? <ChoixJoueur id={id} /> : <Filmer />;
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
-    if (page === "compte") return <Compte email={session.email} admin={session.admin} quitte={reload} />;
+    if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} quitte={reload} />;
     if (page === "educateurs" && session.admin) return <Educateurs />;
   }
   if (page === "joueurs") return <Joueurs key={id} ajouter={id === "nouveau"} />;

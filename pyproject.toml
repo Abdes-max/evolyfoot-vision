@@ -37,3 +37,5 @@ ignore = ["E731"]
 [tool.ruff.lint.per-file-ignores]
 # Consigne de l'IA : un paragraphe par ligne.
 "src/evolyvision/ai_advice.py" = ["E501"]
+# Gabarit HTML d'e-mail.
+"src/evolyvision/mailer.py" = ["E501"]

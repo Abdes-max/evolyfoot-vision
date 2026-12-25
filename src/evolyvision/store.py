@@ -17,16 +17,24 @@ CREATE TABLE IF NOT EXISTS tests (
     cree_le TEXT NOT NULL, etape TEXT NOT NULL, erreur TEXT, mesures TEXT, conseil TEXT,
     exercice TEXT NOT NULL DEFAULT 'sprint');
 CREATE TABLE IF NOT EXISTS educateurs (
-    id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, empreinte TEXT NOT NULL, admin INTEGER NOT NULL, cree_le TEXT NOT NULL);
+    id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, empreinte TEXT NOT NULL, admin INTEGER NOT NULL, cree_le TEXT NOT NULL,
+    confirme INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions (
-    jeton TEXT PRIMARY KEY, educateur_id TEXT NOT NULL REFERENCES educateurs(id) ON DELETE CASCADE, expire_le TEXT NOT NULL);
+    jeton TEXT PRIMARY KEY, educateur_id TEXT NOT NULL REFERENCES educateurs(id) ON DELETE CASCADE, expire_le TEXT NOT NULL,
+    rester INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS liens (
+    jeton TEXT PRIMARY KEY, educateur_id TEXT NOT NULL REFERENCES educateurs(id) ON DELETE CASCADE,
+    usage TEXT NOT NULL, cree_le TEXT NOT NULL, expire_le TEXT NOT NULL);
 """
+# Colonnes ajoutées après la première mise en ligne : table, colonne, définition.
+ADDED = (("joueurs", "educateur_id", "TEXT NOT NULL DEFAULT ''"), ("tests", "exercice", "TEXT NOT NULL DEFAULT 'sprint'"),
+         ("educateurs", "confirme", "INTEGER NOT NULL DEFAULT 0"), ("sessions", "rester", "INTEGER NOT NULL DEFAULT 1"))
 # educateur_id vide : joueur créé sans compte (usage local, ou avant les comptes).
 # Étapes d'un test : « plots » (à pointer), « analyse », « termine », « echec ».
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="milliseconds")
+def _now(hours: float = 0) -> str:
+    return (datetime.now(UTC) + timedelta(hours=hours)).isoformat(timespec="milliseconds")
 
 
 class Store:
@@ -35,10 +43,9 @@ class Store:
         folder.mkdir(parents=True, exist_ok=True)
         with closing(self._open()) as db, db:
             db.executescript(SCHEMA)
-            if "educateur_id" not in {row["name"] for row in db.execute("PRAGMA table_info(joueurs)")}:
-                db.execute("ALTER TABLE joueurs ADD COLUMN educateur_id TEXT NOT NULL DEFAULT ''")
-            if "exercice" not in {row["name"] for row in db.execute("PRAGMA table_info(tests)")}:
-                db.execute("ALTER TABLE tests ADD COLUMN exercice TEXT NOT NULL DEFAULT 'sprint'")
+            for table, column, definition in ADDED:
+                if column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
             db.execute("UPDATE tests SET etape = 'echec', erreur = 'Analyse interrompue : relancer.' WHERE etape = 'analyse'")
 
     def _open(self) -> sqlite3.Connection:
@@ -114,7 +121,7 @@ class Store:
             self.delete_test(test["id"])
 
     def coaches(self) -> list[dict]:
-        return self._read("SELECT e.id, e.email, e.admin, e.cree_le, COUNT(j.id) AS joueurs FROM educateurs e "
+        return self._read("SELECT e.id, e.email, e.admin, e.confirme, e.cree_le, COUNT(j.id) AS joueurs FROM educateurs e "
                           "LEFT JOIN joueurs j ON j.educateur_id = e.id GROUP BY e.id ORDER BY e.email")
 
     def coach(self, coach_id: str) -> dict | None:
@@ -127,7 +134,8 @@ class Store:
         """Rien si un compte existe déjà. Les joueurs créés avant les comptes lui reviennent."""
         coach_id = uuid.uuid4().hex
         with closing(self._open()) as db, db:
-            created = db.execute("INSERT INTO educateurs SELECT ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM educateurs)",
+            created = db.execute("INSERT INTO educateurs (id, email, empreinte, admin, cree_le) "
+                                 "SELECT ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM educateurs)",
                                  (coach_id, email, password_hash, _now())).rowcount
             if created:
                 db.execute("UPDATE joueurs SET educateur_id = ? WHERE educateur_id = ''", (coach_id,))
@@ -136,14 +144,35 @@ class Store:
     def add_coach(self, email: str, password_hash: str) -> dict | None:
         """Rien si l'adresse a déjà un compte."""
         coach_id = uuid.uuid4().hex
-        self._write("INSERT OR IGNORE INTO educateurs VALUES (?, ?, ?, 0, ?)", coach_id, email, password_hash, _now())
+        self._write("INSERT OR IGNORE INTO educateurs (id, email, empreinte, admin, cree_le) VALUES (?, ?, ?, 0, ?)",
+                    coach_id, email, password_hash, _now())
         return self.coach(coach_id)
 
     def set_password(self, coach_id: str, password_hash: str) -> None:
-        """Déconnecte aussi tous les appareils de l'éducateur."""
+        """Déconnecte aussi tous les appareils de l'éducateur, et annule les liens de mot de passe déjà envoyés."""
         with closing(self._open()) as db, db:
             db.execute("UPDATE educateurs SET empreinte = ? WHERE id = ?", (password_hash, coach_id))
             db.execute("DELETE FROM sessions WHERE educateur_id = ?", (coach_id,))
+            db.execute("DELETE FROM liens WHERE educateur_id = ? AND usage = 'mot_de_passe'", (coach_id,))
+
+    def confirm_email(self, coach_id: str) -> None:
+        self._write("UPDATE educateurs SET confirme = 1 WHERE id = ?", coach_id)
+
+    def add_link(self, token_hash: str, coach_id: str, usage: str, hours: float, per_hour: int) -> bool:
+        """Faux quand trop de liens viennent d'être demandés : aucun n'est alors créé."""
+        with closing(self._open()) as db, db:
+            db.execute("DELETE FROM liens WHERE expire_le < ? AND cree_le < ?", (_now(), _now(-1)))
+            added = db.execute("INSERT INTO liens SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM liens "
+                               "WHERE educateur_id = ? AND usage = ? AND cree_le > ?) < ?",
+                               (token_hash, coach_id, usage, _now(), _now(hours), coach_id, usage, _now(-1), per_hour))
+        return added.rowcount == 1
+
+    def use_link(self, token_hash: str, usage: str) -> dict | None:
+        """L'éducateur du lien, une seule fois : le lien est consommé."""
+        with closing(self._open()) as db, db:
+            row = db.execute("DELETE FROM liens WHERE jeton = ? AND usage = ? AND expire_le > ? RETURNING educateur_id",
+                             (token_hash, usage, _now())).fetchone()
+        return self.coach(row["educateur_id"]) if row else None
 
     def delete_coach(self, coach_id: str) -> None:
         # Le compte d'abord : plus aucun joueur ne peut être ajouté pendant le ménage.
@@ -151,13 +180,13 @@ class Store:
         for player in self.players(coach_id):
             self.delete_player(player["id"])
 
-    def add_session(self, token_hash: str, coach_id: str, days: int) -> None:
-        expiry = (datetime.now(UTC) + timedelta(days=days)).isoformat(timespec="milliseconds")
+    def add_session(self, token_hash: str, coach_id: str, days: int, stay: bool = True) -> None:
         self._write("DELETE FROM sessions WHERE expire_le < ?", _now())
-        self._write("INSERT INTO sessions VALUES (?, ?, ?)", token_hash, coach_id, expiry)
+        self._write("INSERT INTO sessions (jeton, educateur_id, expire_le, rester) VALUES (?, ?, ?, ?)",
+                    token_hash, coach_id, _now(24 * days), int(stay))
 
     def session_coach(self, token_hash: str) -> dict | None:
-        return next(iter(self._read("SELECT e.* FROM sessions s JOIN educateurs e ON e.id = s.educateur_id "
+        return next(iter(self._read("SELECT e.*, s.rester FROM sessions s JOIN educateurs e ON e.id = s.educateur_id "
                                     "WHERE s.jeton = ? AND s.expire_le > ?", token_hash, _now())), None)
 
     def delete_session(self, token_hash: str) -> None:
