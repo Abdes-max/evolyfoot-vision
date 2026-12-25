@@ -19,8 +19,9 @@ Parcours : joueur, vidéo du sprint, 4 plots à toucher, puis mesures, vidéo an
 Données dans `donnees/`, exclu de Git. La vidéo d'origine est supprimée après l'analyse ; une vidéo
 jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
 
-**Pas de mot de passe** : le serveur n'écoute que sur la machine locale. Ne pas l'ouvrir sur Internet
-en l'état. Depuis un ordinateur : `ssh -L 8200:127.0.0.1:8200 <serveur>`, puis http://127.0.0.1:8200.
+Par défaut, le serveur n'écoute que sur la machine locale, sans mot de passe. Pour écouter ailleurs, il
+exige `EVOLYVISION_MOT_DE_PASSE` (12 caractères au moins), toujours derrière du HTTPS : voir
+[`docs/mise-en-ligne.md`](docs/mise-en-ligne.md). Accès local depuis un ordinateur : `ssh -L 8200:127.0.0.1:8200 <serveur>`, puis http://127.0.0.1:8200.
 
 Pour développer : `evolyvision serveur` d'un côté, `npm run dev` dans `web/` de l'autre.
 
@@ -62,4 +63,6 @@ attente aléatoire de 3 à 6 s.
 
 - **CI** : style, tests et construction du paquet, à chaque PR et à chaque push sur `main`.
 - **CD** : un tag `v0.1.0`, identique à la version de `pyproject.toml`, relance ces contrôles puis
-  publie le paquet dans les Releases GitHub. Aucun serveur n'est déployé à ce stade.
+  publie le paquet dans les Releases GitHub.
+- **Image** : après une CI réussie sur `main`, l'image Docker est essayée puis publiée sur GHCR. La mise à
+  jour du serveur se fait à la main.

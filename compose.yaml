@@ -1,0 +1,35 @@
+# Mise en ligne sur le VPS partagé, à côté d'EvolyFoot et sans rien partager avec lui, sauf le réseau
+# `edge` où le Caddy commun joint chaque site par son nom de conteneur. Voir docs/mise-en-ligne.md.
+name: evolyvision
+
+services:
+  app:
+    image: ghcr.io/abdes-max/evolyfoot-vision:latest
+    container_name: evolyvision-app
+    restart: unless-stopped
+    init: true
+    environment:
+      EVOLYVISION_MOT_DE_PASSE: ${EVOLYVISION_MOT_DE_PASSE:?à définir dans .env}
+    volumes:
+      - donnees:/donnees
+    networks: [edge]
+    # Aucun port publié. L'analyse vidéo cède la place aux autres sites : 2 cœurs sur 4 au plus, et
+    # une part minime (128 contre 1024) dès qu'ils ont besoin du processeur.
+    cpus: 2
+    cpu_shares: 128
+    mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 300
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  donnees:

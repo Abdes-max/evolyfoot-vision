@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!README.md
+!src/**
+!web/**
+web/node_modules
+src/evolyvision/static
+**/__pycache__
+**/*.egg-info

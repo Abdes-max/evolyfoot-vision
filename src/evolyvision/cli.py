@@ -3,6 +3,7 @@ serveur (application web)."""
 
 import argparse
 import json
+import os
 import random
 import sys
 import wave
@@ -89,7 +90,10 @@ def _serve(args) -> None:
         from .server import create_app
     except ImportError:
         sys.exit("Application non installée : pip install 'evolyvision[app]'")
-    uvicorn.run(create_app(args.donnees), host=args.hote, port=args.port)
+    password = os.environ.get("EVOLYVISION_MOT_DE_PASSE")
+    if not password and args.hote not in ("127.0.0.1", "::1", "localhost"):
+        sys.exit("Mot de passe obligatoire hors de la machine locale : définir EVOLYVISION_MOT_DE_PASSE.")
+    uvicorn.run(create_app(args.donnees, password), host=args.hote, port=args.port)
 
 
 def main() -> None:
@@ -120,7 +124,7 @@ def main() -> None:
     command.set_defaults(run=_beep)
     command = commands.add_parser("serveur", help="lancer l'application web sur cette machine")
     command.add_argument("--donnees", type=Path, default=Path("donnees"), help="dossier des joueurs et des tests")
-    command.add_argument("--hote", default="127.0.0.1", help="adresse d'écoute ; l'application n'a pas de mot de passe")
+    command.add_argument("--hote", default="127.0.0.1", help="adresse d'écoute (publique : EVOLYVISION_MOT_DE_PASSE requis)")
     command.add_argument("--port", type=int, default=8200)
     command.set_defaults(run=_serve)
     args = parser.parse_args()

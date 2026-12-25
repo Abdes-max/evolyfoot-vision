@@ -16,7 +16,7 @@
 ## Fait
 
 - Analyse du sprint de 15 m, fiche HTML, vidéo annotée, bip de départ, conseil au coach.
-- Tests : 40 réussis en local. Sur 7 sprints de synthèse, erreur maximale de 0,023 s sur les temps
+- Tests : 57 réussis en local. Sur 7 sprints de synthèse, erreur maximale de 0,023 s sur les temps
   à 10 m et 15 m.
 - Première version de l'application web (`web/`, `evolyvision serveur`) : joueurs, envoi de la vidéo,
   pointage des plots, mesures, progression, conseil. Essayée dans Chromium, format téléphone, avec
@@ -41,7 +41,8 @@
 3. Faire relire par un éducateur les étiquettes `travaille` de `src/evolyvision/exercices.json`,
    attribuées par Claude.
 4. Fixer le tracé du slalom avant de coder son analyse.
-5. Avant de mettre l'application en ligne : connexion par mot de passe et HTTPS.
+5. Mettre l'application en ligne sur `vision.evolyfoot.com`, sans impact sur EvolyFoot : connexion par mot
+   de passe et conteneur prêts, étapes restantes dans [`mise-en-ligne.md`](mise-en-ligne.md).
 
 ## Plus tard
 

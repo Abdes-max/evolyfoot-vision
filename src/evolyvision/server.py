@@ -1,6 +1,6 @@
-"""API locale de l'application, et ses pages web.
+"""API de l'application, et ses pages web.
 
-Aucune authentification : le serveur n'écoute que sur la machine locale par défaut.
+Sans mot de passe, le serveur ne doit écouter que sur la machine locale (vérifié dans cli.py).
 """
 
 import io
@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from .advice import MEASURES, advise, blocking_alerts, build_request, compare
 from .audio import make_beep
+from .auth import SESSION_SECONDS, Access, Guard, cookie_name
 from .render import write_annotated
 from .sprint import SprintResult, analyse_sprint
 from .store import Store
@@ -38,6 +39,10 @@ log = logging.getLogger(__name__)
 class NewPlayer(BaseModel):
     surnom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
     categorie: Literal["u10", "u12"]
+
+
+class Login(BaseModel):
+    mot_de_passe: Annotated[str, StringConstraints(max_length=200)]
 
 
 class Cones(BaseModel):
@@ -92,9 +97,12 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
     return output
 
 
-def create_app(folder: Path) -> FastAPI:
+def create_app(folder: Path, password: str | None = None) -> FastAPI:
     app, store = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json"), Store(folder)
     store.purge_abandoned()
+    access = Access(password, folder) if password else None
+    if access:
+        app.add_middleware(Guard, access=access)
     # Une analyse à la fois : elle occupe déjà plusieurs cœurs.
     worker = ThreadPoolExecutor(max_workers=1)
 
@@ -140,6 +148,23 @@ def create_app(folder: Path) -> FastAPI:
         except Exception:
             log.exception("Analyse du test %s", test_id)
             store.fail(test_id, "L'analyse a échoué. Relancer, ou filmer un nouveau passage.")
+
+    @app.get("/api/sante")
+    def health():
+        return {"statut": "ok"}
+
+    @app.post("/api/connexion", status_code=204)
+    def login(login: Login, request: Request, response: Response):
+        if access is None:
+            return
+        address = request.client.host if request.client else ""
+        if access.blocked(address):
+            raise HTTPException(429, "Trop d'essais. Réessaie dans 15 minutes.")
+        if not access.check(address, login.mot_de_passe):
+            raise HTTPException(401, "Mot de passe incorrect.")
+        scheme = request.url.scheme
+        response.set_cookie(cookie_name(scheme), access.new_session(), max_age=SESSION_SECONDS, httponly=True,
+                            secure=scheme == "https", samesite="strict")
 
     @app.get("/api/joueurs")
     def list_players():

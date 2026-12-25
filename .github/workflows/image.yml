@@ -1,0 +1,68 @@
+name: Image
+
+# Après une CI réussie sur main : construit l'image de l'application, l'essaie, puis la publie sur GHCR.
+# Le serveur n'est pas touché : la mise à jour se fait à la main (docs/mise-en-ligne.md), ce qui évite
+# de confier à ce dépôt public une clé d'accès au VPS partagé.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Construire, essayer et publier
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/abdes-max/evolyfoot-vision
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Construire
+        run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:$SHA" -t "$IMAGE:latest" .
+
+      # Avec le compose.yaml de production : mêmes limites, mêmes droits.
+      - name: Essayer
+        env:
+          EVOLYVISION_MOT_DE_PASSE: mot-de-passe-de-la-ci
+        run: |
+          docker network create edge
+          docker compose up -d --wait --wait-timeout 60 --pull never
+          app() { docker run --rm --network edge curlimages/curl:8.16.0 -s "$@"; }
+          app http://evolyvision-app:8200/ | grep -q '<div id="root">'
+          test "$(app -o /dev/null -w '%{http_code}' http://evolyvision-app:8200/api/joueurs)" = 401
+          test "$(app -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"mot_de_passe":"mot-de-passe-de-la-ci"}' http://evolyvision-app:8200/api/connexion)" = 204
+          # Analyse complète dans le conteneur, avec ses limites de mémoire et de processeur.
+          pip install -q numpy opencv-python-headless av
+          PYTHONPATH=src:tests python -c "from pathlib import Path; from synthetic import Scene; s = Scene(top_speed=7.6); s.write(Path('/tmp/s.mp4')); print(' '.join(f'{x},{y}' for x, y in s.cones))" > /tmp/plots
+          docker compose cp /tmp/s.mp4 app:/donnees/s.mp4
+          time docker compose exec -T app evolyvision sprint /donnees/s.mp4 --plots "$(cat /tmp/plots)" --sortie /donnees/essai
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs
+        env:
+          EVOLYVISION_MOT_DE_PASSE: mot-de-passe-de-la-ci
+
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"

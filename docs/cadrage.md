@@ -112,7 +112,7 @@ s'affichent à côté, dans un type d'enregistrement distinct.
   Licence de chaque modèle et jeu de données vérifiée avant usage ; pas de YOLO sous AGPL.
 - **Prototype** : simple commande qui prend une vidéo et rend un JSON et une vidéo annotée.
 - **Application (première version)** : pages web React pour téléphone, API FastAPI et base SQLite, sur
-  une seule machine. Sprint seulement, sans compte ni mot de passe.
+  une seule machine. Sprint seulement. Un mot de passe commun, pas encore de compte par éducateur.
 - **Machine** : le VPS (4 cœurs, sans GPU) sert aux essais ; temps de calcul à mesurer.
 - **Application hôte (EvolyFoot ou autre)** : échange par API avec un identifiant opaque. Le service d'analyse ne reçoit
   ni nom, ni photo, ni date de naissance.

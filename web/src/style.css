@@ -67,7 +67,7 @@ form { display: grid; gap: 16px; }
 form h2 { margin: 0; }
 form label { display: grid; gap: 6px; font-weight: 600; }
 form label small { font-weight: 400; }
-input:not([type]) { width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid var(--trait); border-radius: 12px;
+input:not([type]), input[type="password"] { width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid var(--trait); border-radius: 12px;
   background: var(--fond); color: inherit; font: inherit; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
 legend { font-weight: 600; padding: 0; }
