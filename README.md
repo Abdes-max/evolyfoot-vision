@@ -27,6 +27,10 @@ derrière du HTTPS : voir
 
 Pour développer : `evolyvision serveur` d'un côté, `npm run dev` dans `web/` de l'autre.
 
+## Application mobile
+
+Application iPhone et Android avec caméra guidée à 60 images/s : [`mobile/`](mobile/README.md).
+
 ## Analyser un sprint en ligne de commande
 
     # 1. Image quadrillée pour lire la position des plots, en pixels

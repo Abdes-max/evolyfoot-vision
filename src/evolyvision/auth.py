@@ -125,8 +125,13 @@ class Guard:
 
     @staticmethod
     def _token(scope) -> str:
+        """L'application mobile n'a pas de cookies : son jeton est dans l'en-tête Authorization, prioritaire."""
+        headers = Headers(scope=scope)
+        scheme, _, token = headers.get("authorization", "").partition(" ")
+        if scheme.lower() == "bearer":
+            return token.strip()
         try:
-            cookies = SimpleCookie(Headers(scope=scope).get("cookie", ""))
+            cookies = SimpleCookie(headers.get("cookie", ""))
         except CookieError:
             return ""
         found = cookies.get(cookie_name(scope["scheme"]))

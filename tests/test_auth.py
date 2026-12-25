@@ -76,6 +76,25 @@ def test_login_ignores_case_and_logout_ends_the_session(admin):
     assert admin.get("/api/joueurs").status_code == 200
 
 
+def test_mobile_app_gets_a_token_and_no_cookie(app, admin):
+    phone = TestClient(app, base_url="https://test", headers={"X-Client-Platform": "mobile"})
+    answer = login(phone, "admin@club.fr", PASSWORD)
+    assert answer.status_code == 200 and "set-cookie" not in answer.headers
+    bearer = {"authorization": f"Bearer {answer.json()['jeton']}"}
+    assert phone.get("/api/joueurs").status_code == 401
+    assert phone.get("/api/joueurs", headers=bearer).status_code == 200
+    change = {"actuel": PASSWORD, "nouveau": "encore un mot de passe"}
+    renewed = phone.put("/api/compte/mot-de-passe", json=change, headers=bearer).json()["jeton"]
+    assert phone.get("/api/joueurs", headers=bearer).status_code == 401
+    bearer = {"authorization": f"Bearer {renewed}"}
+    assert phone.delete("/api/session", headers=bearer).status_code == 204
+    assert phone.get("/api/joueurs", headers=bearer).status_code == 401
+
+
+def test_a_wrong_token_is_refused_even_with_a_valid_cookie(admin):
+    assert admin.get("/api/joueurs", headers={"authorization": "Bearer faux"}).status_code == 401
+
+
 def test_each_coach_only_reaches_own_players(admin, coach, tmp_path):
     player = admin.post("/api/joueurs", json={"surnom": "Sam", "categorie": "u12"}).json()["id"]
     Store(tmp_path / "d").add_test("t", player)

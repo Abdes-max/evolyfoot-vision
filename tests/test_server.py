@@ -38,6 +38,7 @@ def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     video = FAST.write(tmp_path / "s.mp4").read_bytes()
     test = client.post(f"/api/joueurs/{player['id']}/tests", content=video).json()
     assert test["etape"] == "plots"
+    assert test["taille_image"] == [1920, 1080]
     assert client.get(f"/api/tests/{test['id']}/image").headers["content-type"] == "image/jpeg"
 
     url = f"/api/tests/{test['id']}"
@@ -50,6 +51,8 @@ def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     assert test["etape"] == "termine", test
     values = {row["cle"]: row["valeur"] for row in test["mesures"]}
     assert values["temps_15m_s"] == pytest.approx(FAST.split(15), abs=0.05)
+    # Le bip est supposé près du téléphone : le trajet du son est retiré de la réaction.
+    assert values["reaction_s"] == pytest.approx(FAST.reaction - server.BEEP_DISTANCE_M / 343, abs=0.05)
     assert test["fiable"] and len(test["conseil"]["exercices"]) == 2
     assert client.get(f"{url}/video").headers["content-type"] == "video/mp4"
     # La vidéo brute est supprimée, la vidéo annotée reste.

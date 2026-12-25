@@ -1,0 +1,42 @@
+{
+  "name": "evolyfoot-vision-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "build": "expo export --platform android --platform ios --output-dir dist"
+  },
+  "dependencies": {
+    "expo": "~57.0.9",
+    "expo-audio": "~57.0.5",
+    "expo-constants": "~57.0.8",
+    "expo-file-system": "~57.0.4",
+    "expo-font": "~57.0.1",
+    "expo-image-picker": "~57.0.20",
+    "expo-keep-awake": "~57.0.2",
+    "expo-linking": "~57.0.4",
+    "expo-router": "~57.0.9",
+    "expo-secure-store": "~57.0.4",
+    "expo-status-bar": "~57.0.1",
+    "expo-video": "~57.0.5",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-nitro-image": "0.15.2",
+    "react-native-nitro-modules": "0.37.2",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "4.26.0",
+    "react-native-svg": "15.15.4",
+    "react-native-vision-camera": "5.2.5"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "~57.0.2",
+    "react-dom": "19.2.3",
+    "react-native-web": "^0.21.4",
+    "typescript": "~6.0.3"
+  }
+}

@@ -21,7 +21,7 @@ import cv2
 import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
@@ -44,6 +44,8 @@ from .sprint import SprintResult, analyse_sprint
 from .store import Store
 from .video import VideoError, read_frames
 
+# Le bip sonne près du téléphone, à 14 m de la ligne et face au plot 7,5 m : le son met 46 ms à atteindre le départ.
+BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
 FAMILIES = {"reaction_s": "Agilité"}  # le reste relève de la vitesse
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
@@ -94,7 +96,7 @@ class PasswordChange(BaseModel):
 
 class Cones(BaseModel):
     plots: Annotated[list[tuple[float, float]], Field(min_length=4, max_length=4)]
-    distance_bip_m: Annotated[float, Field(ge=0, le=50)] = 0
+    distance_bip_m: Annotated[float, Field(ge=0, le=50)] = BEEP_DISTANCE_M
 
 
 def beep_wav() -> bytes:
@@ -164,10 +166,15 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
         mine = test and store.player(test["joueur_id"])["educateur_id"] == coach["id"]
         return test if mine else _refuse(404, "Test introuvable.")
 
-    def open_session(request: Request, response: Response, coach: dict) -> None:
-        scheme = request.url.scheme
-        response.set_cookie(cookie_name(scheme), new_session(store, coach["id"]), max_age=SESSION_DAYS * 24 * 3600,
+    def open_session(request: Request, coach: dict) -> Response:
+        """Cookie pour le navigateur ; jeton dans la réponse pour l'application mobile, comme dans EvolyFoot."""
+        token = new_session(store, coach["id"])
+        if request.headers.get("x-client-platform") == "mobile":
+            return JSONResponse({"jeton": token}, headers={"Cache-Control": "no-store"})
+        scheme, response = request.url.scheme, Response(status_code=204)
+        response.set_cookie(cookie_name(scheme), token, max_age=SESSION_DAYS * 24 * 3600,
                             httponly=True, secure=scheme == "https", samesite="strict")
+        return response
 
     def attempt(request: Request, target: str, verify) -> None:
         key = (request.client.host if request.client else "", target)
@@ -185,6 +192,10 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
     def view(test: dict) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "cree_le", "etape", "erreur", "conseil")}
         output["joueur"] = store.player(test["joueur_id"])["surnom"]
+        image = store.test_folder(test["id"]) / "image.jpg"
+        if test["etape"] in ("plots", "echec") and image.exists():
+            height, width = cv2.imread(str(image)).shape[:2]
+            output["taille_image"] = [width, height]
         if test["etape"] == "termine":
             output |= {"alertes": test["mesures"]["alertes"], "mesures": _measures(test, before(test)),
                        "fiable": _reliable(test)}
@@ -230,18 +241,18 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
 
     if setup_code:
         @app.post("/api/installation", status_code=204)
-        def setup(body: Setup, request: Request, response: Response):
+        def setup(body: Setup, request: Request):
             if store.coaches():
                 _refuse(409, "L'application est déjà installée. Connecte-toi.")
             attempt(request, "installation", lambda: hmac.compare_digest(body.code.strip().encode(), setup_code.encode()))
             coach = store.add_first_admin(body.email, hash_password(body.mot_de_passe))
-            open_session(request, response, coach or _refuse(409, "L'application est déjà installée. Connecte-toi."))
+            return open_session(request, coach or _refuse(409, "L'application est déjà installée. Connecte-toi."))
 
         @app.post("/api/connexion", status_code=204)
-        def login(body: Login, request: Request, response: Response):
+        def login(body: Login, request: Request):
             coach = store.coach_by_email(body.email)
             attempt(request, body.email, lambda: check_password(body.mot_de_passe, coach and coach["empreinte"]))
-            open_session(request, response, coach)
+            return open_session(request, coach)
 
         @app.delete("/api/session", status_code=204)
         def logout(request: Request, response: Response):
@@ -251,11 +262,11 @@ def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
             response.delete_cookie(cookie_name(scheme), secure=scheme == "https", httponly=True, samesite="strict")
 
         @app.put("/api/compte/mot-de-passe", status_code=204)
-        def change_password(body: PasswordChange, coach: Coach, request: Request, response: Response):
+        def change_password(body: PasswordChange, coach: Coach, request: Request):
             if not check_password(body.actuel, coach["empreinte"]):
                 _refuse(403, "Mot de passe actuel incorrect.")
             store.set_password(coach["id"], hash_password(body.nouveau))
-            open_session(request, response, coach)
+            return open_session(request, coach)
 
         @app.get("/api/educateurs")
         def list_coaches(_: Admin):

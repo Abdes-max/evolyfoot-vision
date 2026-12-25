@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "EvolyFoot Vision",
+    "slug": "evolyfoot-vision",
+    "version": "0.1.0",
+    "orientation": "default",
+    "scheme": "evolyfoot-vision",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0e15"
+    },
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-video",
+      ["expo-audio", { "microphonePermission": "EvolyFoot Vision enregistre le bip de départ pour mesurer la réaction du joueur." }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "EvolyFoot Vision accède à tes vidéos pour analyser un sprint déjà filmé.",
+          "cameraPermission": "EvolyFoot Vision filme les sprints pour mesurer les temps de course.",
+          "microphonePermission": "EvolyFoot Vision enregistre le bip de départ pour mesurer la réaction du joueur."
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true },
+    "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "bundleIdentifier": "com.evolyfoot.vision",
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.evolyfoot.vision",
+      "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0e15"
+      }
+    }
+  }
+}

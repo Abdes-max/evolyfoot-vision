@@ -1,0 +1,258 @@
+name: Mobile
+
+# Vérifie et compile l'application mobile, puis, sur main, l'envoie aux testeurs : TestFlight (iPhone) et piste de test
+# interne de Google Play (Android). Jamais l'App Store ni la production. Même méthode qu'EvolyFoot, ni EAS ni Fastlane.
+#
+# Sans les secrets, tout compile quand même, sans envoi : le run reste vert avec un avertissement.
+# Liste des secrets et étapes à faire une seule fois : mobile/README.md, « TestFlight et Google Play ».
+on:
+  workflow_dispatch:
+    inputs:
+      envoyer:
+        description: "Envoyer sur TestFlight et Google Play. Décoché : compilation seule."
+        type: boolean
+        default: true
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Une demande de fusion compile, mais n'envoie jamais rien.
+  ENVOYER: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.envoyer) }}
+  # Numéro de build, unique et croissant pour les deux plateformes.
+  NUMERO: ${{ github.run_number }}
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  verifier:
+    name: Types, style et paquets JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npx expo install --check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  android:
+    name: Android et test interne Google Play
+    needs: verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Chercher les secrets
+        id: secrets
+        working-directory: .
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          COMPTE: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          signer=false; envoyer=false
+          [ "$ENVOYER" = true ] && [ -n "$CLE" ] && signer=true
+          [ "$signer" = true ] && [ -n "$COMPTE" ] && envoyer=true
+          echo "signer=$signer" >> "$GITHUB_OUTPUT"
+          echo "envoyer=$envoyer" >> "$GITHUB_OUTPUT"
+          [ "$envoyer" = true ] || echo "::warning::Rien n'est envoyé sur Google Play (essai, ou secrets manquants : voir mobile/README.md)."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      # Le dossier android/ n'est jamais dans Git : il est généré ici depuis app.json.
+      - name: Générer le projet Android
+        run: |
+          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("app.json","utf8"));j.expo.android.versionCode=Number(process.env.NUMERO);fs.writeFileSync("app.json",JSON.stringify(j,null,2)+"\n")'
+          npx expo prebuild --platform android --no-install
+      - name: Préparer la signature
+        if: steps.secrets.outputs.signer == 'true'
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo -n "$CLE" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+          # Le projet généré par Expo signe avec une clé de test ; finalizeDsl la remplace au bon moment (voir EvolyFoot).
+          cat > "$RUNNER_TEMP/signature.init.gradle" <<'GRADLE'
+          allprojects {
+            plugins.withId('com.android.application') {
+              extensions.getByName('androidComponents').finalizeDsl { dsl ->
+                def upload = dsl.signingConfigs.create('upload')
+                upload.storeFile = file(System.getenv('KEYSTORE_PATH'))
+                upload.storePassword = System.getenv('KEYSTORE_PASSWORD')
+                upload.keyAlias = System.getenv('KEY_ALIAS')
+                upload.keyPassword = System.getenv('KEY_PASSWORD')
+                dsl.buildTypes.getByName('release').signingConfig = upload
+              }
+            }
+          }
+          GRADLE
+      # L'APK s'installe directement sur un téléphone ; l'App Bundle est le format demandé par Google Play.
+      - name: Compiler
+        working-directory: mobile/android
+        env:
+          SIGNER: ${{ steps.secrets.outputs.signer }}
+          KEYSTORE_PATH: ${{ runner.temp }}/upload.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          options=(--no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -x lintVitalRelease)
+          [ "$SIGNER" = true ] && options+=(--init-script "$RUNNER_TEMP/signature.init.gradle")
+          ./gradlew assembleRelease bundleRelease "${options[@]}"
+          if [ "$SIGNER" = true ] && keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -q "Android Debug"; then
+            echo "::error::App Bundle signé avec la clé de test au lieu de la clé d'envoi."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evolyfoot-vision-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      # Google n'accepte que des brouillons tant que l'application n'a jamais été publiée : on les déploie aux testeurs
+      # depuis Play Console. Ensuite, mettre la variable ANDROID_RELEASE_STATUS à « completed ».
+      - name: Envoyer sur la piste de test interne
+        if: steps.secrets.outputs.envoyer == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.evolyfoot.vision
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: ${{ vars.ANDROID_RELEASE_STATUS || 'draft' }}
+
+  ios:
+    name: iPhone et TestFlight
+    needs: verifier
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - name: Chercher les secrets
+        id: secrets
+        working-directory: .
+        env:
+          CERTIFICAT: ${{ secrets.IOS_DIST_CERTIFICATE_P12_BASE64 }}
+          PROFIL: ${{ secrets.IOS_VISION_PROVISIONING_PROFILE_BASE64 }}
+          CLE_API: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          EQUIPE: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          envoyer=false
+          [ "$ENVOYER" = true ] && [ -n "$CERTIFICAT" ] && [ -n "$PROFIL" ] && [ -n "$CLE_API" ] && [ -n "$EQUIPE" ] && envoyer=true
+          echo "envoyer=$envoyer" >> "$GITHUB_OUTPUT"
+          [ "$envoyer" = true ] || echo "::warning::Rien n'est envoyé sur TestFlight (essai, ou secrets manquants : voir mobile/README.md)."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      # Le dossier ios/ n'est jamais dans Git : il est généré ici depuis app.json.
+      - name: Générer le projet iPhone
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Compiler sans signature
+        if: steps.secrets.outputs.envoyer != 'true'
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -workspace EvolyFootVision.xcworkspace -scheme EvolyFootVision -configuration Release \
+            -destination 'generic/platform=iOS' COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 ||
+            { grep -E "error:" "$RUNNER_TEMP/xcode.log" | head -50; tail -60 "$RUNNER_TEMP/xcode.log"; exit 1; }
+      - name: Importer le certificat et le profil
+        if: steps.secrets.outputs.envoyer == 'true'
+        env:
+          CERTIFICAT: ${{ secrets.IOS_DIST_CERTIFICATE_P12_BASE64 }}
+          MOT_DE_PASSE: ${{ secrets.IOS_DIST_CERTIFICATE_PASSWORD }}
+          PROFIL: ${{ secrets.IOS_VISION_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          trousseau="$RUNNER_TEMP/signature.keychain-db"
+          secret=$(uuidgen)
+          echo -n "$CERTIFICAT" | base64 --decode -o "$RUNNER_TEMP/certificat.p12"
+          echo -n "$PROFIL" | base64 --decode -o "$RUNNER_TEMP/profil.mobileprovision"
+          # Trousseau propre à ce run, supprimé à la fin.
+          security create-keychain -p "$secret" "$trousseau"
+          security set-keychain-settings -lut 21600 "$trousseau"
+          security unlock-keychain -p "$secret" "$trousseau"
+          security import "$RUNNER_TEMP/certificat.p12" -P "$MOT_DE_PASSE" -A -t cert -f pkcs12 -k "$trousseau"
+          security set-key-partition-list -S apple-tool:,apple: -k "$secret" "$trousseau" > /dev/null
+          security list-keychain -d user -s "$trousseau" $(security list-keychains -d user | sed 's/"//g')
+          rm -f "$RUNNER_TEMP/certificat.p12"
+          mkdir -p ~/Library/MobileDevice/"Provisioning Profiles"
+          cp "$RUNNER_TEMP/profil.mobileprovision" ~/Library/MobileDevice/"Provisioning Profiles"/
+          echo "PROFIL_NOM=$(security cms -D -i "$RUNNER_TEMP/profil.mobileprovision" | plutil -extract Name raw -)" >> "$GITHUB_ENV"
+      # Signature sur la seule cible de l'application : les Pods refusent un profil de provisioning.
+      - name: Régler la signature et le numéro de build
+        if: steps.secrets.outputs.envoyer == 'true'
+        working-directory: mobile/ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          export VERSION=$(node -p "require('../app.json').expo.version")
+          ruby -rxcodeproj -e '
+            project = Xcodeproj::Project.open("EvolyFootVision.xcodeproj")
+            app = project.targets.find { |target| target.product_type == "com.apple.product-type.application" }
+            app.build_configurations.each do |config|
+              settings = config.build_settings
+              settings["CODE_SIGN_STYLE"] = "Manual"
+              settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+              settings["DEVELOPMENT_TEAM"] = ENV["APPLE_TEAM_ID"]
+              settings["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFIL_NOM"]
+              settings["MARKETING_VERSION"] = ENV["VERSION"]
+              settings["CURRENT_PROJECT_VERSION"] = ENV["NUMERO"]
+            end
+            project.save
+          '
+          plist=EvolyFootVision/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $NUMERO" "$plist"
+      - name: Archiver
+        if: steps.secrets.outputs.envoyer == 'true'
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -workspace EvolyFootVision.xcworkspace -scheme EvolyFootVision -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" COMPILER_INDEX_STORE_ENABLE=NO \
+            archive > "$RUNNER_TEMP/xcode.log" 2>&1 ||
+            { grep -E "error:" "$RUNNER_TEMP/xcode.log" | head -50; tail -60 "$RUNNER_TEMP/xcode.log"; exit 1; }
+      - name: Envoyer sur TestFlight
+        if: steps.secrets.outputs.envoyer == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CLE_API: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          CLE_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          EMETTEUR: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string manual "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$options"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:com.evolyfoot.vision string $PROFIL_NOM" "$options"
+          echo -n "$CLE_API" | base64 --decode -o "$RUNNER_TEMP/AuthKey.p8"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$options" -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR"
+      - name: Effacer le trousseau et la clé
+        if: always() && steps.secrets.outputs.envoyer == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signature.keychain-db" || true
+          rm -f "$RUNNER_TEMP/AuthKey.p8"

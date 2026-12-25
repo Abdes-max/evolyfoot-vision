@@ -1,0 +1,103 @@
+export type Categorie = "u10" | "u12";
+export const CATEGORIES: Record<Categorie, string> = { u10: "U10-U11", u12: "U12-U13" };
+
+export type Etape = "plots" | "analyse" | "termine" | "echec";
+export type Joueur = { id: string; surnom: string; categorie: Categorie };
+export type JoueurListe = Joueur & { dernier_test: { cree_le: string; temps_15m_s: number } | null };
+export type TestResume = { id: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null };
+export type JoueurDetail = Joueur & { tests: TestResume[] };
+
+export type Mesure = {
+  cle: "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
+  famille: string;
+  libelle: string;
+  unite: string;
+  valeur: number | null;
+  evolution: "progrès" | "recul" | "stable" | null;
+  ecart: number | null;
+  meilleur: number | null;
+  part_du_meilleur: number | null;
+};
+export type Conseil = {
+  constat: string;
+  priorite: string;
+  exercices: { id: string; titre: string; raison: string }[];
+  a_observer: string;
+  prochain_test: string;
+};
+export type Test = {
+  id: string;
+  joueur_id: string;
+  joueur: string;
+  cree_le: string;
+  etape: Etape;
+  erreur: string | null;
+  conseil: Conseil | null;
+  taille_image?: [number, number];
+  alertes?: string[];
+  mesures?: Mesure[];
+  fiable?: boolean;
+};
+export type Session = { etat: "local" | "installation" | "deconnecte" } | { etat: "connecte"; email: string; admin: boolean };
+export type Point = [number, number];
+
+export const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
+
+export function messageErreur(corps: string): string {
+  try {
+    const { detail } = JSON.parse(corps);
+    if (typeof detail === "string") return detail;
+  } catch {
+    // Réponse qui ne vient pas de l'API : message général ci-dessous.
+  }
+  return "La demande a échoué. Réessaie.";
+}
+
+/** Client de l'API Vision. `surDeconnexion` est appelé quand le serveur ne reconnaît plus le jeton. */
+export function creerApi(url: string, jeton: string | null, surDeconnexion: () => void) {
+  // Toujours présent : sans jeton, le serveur ne doit pas se rabattre sur un cookie.
+  const entetes: Record<string, string> = { "X-Client-Platform": "mobile", Authorization: `Bearer ${jeton ?? ""}` };
+
+  async function appel<T>(chemin: string, methode = "GET", corps?: unknown): Promise<T> {
+    let reponse: Response;
+    let texte: string;
+    try {
+      reponse = await fetch(`${url}/api${chemin}`, {
+        method: methode,
+        headers: corps === undefined ? entetes : { ...entetes, "Content-Type": "application/json" },
+        body: corps === undefined ? undefined : JSON.stringify(corps),
+      });
+      texte = await reponse.text();
+    } catch {
+      throw new Error(HORS_LIGNE);
+    }
+    if (reponse.status === 401) surDeconnexion();
+    if (!reponse.ok) throw new Error(messageErreur(texte));
+    try {
+      return (texte ? JSON.parse(texte) : undefined) as T;
+    } catch {
+      throw new Error(HORS_LIGNE); // page d'un portail Wi-Fi, par exemple
+    }
+  }
+
+  return {
+    url,
+    entetes,
+    surDeconnexion,
+    session: () => appel<Session>("/session"),
+    connexion: (email: string, mot_de_passe: string) => appel<{ jeton: string }>("/connexion", "POST", { email, mot_de_passe }),
+    deconnexion: () => appel<void>("/session", "DELETE"),
+    changerMotDePasse: (actuel: string, nouveau: string) =>
+      appel<{ jeton: string }>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
+    joueurs: () => appel<JoueurListe[]>("/joueurs"),
+    joueur: (id: string) => appel<JoueurDetail>(`/joueurs/${id}`),
+    ajouterJoueur: (surnom: string, categorie: Categorie) => appel<Joueur>("/joueurs", "POST", { surnom, categorie }),
+    supprimerJoueur: (id: string) => appel<void>(`/joueurs/${id}`, "DELETE"),
+    test: (id: string) => appel<Test>(`/tests/${id}`),
+    analyser: (id: string, plots: Point[]) => appel<Test>(`/tests/${id}/analyse`, "POST", { plots }),
+    supprimerTest: (id: string) => appel<void>(`/tests/${id}`, "DELETE"),
+    /** Image ou vidéo protégée d'un test, à donner à `Image` ou `useVideoPlayer`. */
+    fichier: (id: string, nom: "image" | "video") => ({ uri: `${url}/api/tests/${id}/${nom}`, headers: entetes }),
+  };
+}
+export type Api = ReturnType<typeof creerApi>;

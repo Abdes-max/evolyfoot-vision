@@ -26,6 +26,9 @@
   Parcours complet essayé à cette adresse avec un sprint de synthèse : 2,848 s mesurées pour 2,84 s.
 - Stabilisation : l'image est recalée quand le téléphone bouge.
 - Tutoriel Synthesia intégré à la page « Sprint 15 m » (version provisoire, avec logo).
+- Application mobile (`mobile/`), première version : connexion par jeton, joueurs, caméra guidée (60 images/s, repères des
+  4 plots, bip, arrêt automatique), envoi, plots, résultat. Parcours essayé dans Chromium avec un sprint de synthèse, sauf
+  la caméra. Conçue pour être intégrée à EvolyFoot : `mobile/README.md`.
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 
@@ -36,7 +39,9 @@
   le parcours. Reste à comparer avec un chronométrage indépendant.
 - Conseil par l'API Claude : aucun appel réel, faute d'accès configuré.
 - CD : jamais exécutée, aucun tag publié. L'état de la CI se lit dans l'onglet Actions du dépôt.
-- Application sur un vrai téléphone (iPhone, Android), en particulier l'envoi d'une vidéo à 60 images/s.
+- Application mobile sur un vrai téléphone : cadence réelle, son du bip pendant l'enregistrement et sa portée jusqu'au
+  joueur (environ 16 m), position des repères, envoi, affichage des images et vidéos protégées.
+- Application web sur un vrai téléphone (iPhone, Android), en particulier l'envoi d'une vidéo à 60 images/s.
 - Tutoriel : son, synchronisation des lèvres et foulée du coureur. Seules des images ont été contrôlées.
 
 ## À faire
@@ -51,6 +56,8 @@
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.
+7. Ouvrir l'application mobile aux testeurs (TestFlight, test interne Google Play) : le circuit est écrit, restent les
+   étapes et secrets de `mobile/README.md`, et une page de politique de confidentialité (enfants filmés).
 
 ## Plus tard
 
@@ -61,5 +68,5 @@
   freinage. Deux séquences générées par IA étaient trop lentes (la seconde à environ 3,3 m/s, sans
   atteindre 15 m). Piste : filmer un adulte sur le terrain. En attendant, le montage garde la
   première séquence, où la scène se termine quand le coureur est au plot 10 m.
-- Retirer le logo Synthesia des tutoriels. Il est ajouté par le forfait gratuit : passer à un forfait
-  qui l'enlève, ou refaire le montage avec un autre outil.
+- Retirer du tutoriel la mention « Made with Synthesia » (pastille en bas à droite et écran de fin), et rien d'autre :
+  consigne de l'utilisateur. Le forfait gratuit l'impose : réexporter la même vidéo avec un forfait qui l'enlève.
