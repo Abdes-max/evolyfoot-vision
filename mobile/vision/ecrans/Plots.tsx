@@ -5,6 +5,8 @@ import { colors, radii, spacing } from "../theme";
 import { Bouton, Carte, Erreur, Texte } from "../ui";
 
 const METRES = [0, 5, 10, 15];
+/** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
+let derniers: { plots: Point[]; taille: string } | undefined;
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
 const LOUPE = 220;
 
@@ -14,7 +16,7 @@ type Source = { uri: string; headers: Record<string, string> };
 export function Plots(props: { image: Source; taille: Point; valider: (plots: Point[]) => void; occupe: boolean }) {
   const { image, taille, occupe } = props;
   const [largeurImage, hauteurImage] = taille;
-  const [plots, setPlots] = useState<(Point | null)[]>([null, null, null, null]);
+  const [plots, setPlots] = useState<(Point | null)[]>(() => (derniers?.taille === String(taille) ? derniers.plots : [null, null, null, null]));
   const [actif, setActif] = useState(0);
   const [cassee, setCassee] = useState(false);
   const [cadre, setCadre] = useState(0);
@@ -97,7 +99,10 @@ export function Plots(props: { image: Source; taille: Point; valider: (plots: Po
         libelle="Lancer l'analyse"
         occupe={occupe}
         disabled={places.length < 4 || !ordre}
-        onPress={() => props.valider(places)}
+        onPress={() => {
+          derniers = { plots: places, taille: String(taille) };
+          props.valider(places);
+        }}
       />
     </Carte>
   );

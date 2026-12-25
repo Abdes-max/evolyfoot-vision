@@ -1,9 +1,9 @@
 import { File, UploadType } from "expo-file-system";
-import { type Api, HORS_LIGNE, messageErreur, type Test } from "./api";
+import { type Api, cheminEnvoi, HORS_LIGNE, messageErreur, type Passage, type Test } from "./api";
 
 /** Envoie le fichier vidéo tel quel, sans le charger en mémoire. */
-export function envoyerVideo(api: Api, joueurId: string, uri: string, avancement: (part: number) => void) {
-  const tache = new File(uri).createUploadTask(`${api.url}/api/joueurs/${joueurId}/tests`, {
+export function envoyerVideo(api: Api, passage: Passage, uri: string, avancement: (part: number) => void) {
+  const tache = new File(uri).createUploadTask(api.url + cheminEnvoi(passage), {
     uploadType: UploadType.BINARY_CONTENT,
     headers: { ...api.entetes, "Content-Type": "application/octet-stream" },
     onProgress: ({ bytesSent, totalBytes }) => totalBytes > 0 && avancement(bytesSent / totalBytes),

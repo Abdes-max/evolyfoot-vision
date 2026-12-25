@@ -91,8 +91,9 @@ class Store:
     def test(self, test_id: str) -> dict | None:
         return next(iter(self._read("SELECT * FROM tests WHERE id = ?", test_id)), None)
 
-    def add_test(self, test_id: str, player_id: str) -> dict:
-        self._write("INSERT INTO tests (id, joueur_id, cree_le, etape) VALUES (?, ?, ?, 'plots')", test_id, player_id, _now())
+    def add_test(self, test_id: str, player_id: str, exercise: str = "sprint") -> dict:
+        self._write("INSERT INTO tests (id, joueur_id, cree_le, etape, exercice) VALUES (?, ?, ?, 'plots', ?)",
+                    test_id, player_id, _now(), exercise)
         return self.test(test_id)
 
     def start_analysis(self, test_id: str) -> bool:
@@ -106,6 +107,10 @@ class Store:
 
     def fail(self, test_id: str, message: str) -> None:
         self._write("UPDATE tests SET etape = 'echec', erreur = ? WHERE id = ?", message, test_id)
+
+    def ask_cones(self, test_id: str) -> None:
+        """Plots non reconnus : l'éducateur les place à la main."""
+        self._write("UPDATE tests SET etape = 'plots' WHERE id = ?", test_id)
 
     def delete_test(self, test_id: str) -> None:
         self._write("DELETE FROM tests WHERE id = ?", test_id)

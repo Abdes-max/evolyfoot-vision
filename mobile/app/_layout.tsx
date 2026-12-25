@@ -24,7 +24,7 @@ function Navigation() {
         <Stack.Screen name="filmer/[exercice]" />
         <Stack.Screen name="exercices/[joueur]" />
         <Stack.Screen name="joueur/[id]" />
-        <Stack.Screen name="sprint/[joueur]" />
+        <Stack.Screen name="passage/[joueur]" />
         <Stack.Screen name="test/[id]" />
         <Stack.Screen name="camera/[joueur]" options={{ headerShown: false, orientation: "landscape", gestureEnabled: false, statusBarHidden: true }} />
       </Stack.Protected>

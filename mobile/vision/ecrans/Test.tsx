@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { Conseil, Mesure, Test } from "../api";
 import { useApi } from "../contexte";
+import { exercice } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
@@ -20,12 +21,15 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
     return () => clearInterval(minuteur);
   }, [etape, recharger]);
 
-  if (!test) return <Page titre="Sprint 15 m">{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
+  if (!test) return <Page titre="Test">{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
   return (
-    <Page titre="Sprint 15 m" sous={`${test.joueur}, ${date(test.cree_le)}`}>
+    <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
         <Erreur texte={`Analyse refusée. ${test.erreur}\n\nPlace les plots ci-dessous, ou filme un nouveau passage.`} />
+      ) : null}
+      {test.etape === "plots" ? (
+        <Texte note>{"Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes."}</Texte>
       ) : null}
       {refus ? <Erreur texte={refus} /> : null}
       {test.taille_image ? (
@@ -136,17 +140,25 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   const depart = valeur("vitesse_depart_m_s");
   const total = valeur("temps_15m_s");
   const vitesse = valeur("vitesse_max_m_s");
-  const passages = [0, depart ? 5 / depart : null, valeur("temps_10m_s"), total];
+  const tour = valeur("temps_total_s");
+  const dix = valeur("temps_10m_s");
+  const demiTour = valeur("demi_tour_s") ?? 0;
+  const passages: [string, number | null][] =
+    tour === null
+      ? [["0 m", 0], ["5 m", depart ? 5 / depart : null], ["10 m", dix], ["15 m", total]]
+      : [["Départ", 0], ["10 m", dix], ["Retour 10 m", (dix ?? 0) + demiTour], ["Arrivée", tour]];
   return (
     <View style={styles.course}>
-      <Text style={styles.chrono}>{vitesse === null ? "–" : `${kmh(vitesse)} km/h`}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15 }}>Vitesse maximale{total === null ? "" : ` (15 m en ${nombre(total)} s)`}</Text>
+      <Text style={styles.chrono}>{tour !== null ? `${nombre(tour)} s` : vitesse === null ? "–" : `${kmh(vitesse)} km/h`}</Text>
+      <Text style={{ color: colors.muted, fontSize: 15 }}>
+        {tour !== null ? `Aller-retour (demi-tour en ${nombre(demiTour)} s)` : `Vitesse maximale${total === null ? "" : ` (15 m en ${nombre(total)} s)`}`}
+      </Text>
       <View style={styles.ligne}>
-        {passages.map((temps, i) => (
-          <View key={i} style={{ alignItems: "center", gap: 2 }}>
+        {passages.map(([nom, temps], i) => (
+          <View key={nom} style={{ alignItems: "center", gap: 2 }}>
             <View style={styles.cone} />
             <Text style={styles.fort}>{temps === null ? "–" : i === 0 ? "0" : nombre(temps)}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>{i * 5} m</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{nom}</Text>
           </View>
         ))}
       </View>

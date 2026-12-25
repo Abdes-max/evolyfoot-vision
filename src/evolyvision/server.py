@@ -19,7 +19,7 @@ from typing import Annotated, Literal
 import av
 import cv2
 import numpy as np
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -42,9 +42,10 @@ from .auth import (
     temporary_password,
     token_hash,
 )
+from .exercises import EXERCISES, read_result
 from .mailer import Mailer
 from .render import write_annotated
-from .sprint import SprintResult, analyse_sprint
+from .sprint import ConesNotFound
 from .store import Store
 from .video import VideoError, read_frames
 
@@ -52,7 +53,6 @@ from .video import VideoError, read_frames
 BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
 PHOTO_MAX_BYTES, PHOTO_SIDE = 15 * 1024 * 1024, 256
-FAMILIES = {"reaction_s": "Agilité"}  # le reste relève de la vitesse
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
 
@@ -72,6 +72,7 @@ Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254, 
                   AfterValidator(str.lower)]
 Password = Annotated[str, StringConstraints(max_length=200)]
 NewPassword = Annotated[str, StringConstraints(min_length=MIN_LENGTH, max_length=200)]
+Share = Annotated[float, Field(ge=0, le=1)]
 
 
 class NewPlayer(BaseModel):
@@ -122,18 +123,19 @@ def beep_wav() -> bytes:
     return target.getvalue()
 
 
-def _first_frame(video: Path, target: Path) -> None:
+def _first_frame(video: Path, target: Path) -> tuple[int, int]:
     try:
         with av.open(str(video)) as container:
             seconds = (container.duration or 0) / av.time_base
     except av.error.FFmpegError as error:
         raise VideoError("Ce fichier n'est pas une vidéo lisible.") from error
     if seconds > MAX_SECONDS:
-        raise VideoError(f"Vidéo trop longue ({seconds:.0f} s) : un seul sprint, {MAX_SECONDS} s au plus.")
+        raise VideoError(f"Vidéo trop longue ({seconds:.0f} s) : un seul passage, {MAX_SECONDS} s au plus.")
     frame = next(read_frames(video), None)
     if frame is None:
         raise VideoError("La vidéo ne contient aucune image.")
     cv2.imwrite(str(target), frame[1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+    return frame[1].shape[1], frame[1].shape[0]
 
 
 def _square_photo(data: bytes) -> bytes:
@@ -152,17 +154,19 @@ def _square_photo(data: bytes) -> bytes:
 
 
 def _reliable(test: dict) -> bool:
-    return test["etape"] == "termine" and not blocking_alerts(SprintResult(**test["mesures"]))
+    return test["etape"] == "termine" and not blocking_alerts(read_result(test))
 
 
 def _measures(test: dict, history: list[dict]) -> list[dict]:
     """Valeurs du test, évolution depuis le précédent et part du meilleur résultat du joueur."""
-    current = SprintResult(**test["mesures"])
+    current = read_result(test)
     trusted = _reliable(test)
-    earlier = [SprintResult(**other["mesures"]) for other in history if _reliable(other)] if trusted else []
+    earlier = [read_result(other) for other in history if _reliable(other)] if trusted else []
     rows = {row["mesure"]: row for row in compare(current, earlier[-1] if earlier else None)}
     output = []
     for key, (label, unit, lower_is_better, _) in MEASURES.items():
+        if not hasattr(current, key):
+            continue
         value = getattr(current, key)
         values = [v for v in [value, *(getattr(result, key) for result in earlier)] if v is not None]
         best = (min if lower_is_better else max)(values) if values else None
@@ -170,7 +174,8 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
         if earlier and value and best:
             share = best / value if lower_is_better else value / best
         row = rows.get(label, {})
-        output.append({"cle": key, "famille": FAMILIES.get(key, "Vitesse"), "libelle": label, "unite": unit, "valeur": value,
+        output.append({"cle": key, "famille": current.familles.get(key, current.famille),
+                       "libelle": label, "unite": unit, "valeur": value,
                        "evolution": row.get("evolution"), "ecart": row.get("ecart"), "meilleur": best, "part_du_meilleur": share})
     return output
 
@@ -225,14 +230,18 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             mailer.send(coach["email"], mailer.confirmation(token))
 
     def before(test: dict) -> list[dict]:
+        """Tests plus anciens du joueur, tous exercices confondus."""
         tests = store.tests(test["joueur_id"])
         return tests[: [t["id"] for t in tests].index(test["id"])]
+
+    def same_before(test: dict) -> list[dict]:
+        return [other for other in before(test) if other["exercice"] == test["exercice"]]
 
     def summary(test: dict) -> dict:
         measures = test["mesures"] or {}
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test),
-                "temps_15m_s": measures.get("temps_15m_s"), "vitesse_max_m_s": measures.get("vitesse_max_m_s")}
+                **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s")}}
 
     def view(test: dict) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}
@@ -242,14 +251,18 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             height, width = cv2.imread(str(image)).shape[:2]
             output["taille_image"] = [width, height]
         if test["etape"] == "termine":
-            output |= {"alertes": test["mesures"]["alertes"], "mesures": _measures(test, before(test)),
+            output |= {"alertes": test["mesures"]["alertes"], "mesures": _measures(test, same_before(test)),
                        "fiable": _reliable(test)}
         return output
 
-    def analyse(test_id: str, cones: list[tuple[float, float]] | None, beep_distance: float) -> None:
+    def analyse(test_id: str, cones: list[tuple[float, float]] | None, beep_distance: float,
+                placed: list[tuple[float, float]] | None = None) -> None:
         place = store.test_folder(test_id)
         try:
-            result, track, calibration = analyse_sprint(place / "video", cones, beep_distance)
+            if (test := store.test(test_id)) is None:  # supprimé avant l'analyse
+                return
+            run = EXERCISES[test["exercice"]][1]
+            result, track, calibration = run(place / "video", cones, beep_distance, placed)
             write_annotated(place / "video", place / "annotee.mp4", track, calibration, result)
             test = store.test(test_id)
             if test is None:  # supprimé pendant l'analyse
@@ -258,13 +271,16 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             advice = None
             if not blocking_alerts(result):
                 history = [other for other in before(test) if _reliable(other)]
-                previous = SprintResult(**history[-1]["mesures"]) if history else None
+                same = [other for other in history if other["exercice"] == test["exercice"]]
+                previous = read_result(same[-1]) if same else None
                 done = [e["id"] for other in history if other["conseil"] for e in other["conseil"]["exercices"]]
                 advice = advise(build_request(result, previous, store.player(test["joueur_id"])["categorie"]), done)
             store.finish(test_id, result.to_dict(), advice)
             # La vidéo brute et son image ne servent plus : on ne garde que la vidéo annotée.
             for name in ("video", "image.jpg"):
                 (place / name).unlink(missing_ok=True)
+        except ConesNotFound:
+            store.ask_cones(test_id)
         except (VideoError, ValueError) as error:
             store.fail(test_id, str(error))
         except Exception:
@@ -413,7 +429,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             rows = store.tests(player["id"])
             tests = [summary(test) for test in rows]
             done = [test for test in tests if test["etape"] == "termine"]
-            sure = [SprintResult(**test["mesures"]) for test in rows if _reliable(test)]
+            sure = [read_result(test) for test in rows if test["exercice"] == "sprint" and _reliable(test)]
             trend = {row["mesure"]: row.get("evolution") for row in compare(sure[-1], sure[-2])} if len(sure) > 1 else {}
             output.append(player | {"dernier_test": done[-1] if done else None, "tests": tests,
                                     "evolution": trend.get(MEASURES["vitesse_max_m_s"][0])})
@@ -434,8 +450,10 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         store.delete_player(player_id)
 
     @app.post("/api/joueurs/{player_id}/tests", status_code=201)
-    async def add_test(player_id: str, request: Request, coach: Coach):
-        """Le corps de la requête est le fichier vidéo lui-même."""
+    async def add_test(player_id: str, request: Request, coach: Coach, exercice: Literal[tuple(EXERCISES)] = "sprint",
+                       plots: Annotated[list[Share] | None, Query(min_length=8, max_length=8)] = None):
+        """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des 4 plots posés sur la caméra,
+        dans le sens de course, en part de la largeur et de la hauteur de l'image."""
         await run_in_threadpool(known_player, player_id, coach)
         await run_in_threadpool(store.purge_abandoned)
         test_id = uuid.uuid4().hex
@@ -449,8 +467,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                     if size > MAX_BYTES:
                         raise HTTPException(413, "Vidéo trop lourde : 500 Mo au plus.")
                     await run_in_threadpool(target.write, chunk)
-            await run_in_threadpool(_first_frame, place / "video", place / "image.jpg")
-            await run_in_threadpool(store.add_test, test_id, player_id)
+            width, height = await run_in_threadpool(_first_frame, place / "video", place / "image.jpg")
+            placed = [(x * width, y * height) for x, y in zip(plots[::2], plots[1::2], strict=True)] if plots else None
+            await run_in_threadpool(store.add_test, test_id, player_id, exercice)
         except BaseException as error:  # y compris un envoi coupé en route
             shutil.rmtree(place, ignore_errors=True)
             if isinstance(error, VideoError):
@@ -458,7 +477,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             raise
         # Les plots sont repérés tout seuls ; en cas d'échec, l'éducateur les place à la main.
         await run_in_threadpool(store.start_analysis, test_id)
-        worker.submit(analyse, test_id, None, BEEP_DISTANCE_M)
+        worker.submit(analyse, test_id, None, BEEP_DISTANCE_M, placed)
         return await run_in_threadpool(lambda: view(store.test(test_id)))
 
     @app.get("/api/tests/{test_id}")

@@ -1,4 +1,4 @@
-"""Conseil au coach à partir des mesures du sprint, par des règles simples et relisibles.
+"""Conseil au coach à partir des mesures d'un test, par des règles simples et relisibles.
 
 Le catalogue d'exercices est un fichier JSON : une application hôte peut fournir le sien.
 """
@@ -7,7 +7,7 @@ import json
 from importlib.resources import files
 from pathlib import Path
 
-from .sprint import SprintResult
+from .exercises import Result
 
 CATEGORIES = {"u8": "U8-U9", "u10": "U10-U11", "u12": "U12-U13", "u14": "U14-U15"}
 # Les exercices U10-U11 valent aussi pour les U8-U9. Les U14-U15 n'ont pas encore les leurs : ceux des U12-U13 sont
@@ -17,6 +17,8 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "temps_total_s": ("Temps de l'aller-retour", "s", True, 0.1),
+    "demi_tour_s": ("Demi-tour (10 m, 15 m, 10 m)", "s", True, 0.1),
     "temps_10m_s": ("Temps à 10 m", "s", True, 0.05),
     "temps_15m_s": ("Temps à 15 m", "s", True, 0.05),
     "vitesse_depart_m_s": ("Vitesse de départ (0-5 m)", "m/s", False, 0.05),
@@ -25,7 +27,7 @@ MEASURES = {
 }
 
 
-def blocking_alerts(result: SprintResult) -> list[str]:
+def blocking_alerts(result: Result) -> list[str]:
     """Une réaction absente ne gêne pas ; toute autre alerte met les temps en doute."""
     return [alert for alert in result.alertes if "réaction" not in alert and "anticipé" not in alert]
 
@@ -48,10 +50,10 @@ def load_exercises(category: str, catalog: Path | None = None) -> list[dict]:
     return chosen
 
 
-def compare(current: SprintResult, previous: SprintResult | None) -> list[dict]:
+def compare(current: Result, previous: Result | None) -> list[dict]:
     rows = []
     for key, (label, unit, lower_is_better, threshold) in MEASURES.items():
-        value = getattr(current, key)
+        value = getattr(current, key, None)
         if value is None:
             continue
         row = {"mesure": label, "valeur": round(value, 2), "unite": unit}
@@ -66,7 +68,7 @@ def compare(current: SprintResult, previous: SprintResult | None) -> list[dict]:
     return rows
 
 
-def build_request(current: SprintResult, previous: SprintResult | None, category: str,
+def build_request(current: Result, previous: Result | None, category: str,
                   catalog: Path | None = None) -> dict:
     """Mesures comparées et exercices possibles ; c'est aussi le contenu exact envoyé à l'IA."""
     for name, result in (("Ce test", current), ("Le test précédent", previous)):
@@ -82,9 +84,12 @@ QUALITIES = {
     "depart": (("Vitesse de départ (0-5 m)", "Temps à 10 m"), "Accélérer dès les premiers appuis."),
     "vitesse": (("Vitesse maximale (estimation)", "Temps à 15 m"), "Continuer d'accélérer jusqu'au bout de la course."),
     "reaction": (("Réaction au bip",), "Partir plus vite au signal."),
+    "freinage": (("Demi-tour (10 m, 15 m, 10 m)",), "Ralentir avant le plot, tourner court et repartir fort."),
+    "ballon": (("Temps de l'aller-retour",), "Garder le ballon près du pied en accélérant."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
 VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
+SHUTTLE_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
                   "ballon": "l'enchaînement avec le ballon"}
@@ -115,6 +120,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
+    variety = SHUTTLE_VARIETY if (shuttle := MEASURES["demi_tour_s"][0] in rows) else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
     def describe(names):
@@ -127,7 +133,8 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
 
     if request["premier_test"]:
         finding = "Premier test : il sert de point de départ, sans comparaison possible."
-        priority = "Travailler le départ et varier les appuis."
+        priority = ("Travailler la conduite du ballon et le demi-tour." if shuttle
+                    else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:
         names = [n for n in QUALITIES[declining][0] if trend.get(n) == "recul"]
@@ -142,9 +149,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         priority = "Garder ce travail et varier les exercices."
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
 
-    qualities = list(VARIETY)
+    qualities = list(variety)
     if declining:
-        qualities = [declining, *(q for q in VARIETY if q != declining)]
+        qualities = [declining, *(q for q in variety if q != declining)]
         if not any(declining in e.get("travaille", []) for e in exercises):
             qualities.remove(declining)
             if declining == "reaction":

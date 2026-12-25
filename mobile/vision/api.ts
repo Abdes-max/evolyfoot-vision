@@ -4,16 +4,16 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
 export type Evolution = "progrès" | "recul" | "stable";
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
-/** `evolution` : vitesse maximale du dernier test fiable, comparée au précédent. */
+/** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
 export type JoueurListe = JoueurDetail & {
-  dernier_test: (TestResume & { temps_15m_s: number; vitesse_max_m_s: number }) | null;
+  dernier_test: TestResume | null;
   evolution: Evolution | null;
 };
 
 export type Mesure = {
-  cle: "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
+  cle: "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
   famille: string;
   libelle: string;
   unite: string;
@@ -32,6 +32,7 @@ export type Conseil = {
 };
 export type Test = {
   id: string;
+  exercice: string;
   joueur_id: string;
   joueur: string;
   cree_le: string;
@@ -49,6 +50,12 @@ export type Session =
   | { etat: "deconnecte"; emails: boolean }
   | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null };
 export type Point = [number, number];
+/** Un passage filmé. `plots` : posés sur la caméra, dans le sens de course, en part de la largeur et de la hauteur de l'image. */
+export type Passage = { joueurId: string; exercice: string; plots?: Point[] };
+export function cheminEnvoi({ joueurId, exercice, plots = [] }: Passage) {
+  const parts = plots.flat().map((part) => `&plots=${part.toFixed(5)}`);
+  return `/api/joueurs/${joueurId}/tests?exercice=${exercice}${parts.join("")}`;
+}
 
 export const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
 

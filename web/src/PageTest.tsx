@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Mesure, type Test } from "./api";
+import { exercice } from "./exercices";
 import { Plots } from "./Plots";
 import { date, enClair, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
 
@@ -14,10 +15,10 @@ export function PageTest({ id }: { id: string }) {
     return () => clearInterval(timer);
   }, [etape, reload]);
 
-  if (!test) return <Page titre="Sprint 15 m" retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
+  if (!test) return <Page titre="Test" retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
   const joueur = `#/joueur/${test.joueur_id}`;
   return (
-    <Page titre="Sprint 15 m" sous={`${test.joueur}, ${date(test.cree_le)}`} retour={joueur}>
+    <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`} retour={joueur}>
       {error && <Erreur texte={error} reessayer={reload} />}
       {test.etape === "echec" && (
         <div className="erreur" role="alert">
@@ -26,6 +27,9 @@ export function PageTest({ id }: { id: string }) {
           </p>
           <p>Place les plots ci-dessous, ou filme un nouveau passage.</p>
         </div>
+      )}
+      {test.etape === "plots" && (
+        <p className="note">Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.</p>
       )}
       {refus && <Erreur texte={refus} />}
       {(test.etape === "plots" || test.etape === "echec") && (
@@ -133,6 +137,30 @@ function Resultat({ test }: { test: Test }) {
 /** La course sur sa ligne de plots : le temps de passage à chaque distance. */
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const total = valeur("temps_total_s");
+  if (total !== null) {
+    const aller = valeur("temps_10m_s")!;
+    const demiTour = valeur("demi_tour_s")!;
+    const etapes: [string, number][] = [["Départ", 0], ["10 m", aller], ["Retour 10 m", aller + demiTour], ["Arrivée", total]];
+    return (
+      <section className="course">
+        <p className="chrono">
+          {nombre(total)}
+          <small> s</small>
+        </p>
+        <p>Aller-retour (demi-tour en {nombre(demiTour)} s)</p>
+        <ol>
+          {etapes.map(([nom, temps]) => (
+            <li key={nom}>
+              <span className="cone" />
+              <strong>{temps ? nombre(temps) : "0"}</strong>
+              <small>{nom}</small>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
   const depart = valeur("vitesse_depart_m_s");
   const passages = [0, depart ? 5 / depart : null, valeur("temps_10m_s"), valeur("temps_15m_s")];
   return (

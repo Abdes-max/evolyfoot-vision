@@ -4,7 +4,7 @@ import type { Evolution, JoueurListe } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, Erreur, kmh, nombre, Page, Texte, useDonnees } from "../ui";
+import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, Erreur, kmh, Page, resume, Texte, useDonnees } from "../ui";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
 const TENDANCES: { cle: Evolution; nom: string; couleur: string }[] = [
@@ -33,7 +33,7 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
   const limite = new Date(Date.now() - SEMAINES * 7 * 86400_000).toISOString();
   const aTester = joueurs.filter((joueur) => !joueur.dernier_test || joueur.dernier_test.cree_le < limite);
   const records = joueurs
-    .map((joueur) => ({ joueur, vitesse: Math.max(0, ...joueur.tests.filter((test) => test.fiable).map((test) => test.vitesse_max_m_s!)) }))
+    .map((joueur) => ({ joueur, vitesse: Math.max(0, ...joueur.tests.filter((test) => test.fiable && test.exercice === "sprint").map((test) => test.vitesse_max_m_s!)) }))
     .filter(({ vitesse }) => vitesse > 0)
     .sort((a, b) => b.vitesse - a.vitesse);
   const suivis = joueurs.filter((joueur) => joueur.evolution);
@@ -117,9 +117,9 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={styles.valeur}>
-                {kmh(test.vitesse_max_m_s!)} <Text style={styles.unite}>km/h</Text>
+                {resume(test)?.valeur} <Text style={styles.unite}>{resume(test)?.unite}</Text>
               </Text>
-              <Text style={styles.unite}>({nombre(test.temps_15m_s!)} s)</Text>
+              <Text style={styles.unite}>({resume(test)?.detail})</Text>
             </View>
           </Rang>
         ))}

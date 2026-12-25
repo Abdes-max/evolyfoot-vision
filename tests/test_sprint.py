@@ -6,7 +6,7 @@ from synthetic import Scene
 from evolyvision.audio import find_beeps, make_beep
 from evolyvision.calibration import LineCalibration
 from evolyvision.cones import find_cones
-from evolyvision.sprint import analyse_sprint
+from evolyvision.sprint import _settle, analyse_sprint
 from evolyvision.video import VideoError
 
 SCENES = {
@@ -108,3 +108,14 @@ def test_beep_found_in_noise_and_voice_ignored():
     assert find_beeps(0.0, rate, signal) == [pytest.approx(1.0, abs=0.01)]
     time = np.arange(rate) / rate
     assert find_beeps(0.0, rate, 0.5 * np.sign(np.sin(2 * np.pi * 220 * time))) == []
+
+
+def test_cones_placed_on_the_camera_are_refined_or_kept():
+    cones = Scene().cones
+    placed = [(x + 15, y - 8) for x, y in cones]
+    assert _settle(cones, placed) == (cones, [])
+    assert _settle(cones, placed[::-1]) == (cones[::-1], [])  # le sens de course est celui de l'éducateur
+    assert _settle(None, placed) == (placed, [])
+    moved = [(x + 200, y) for x, y in cones]
+    kept, notes = _settle(moved, placed)
+    assert kept == placed and "calibrage" in notes[0]

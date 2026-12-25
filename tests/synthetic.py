@@ -39,6 +39,10 @@ class Scene:
         grid = np.linspace(0, 8, 80001)
         return float(np.interp(meters, self.position(grid + self.start), grid))
 
+    @property
+    def finish(self) -> float:
+        return self.split(15)
+
     def speed_at(self, meters: float) -> float:
         return self.top_speed * (1 - np.exp(-self.split(meters) / self.tau))
 
@@ -62,7 +66,7 @@ class Scene:
         for x, y in self.cones if self.visible_cones else []:
             cv2.circle(field, (int(x), int(y)), 9, (0, 110, 255), -1)
         noise = [np.repeat(rng.normal(0, 4, (HEIGHT, WIDTH, 1)).astype(np.int16), 3, 2) for _ in range(4)]
-        count = int((self.start + self.split(15) + 0.6) * self.fps)
+        count = int((self.start + self.finish + 0.6) * self.fps)
         times = (np.arange(count) + rng.uniform(-self.jitter, self.jitter, count)) / self.fps
         times = np.maximum(times, 0)
 
@@ -101,3 +105,41 @@ class Scene:
             line((0, 1.4), (-side * swing, 1.0), (150, 170, 220), 0.09)
         line((0, 0.9), (0, 1.4), (200, 40, 30), 0.3)
         cv2.circle(image, point(0, 1.65), int(0.12 * ppm * 16), (150, 170, 220), -1, cv2.LINE_AA, 4)
+
+
+@dataclass
+class Shuttle(Scene):
+    """Aller-retour avec ballon : accélère, freine jusqu'au demi-tour, puis franchit le départ sans ralentir."""
+
+    top_speed: float = 4.5
+    push: float = 3.0  # accélération et freinage, en m/s²
+    turn: float = 15.2
+
+    def __post_init__(self):
+        self._clock = np.linspace(0, 30, 30001)
+        step, place, speed, back, places = self._clock[1], 0.0, 0.0, False, []
+        for _ in self._clock:
+            places.append(place)
+            back = back or self.turn - place <= speed**2 / (2 * self.push)
+            speed = max(-self.top_speed, speed - self.push * step) if back else min(self.top_speed, speed + self.push * step)
+            place += speed * step
+        self._places = np.array(places)
+
+    def position(self, time):
+        return np.interp(np.asarray(time, float) - self.start, self._clock, self._places)
+
+    def split(self, meters: float, back: bool = False) -> float:
+        peak = int(self._places.argmax())
+        if back:
+            return float(np.interp(-meters, -self._places[peak:], self._clock[peak:]))
+        return float(np.interp(meters, self._places[: peak + 1], self._clock[: peak + 1]))
+
+    @property
+    def finish(self) -> float:
+        return self.split(0, back=True)
+
+    def _runner(self, image, meters, time):
+        ahead = 0.6 * np.sign(self.position(time + 0.05) - meters or 1)
+        ball = tuple(int(v) for v in self.project(meters + ahead, 0.11, self.lane_offset))
+        cv2.circle(image, ball, 10, (240, 240, 240), -1, cv2.LINE_AA)
+        super()._runner(image, meters, time)

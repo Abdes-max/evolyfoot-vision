@@ -7,6 +7,7 @@ import pytest
 from evolyvision.advice import AdviceError, advise, build_request, compare, load_exercises
 from evolyvision.ai_advice import ask_advice
 from evolyvision.render import write_card
+from evolyvision.shuttle import ShuttleResult
 from evolyvision.sprint import SprintResult
 
 
@@ -137,3 +138,16 @@ def test_rules_accept_a_minimal_host_catalog(tmp_path):
     catalog = tmp_path / "c.json"
     catalog.write_text(json.dumps([{"id": "a", "categorie": "u10", "titre": "A"}]))
     assert [e["id"] for e in advise(build_request(sprint(), None, "u10", catalog))["exercices"]] == ["a"]
+
+
+def test_shuttle_decline_on_the_turn_gives_a_braking_exercise():
+    def shuttle(**changes):
+        values = dict(statut="ok", alertes=[], temps_total_s=10.0, demi_tour_s=3.5, temps_10m_s=3.0, vitesse_max_m_s=4.5,
+                      depart_video_s=3.0, images_par_seconde=60.0, erreur_plots_m=0.01)
+        return ShuttleResult(**values | changes)
+
+    first = advise(build_request(shuttle(), None, "u12"))
+    assert "demi-tour" in first["priorite"]
+    slower = advise(build_request(shuttle(demi_tour_s=3.9), shuttle(), "u12"))
+    assert "Demi-tour" in slower["constat"] and "tourner court" in slower["priorite"]
+    assert "freinage" in slower["exercices"][0]["raison"]

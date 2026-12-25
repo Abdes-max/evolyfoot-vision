@@ -36,8 +36,17 @@
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 
+- Aller-retour avec ballon (`shuttle.py`), sur le site et dans l'application : temps total, demi-tour, temps à 10 m, vitesse.
+  Sur 7 passages de synthèse, erreur maximale de 0,022 s. Chaque exercice a sa progression et son conseil.
+- Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
+  l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
+- Photo de profil de l'éducateur.
+- E-mails du compte par Brevo : confirmation d'adresse reçue pour de vrai le 25 décembre 2026.
+
 ## Pas encore vérifié
 
+- Aller-retour sur une vraie vidéo : aucune n'a encore été filmée.
+- Calibrage au doigt sur un vrai téléphone : essayé dans un navigateur seulement, l'alignement avec la vidéo reste à voir.
 - Précision sur de vraies vidéos. Sur trois sprints réels tenus à la main à 30 images/s, un seul est mesurable (10 m en
   2,42 s, 15 m en 3,24 s, passages conformes à l'image). Les autres sont refusés : départ coupé, et second enfant sur
   le parcours. Reste à comparer avec un chronométrage indépendant.
@@ -65,8 +74,7 @@
 7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
    Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Premier envoi
    reçu des deux côtés, politique de confidentialité (`/confidentialite/`) déclarée dans les deux consoles.
-8. Activer les e-mails du compte (confirmation, mot de passe oublié) : code prêt, réglages Brevo à mettre dans le `.env`
-   du serveur ([`mise-en-ligne.md`](mise-en-ligne.md), étape 2). Tester ensuite un vrai envoi.
+8. Tester « Mot de passe oublié » avec un vrai e-mail (la confirmation d'adresse fonctionne).
 9. Voir la charte violette et les onglets de l'application mobile sur un vrai téléphone.
 
 ## Plus tard

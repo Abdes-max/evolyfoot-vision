@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 
 from .calibration import CONE_METERS, LineCalibration
+from .exercises import Result
 from .sprint import SprintResult
 from .stabilise import steady_frames
 from .tracking import Track
@@ -19,26 +20,26 @@ def _text(image, text, origin, scale, color=WHITE):
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, int(scale * 2) + 1, cv2.LINE_AA)
 
 
-def write_annotated(source: Path, target: Path, track: Track, calibration: LineCalibration, result: SprintResult) -> None:
+def write_annotated(source: Path, target: Path, track: Track, calibration: LineCalibration, result: Result) -> None:
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)
-    splits = [(10, result.temps_10m_s), (15, result.temps_15m_s)]
+    passages = result.passages
 
     def frames():
         for time, image in steady_frames(source, track.camera):
             image = image.copy()
             for meters in CONE_METERS:
                 x, y = map(int, calibration.to_pixel(meters))
-                passed = any(meters == d and time - start >= s for d, s in splits)
+                passed = any(meters == cone and time - start >= moment for moment, cone, _ in passages)
                 cv2.line(image, (x, y), (x, y - height), GREEN if passed else WHITE, 2, cv2.LINE_AA)
                 _text(image, f"{meters:.0f} m", (x - 25, y + 35), 0.8)
             if time in track.boxes:
                 x, y, w, h = track.boxes[time]
                 cv2.rectangle(image, (x, y), (x + w, y + h), ORANGE, 2)
-            clock = min(max(0.0, time - start), result.temps_15m_s)
+            clock = min(max(0.0, time - start), passages[-1][0])
             _text(image, f"{clock:.2f} s", (30, 70), 2)
-            for row, (distance, split) in enumerate(splits):
-                if time - start >= split:
-                    _text(image, f"{distance} m : {split:.2f} s", (30, 120 + 45 * row), 1.1, GREEN)
+            for row, (moment, _, text) in enumerate(passages):
+                if time - start >= moment:
+                    _text(image, text, (30, 120 + 45 * row), 1.1, GREEN)
             yield time, image
 
     write_video(target, frames())

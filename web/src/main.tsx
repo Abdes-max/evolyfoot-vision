@@ -8,7 +8,8 @@ import { Compte, Confirmer, Connexion, Educateurs, Installation, MotDePasseOubli
 import { ChoixJoueur, Filmer } from "./Filmer";
 import { Joueurs, PageJoueur } from "./Joueurs";
 import { Menu } from "./Menu";
-import { NouveauSprint } from "./NouveauSprint";
+import { PASSAGES } from "./exercices";
+import { NouveauTest } from "./NouveauTest";
 import { PageTest } from "./PageTest";
 import { Tableau } from "./Tableau";
 import { Erreur, Page, useData } from "./ui";
@@ -45,12 +46,12 @@ function App() {
 }
 
 function Contenu({ hash, session, reload }: { hash: string; session: Session; reload: () => Promise<void> }) {
-  const [, page, id, suite] = hash.split("/");
+  const [, page, id = "", suite = ""] = hash.split("/");
   if (page === "joueur" && id) {
     if (suite === "filmer") return <Filmer joueurId={id} />;
-    return suite === "sprint" ? <NouveauSprint joueurId={id} /> : <PageJoueur id={id} />;
+    return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} />;
   }
-  if (page === "filmer") return id === "sprint" ? <ChoixJoueur id={id} /> : <Filmer />;
+  if (page === "filmer") return id in PASSAGES ? <ChoixJoueur id={id} /> : <Filmer />;
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
     if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} photo={session.photo} recharger={reload} />;

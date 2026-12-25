@@ -1,3 +1,4 @@
+import type { TestResume } from "./api";
 import { useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -20,6 +21,14 @@ export const nombre = (valeur: number, decimales = 2) => valeur.toFixed(decimale
 /** Une vitesse se lit en km/h ; l'API la donne en m/s. */
 export const enClair = (valeur: number, unite: string): [number, string] => (unite === "m/s" ? [valeur * 3.6, "km/h"] : [valeur, unite]);
 export const kmh = (valeur: number) => nombre(valeur * 3.6, 1);
+
+/** Le chiffre principal d'un test, et son détail ; rien tant que l'analyse n'est pas finie. */
+export type Resume = { valeur: string; unite: string; detail: string };
+export function resume(test: TestResume): Resume | null {
+  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: `demi-tour ${nombre(test.demi_tour_s!)} s` };
+  if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
+  return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
+}
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export function date(iso: string): string {
   const jour = new Date(iso);

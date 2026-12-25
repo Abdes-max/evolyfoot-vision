@@ -1,10 +1,19 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { TestResume } from "./api";
 
 export const nombre = (value: number, digits = 2) =>
   value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 /** Une vitesse se lit en km/h ; l'API la donne en m/s. */
 export const enClair = (value: number, unit: string): [number, string] => (unit === "m/s" ? [value * 3.6, "km/h"] : [value, unit]);
 export const kmh = (value: number) => nombre(value * 3.6, 1);
+
+/** Le chiffre principal d'un test, et son détail ; rien tant que l'analyse n'est pas finie. */
+export type Resume = { valeur: string; unite: string; detail: string };
+export function resume(test: TestResume): Resume | null {
+  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: `demi-tour ${nombre(test.demi_tour_s!)} s` };
+  if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
+  return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
+}
 export const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : "Une erreur est survenue. Réessaie.");
 

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, Erreur, kmh, nombre, Page, Texte, texteErreur, useDonnees } from "../ui";
+import { Bouton, Carte, Champ, Chargement, date, Erreur, Page, type Resume, resume, Texte, texteErreur, useDonnees } from "../ui";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
   const api = useApi();
@@ -19,8 +19,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           key={joueur.id}
           titre={joueur.surnom}
           detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? `, testé le ${date(joueur.dernier_test.cree_le)}` : "")}
-          temps={joueur.dernier_test?.temps_15m_s ?? null}
-          vitesse={joueur.dernier_test?.vitesse_max_m_s ?? null}
+          resultat={joueur.dernier_test && resume(joueur.dernier_test)}
           etat="Pas encore testé"
           onPress={() => ouvrirJoueur(joueur.id)}
         />
@@ -39,19 +38,19 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
   );
 }
 
-export function Ligne(props: { titre: string; detail: string; temps: number | null; vitesse: number | null; etat: string; douteux?: boolean; onPress: () => void }) {
+export function Ligne(props: { titre: string; detail: string; resultat: Resume | null; etat: string; douteux?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
         <Text style={styles.nom}>{props.titre}</Text>
         <Text style={styles.detail}>{props.detail}</Text>
       </View>
-      {props.temps === null || props.vitesse === null ? (
+      {!props.resultat ? (
         <Text style={styles.detail}>{props.etat}</Text>
       ) : (
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={styles.temps}>{kmh(props.vitesse)} km/h</Text>
-          <Text style={styles.detail}>({nombre(props.temps)} s)</Text>
+          <Text style={styles.temps}>{props.resultat.valeur} {props.resultat.unite}</Text>
+          <Text style={styles.detail}>({props.resultat.detail})</Text>
           {props.douteux ? <Text style={{ color: colors.warn, fontSize: 13 }}>À vérifier</Text> : null}
         </View>
       )}

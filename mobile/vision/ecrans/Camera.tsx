@@ -13,18 +13,22 @@ import {
   useMicrophonePermission,
   useVideoOutput,
 } from "react-native-vision-camera";
+import type { Passage, Point } from "../api";
 import { supprimerFichier } from "../envoi";
+import { PASSAGES } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Avancement, Bouton, Erreur, Texte } from "../ui";
 import { useEnvoi } from "../useEnvoi";
+import { Calibrage, enOrdre } from "./Calibrage";
 
 const CADENCE = 60;
-const APRES_BIP_MS = 9000; // réaction, 15 m d'un enfant lent et freinage
-const CHAMP_M = 19; // largeur filmée visée : 1 m avant le départ, 15 m de course, 3 m de freinage
+const CHAMP_M = 19; // largeur filmée visée : 15 m de course, 3 m pour finir de courir, 1 m de marge
 const BIP = require("../../assets/bip.wav");
 
 type Phase = "cadrage" | "attente" | "course" | "fin";
-type Props = { joueurId: string; fermer: () => void; ouvrirTest: (id: string) => void };
+/** Plots posés au doigt, gardés jusqu'à la fermeture de l'application : un seul calibrage par séance. Rien : repères prédéfinis. */
+let calibrage: Point[] | undefined;
+type Props = { joueurId: string; exercice: string; fermer: () => void; ouvrirTest: (id: string) => void };
 
 export function EcranCamera(props: Props) {
   const camera = useCameraPermission();
@@ -39,7 +43,7 @@ export function EcranCamera(props: Props) {
         <Texte>
           {bloquee
             ? "La caméra est refusée pour cette application. Autorise-la dans les réglages du téléphone."
-            : "La caméra filme le sprint. Le micro enregistre le bip, pour mesurer la réaction du joueur."}
+            : "La caméra filme le passage. Le micro enregistre le bip, pour mesurer la réaction du joueur."}
         </Texte>
         <Bouton
           genre="principal"
@@ -65,7 +69,7 @@ export function EcranCamera(props: Props) {
   return <Prise {...props} son={micro.hasPermission} />;
 }
 
-function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) {
+function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: boolean }) {
   useKeepAwake();
   const appareil = useCameraDevice("back");
   const sortie = useVideoOutput({ targetResolution: CommonResolutions.FHD_16_9, enableAudio: son, fileType: "mp4" });
@@ -76,6 +80,14 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [versLaGauche, setVersLaGauche] = useState(false);
+  const { avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const [plots, setPlots] = useState(calibrage);
+  const [reglage, setReglage] = useState(false);
+  function garder(nouveaux: Point[] | undefined) {
+    calibrage = nouveaux;
+    setPlots(nouveaux);
+    setReglage(false);
+  }
   const [erreur, setErreur] = useState<string>();
   const [video, setVideo] = useState<string>();
   const bip = useAudioPlayer(BIP);
@@ -138,7 +150,7 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
           bip.seekTo(0).catch(() => undefined);
           bip.play();
           setPhase("course");
-          minuteur.current = setTimeout(arreter, APRES_BIP_MS);
+          minuteur.current = setTimeout(arreter, apresBip);
         },
         3000 + Math.random() * 3000,
       );
@@ -161,7 +173,8 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
     return (
       <Relecture
         uri={video}
-        joueurId={joueurId}
+        passage={{ joueurId, exercice, plots }}
+        aVoir={aVoir}
         ouvrirTest={ouvrirTest}
         refaire={() => {
           setVideo(undefined);
@@ -192,7 +205,11 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
         onStopped={() => setPrete(false)}
         onError={() => setErreur("La caméra ne répond pas. Ferme cet écran, puis rouvre-le.")}
       />
-      <Reperes versLaGauche={versLaGauche} />
+      {plots ? (
+        <Calibrage plots={plots} deplacer={reglage ? setPlots : undefined} />
+      ) : (
+        <Reperes versLaGauche={versLaGauche} avant={avant} />
+      )}
       <View style={styles.haut}>
         <Text style={styles.pastille}>{cadence ? `${Math.round(cadence)} images/s` : "Caméra…"}</Text>
         {phase === "cadrage" ? <Bouton libelle="Fermer" onPress={fermer} /> : null}
@@ -204,17 +221,37 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
       ) : null}
       <View style={styles.bas}>
         {erreur ? <Erreur texte={erreur} /> : null}
-        {phase === "cadrage" ? (
+        {phase === "cadrage" && reglage && plots ? (
+          <>
+            <Text style={styles.consigne}>
+              {enOrdre(plots) ? "Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite." : "Les plots doivent se suivre : 0, 5, 10 puis 15 m."}
+            </Text>
+            <View style={styles.boutons}>
+              <Bouton libelle="Repères prédéfinis" onPress={() => garder(undefined)} />
+              <Bouton libelle="Inverser le sens" onPress={() => setPlots([...plots].reverse())} />
+              <Bouton genre="principal" libelle="Valider les plots" disabled={!enOrdre(plots)} onPress={() => garder(plots)} />
+            </View>
+          </>
+        ) : phase === "cadrage" ? (
           <>
             <Text style={styles.consigne}>
               {lente
                 ? "Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis."
-                : "Place chaque plot sur son repère, puis lance quand le joueur est prêt et immobile."}
+                : plots
+                  ? "Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile."
+                  : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
               {son ? "" : " Micro refusé : la réaction ne sera pas mesurée."}
             </Text>
             <View style={styles.boutons}>
-              <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((avant) => !avant)} />
-              <Bouton genre="principal" libelle="Lancer le sprint" disabled={!prete} onPress={lancer} />
+              <Bouton
+                libelle={plots ? "Refaire le calibrage" : "Placer les plots"}
+                onPress={() => {
+                  if (!plots) setPlots(METRES.map((metres) => [part(metres, avant, versLaGauche), 0.62]));
+                  setReglage(true);
+                }}
+              />
+              {plots ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
+              <Bouton genre="principal" libelle="Lancer le départ" disabled={!prete} onPress={lancer} />
             </View>
           </>
         ) : (
@@ -233,30 +270,34 @@ function Prise({ joueurId, fermer, ouvrirTest, son }: Props & { son: boolean }) 
   );
 }
 
+const METRES = [0, 5, 10, 15];
+/** Place d'un repère prédéfini, en part de la largeur de l'image. */
+function part(metres: number, avant: number, versLaGauche: boolean) {
+  const place = (metres + avant) / CHAMP_M;
+  return versLaGauche ? 1 - place : place;
+}
+
 /** Où doivent tomber les plots dans l'image, calés sur le cadre 16:9 réellement filmé. */
-function Reperes({ versLaGauche }: { versLaGauche: boolean }) {
+function Reperes({ versLaGauche, avant }: { versLaGauche: boolean; avant: number }) {
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const largeur = Math.min(zone.width, (zone.height * 16) / 9);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.milieu]} onLayout={(e) => setZone(e.nativeEvent.layout)}>
       <View style={{ width: largeur, height: (largeur * 9) / 16 }}>
-        {[0, 5, 10, 15].map((metres) => {
-          const part = (metres + 1) / CHAMP_M;
-          return (
-            <View key={metres} style={[styles.repere, { left: `${(versLaGauche ? 1 - part : part) * 100}%` }]}>
-              <Text style={styles.metres}>{metres} m</Text>
-              <View style={styles.trait} />
-            </View>
-          );
-        })}
+        {METRES.map((metres) => (
+          <View key={metres} style={[styles.repere, { left: `${part(metres, avant, versLaGauche) * 100}%` }]}>
+            <Text style={styles.metres}>{metres} m</Text>
+            <View style={styles.trait} />
+          </View>
+        ))}
       </View>
     </View>
   );
 }
 
-function Relecture(props: { uri: string; joueurId: string; ouvrirTest: (id: string) => void; refaire: () => void }) {
+function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrirTest: (id: string) => void; refaire: () => void }) {
   const { uri } = props;
-  const { part, erreur, envoyer } = useEnvoi(props.joueurId, props.ouvrirTest);
+  const { part, erreur, envoyer } = useEnvoi(props.passage, props.ouvrirTest);
   const lecteur = useVideoPlayer(uri, (l) => {
     l.loop = true;
     l.play();
@@ -270,7 +311,7 @@ function Relecture(props: { uri: string; joueurId: string; ouvrirTest: (id: stri
         {erreur ? <Erreur texte={erreur} /> : null}
         {part === undefined ? (
           <>
-            <Text style={styles.consigne}>Le joueur et les 4 plots sont visibles du départ au plot 15 m ?</Text>
+            <Text style={styles.consigne}>Le joueur et les 4 plots sont visibles {props.aVoir} ?</Text>
             <View style={styles.boutons}>
               <Bouton libelle="Refaire" onPress={props.refaire} />
               <Bouton genre="principal" libelle="Envoyer" onPress={() => void envoyer(uri)} />

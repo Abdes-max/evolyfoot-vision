@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
-import { exercice } from "./exercices";
-import { date, Erreur, kmh, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
+import { EXERCICES, exercice } from "./exercices";
+import { date, Erreur, kmh, nombre, Page, resume, Supprimer, texteErreur, useData } from "./ui";
 
 export function Joueurs({ ajouter }: { ajouter: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
@@ -24,8 +24,8 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                 </span>
                 {joueur.dernier_test ? (
                   <span className="temps">
-                    {kmh(joueur.dernier_test.vitesse_max_m_s)}
-                    <small> km/h ({nombre(joueur.dernier_test.temps_15m_s)} s)</small>
+                    {resume(joueur.dernier_test)?.valeur}
+                    <small> {resume(joueur.dernier_test)?.unite} ({resume(joueur.dernier_test)?.detail})</small>
                   </span>
                 ) : (
                   <small>Pas encore testé</small>
@@ -94,13 +94,13 @@ const ETAPES = { plots: "Plots à placer", analyse: "Analyse en cours", echec: "
 export function PageJoueur({ id }: { id: string }) {
   const { data: joueur, error, reload } = useData(() => api.joueur(id), id);
   if (!joueur) return <Page titre="Joueur" retour="#/joueurs">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
-  const fiables = joueur.tests.filter((test) => test.fiable && test.temps_15m_s !== null);
+  const fiables = EXERCICES.map(({ id }) => joueur.tests.filter((test) => test.fiable && test.exercice === id));
   return (
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/joueurs">
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
         Filmer un test
       </a>
-      {fiables.length > 1 && <Progression tests={fiables} />}
+      {fiables.map((tests) => tests.length > 1 && <Progression key={tests[0].exercice} tests={tests} />)}
       {joueur.tests.length === 0 ? (
         <p className="vide">Aucun test. Le premier servira de point de départ.</p>
       ) : (
@@ -114,13 +114,13 @@ export function PageJoueur({ id }: { id: string }) {
                     <strong>{exercice(test.exercice).nom}</strong>
                     <small>{date(test.cree_le)}</small>
                   </span>
-                  {test.temps_15m_s === null ? (
+                  {!resume(test) ? (
                     <small>{ETAPES[test.etape]}</small>
                   ) : (
                     <span className="temps">
                       {!test.fiable && <small className="douteux">À vérifier </small>}
-                      {kmh(test.vitesse_max_m_s!)}
-                      <small> km/h ({nombre(test.temps_15m_s)} s)</small>
+                      {resume(test)!.valeur}
+                      <small> {resume(test)!.unite} ({resume(test)!.detail})</small>
                     </span>
                   )}
                 </a>
@@ -141,25 +141,32 @@ export function PageJoueur({ id }: { id: string }) {
   );
 }
 
-/** Vitesse maximale des derniers tests fiables. */
+/** Derniers tests fiables d'un exercice : la vitesse d'un sprint, le temps d'un aller-retour. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
-  const record = Math.max(...tests.map((test) => test.vitesse_max_m_s!));
+  const sprint = tests[0].exercice === "sprint";
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : test.temps_total_s!);
+  const record = sprint ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
+  const part = (test: TestResume) => (sprint ? valeur(test) / record : record / valeur(test));
   return (
     <section className="carte">
-      <h2>Vitesse maximale</h2>
+      <h2>{sprint ? "Vitesse maximale" : exercice(tests[0].exercice).nom}</h2>
       <ol className="progression">
         {recents.map((test) => (
           <li key={test.id}>
             <small>{new Date(test.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small>
             <span className="piste">
-              <span className={test.vitesse_max_m_s === record ? "barre record" : "barre"} style={{ width: `${(test.vitesse_max_m_s! / record) * 100}%` }} />
+              <span className={part(test) === 1 ? "barre record" : "barre"} style={{ width: `${part(test) * 100}%` }} />
             </span>
-            <strong>{kmh(test.vitesse_max_m_s!)} km/h <small>({nombre(test.temps_15m_s!)} s)</small></strong>
+            <strong>
+              {resume(test)!.valeur} {resume(test)!.unite} <small>({resume(test)!.detail})</small>
+            </strong>
           </li>
         ))}
       </ol>
-      <p className="note">Entre parenthèses, le temps à 15 m. Record : {kmh(record)} km/h.</p>
+      <p className="note">
+        {sprint ? `Entre parenthèses, le temps à 15 m. Record : ${kmh(record)} km/h.` : `Temps total. Record : ${nombre(record)} s.`}
+      </p>
     </section>
   );
 }

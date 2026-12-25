@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import type { Passage } from "./api";
 import { useApi } from "./contexte";
 import { envoyerVideo, supprimerFichier } from "./envoi";
 import { texteErreur } from "./ui";
 
 /** Envoi d'une vidéo : la copie locale est supprimée une fois reçue par le serveur, gardée en cas d'échec pour réessayer. */
-export function useEnvoi(joueurId: string, fini: (testId: string) => void) {
+export function useEnvoi(passage: Passage, fini: (testId: string) => void) {
   const api = useApi();
   const [part, setPart] = useState<number>();
   const [erreur, setErreur] = useState<string>();
@@ -22,7 +23,7 @@ export function useEnvoi(joueurId: string, fini: (testId: string) => void) {
     setErreur(undefined);
     setPart(0);
     try {
-      envoi.current = envoyerVideo(api, joueurId, uri, (valeur) => !parti.current && setPart(valeur));
+      envoi.current = envoyerVideo(api, passage, uri, (valeur) => !parti.current && setPart(valeur));
       const test = await envoi.current.fini;
       supprimerFichier(uri);
       if (!parti.current) fini(test.id);

@@ -5,5 +5,5 @@ export { EcranCamera } from "./ecrans/Camera";
 export { EcranChoixJoueur, EcranFilmer } from "./ecrans/Filmer";
 export { EcranJoueur } from "./ecrans/Joueur";
 export { EcranJoueurs } from "./ecrans/Joueurs";
-export { EcranSprint } from "./ecrans/Sprint";
+export { EcranPassage } from "./ecrans/Passage";
 export { EcranTest } from "./ecrans/Test";

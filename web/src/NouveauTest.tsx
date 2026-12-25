@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api, envoyerVideo } from "./api";
+import { exercice as trouver, PASSAGES } from "./exercices";
 import { Erreur, nombre, Page, texteErreur, useData } from "./ui";
 
-export function NouveauSprint({ joueurId }: { joueurId: string }) {
+export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
   const [part, setPart] = useState<number>();
   const [error, setError] = useState<string>();
@@ -13,7 +14,7 @@ export function NouveauSprint({ joueurId }: { joueurId: string }) {
     setError(undefined);
     setPart(0);
     try {
-      envoi.current = envoyerVideo(joueurId, video, setPart);
+      envoi.current = envoyerVideo(joueurId, exercice, video, setPart);
       const test = await envoi.current.fini;
       location.replace(`#/test/${test.id}`);
     } catch (reason) {
@@ -23,26 +24,30 @@ export function NouveauSprint({ joueurId }: { joueurId: string }) {
   }
 
   return (
-    <Page titre="Sprint 15 m" sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
+    <Page titre={trouver(exercice).nom} sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
       {chargement && <Erreur texte={chargement} />}
-      <section className="carte">
-        <h2>Comment filmer, en 53 s</h2>
-        <video className="tutoriel" src="/tutoriel-sprint.mp4" poster="/tutoriel-sprint.jpg" controls playsInline preload="none" />
-      </section>
+      {exercice === "sprint" && (
+        <section className="carte">
+          <h2>Comment filmer, en 53 s</h2>
+          <video className="tutoriel" src="/tutoriel-sprint.mp4" poster="/tutoriel-sprint.jpg" controls playsInline preload="none" />
+        </section>
+      )}
       <section className="carte">
         <h2>Avant de filmer</h2>
-        <Terrain />
+        <Terrain retour={exercice === "aller-retour"} />
         <ul className="consignes">
           <li>4 plots orange ou de couleur vive, alignés, mesurés au mètre ruban : 0, 5, 10 et 15 m.</li>
           <li>Téléphone à l'horizontale sur trépied, à 14 m, face au milieu. Il ne bouge plus.</li>
-          <li>1080p à 60 images/s. Les 4 plots et 3 m après le dernier sont visibles.</li>
-          <li>Le joueur reste immobile 2 s, part au bip, court le long des plots et freine après 15 m.</li>
+          <li>1080p à 60 images/s.</li>
+          {PASSAGES[exercice].consignes.map((consigne) => (
+            <li key={consigne}>{consigne}</li>
+          ))}
           <li>Personne d'autre dans l'image.</li>
         </ul>
       </section>
       <Bip />
       <section className="carte">
-        <h2>Vidéo du sprint</h2>
+        <h2>Vidéo du passage</h2>
         <p>Filme avec l'appareil photo du téléphone, puis choisis la vidéo ici.</p>
         {error && <Erreur texte={error} />}
         {part === undefined ? (
@@ -110,20 +115,24 @@ function Bip() {
 }
 
 /** Le terrain vu de dessus, à l'échelle : 1 m = 16 unités. */
-function Terrain() {
-  const x = (m: number) => 24 + m * 16;
+function Terrain({ retour }: { retour: boolean }) {
+  const x = (m: number) => (retour ? 56 : 24) + m * 16;
   return (
     <svg className="terrain" viewBox="0 0 330 292" role="img" aria-label="Plots à 0, 5, 10 et 15 m ; téléphone à 14 m, face au milieu">
-      <path d={`M${x(7.5)} 258 L${x(-1)} 34 H${x(18)} Z`} className="champ" />
+      <path d={`M${x(7.5)} 258 L${x(retour ? -3 : -1)} 34 H${x(retour ? 16 : 18)} Z`} className="champ" />
       <line x1={x(0)} y1="34" x2={x(15)} y2="34" className="ligne" />
-      <line x1={x(15)} y1="34" x2={x(18)} y2="34" className="ligne pointille" />
+      {retour ? (
+        <path d={`M${x(15)} 34 h8 v16 H${x(-2)} m7 -5 l-7 5 l7 5`} fill="none" className="ligne pointille" />
+      ) : (
+        <line x1={x(15)} y1="34" x2={x(18)} y2="34" className="ligne pointille" />
+      )}
       {[0, 5, 10, 15].map((m) => (
         <g key={m}>
           <circle cx={x(m)} cy="34" r="6" className="plot" />
           <text x={x(m)} y="18">{m} m</text>
         </g>
       ))}
-      <line x1={x(7.5)} y1="46" x2={x(7.5)} y2="248" className="cote" />
+      <line x1={x(7.5)} y1="58" x2={x(7.5)} y2="248" className="cote" />
       <text x={x(7.5) + 24} y="152">14 m</text>
       <rect x={x(7.5) - 16} y="256" width="32" height="8" rx="2" className="telephone" />
       <text x={x(7.5)} y="284">téléphone</text>

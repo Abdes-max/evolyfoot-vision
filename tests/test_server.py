@@ -4,7 +4,7 @@ from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
-from synthetic import Scene
+from synthetic import Scene, Shuttle
 
 from evolyvision import server
 from evolyvision.sprint import SprintResult
@@ -67,7 +67,7 @@ def test_unseen_cones_are_placed_by_hand(client, player, tmp_path):
     test = client.post(f"/api/joueurs/{player['id']}/tests", content=scene.write(tmp_path / "s.mp4").read_bytes()).json()
     url = f"/api/tests/{test['id']}"
     test = finish(client, url)
-    assert test["etape"] == "echec" and "reconnus" in test["erreur"] and test["taille_image"] == [1920, 1080]
+    assert test["etape"] == "plots" and test["taille_image"] == [1920, 1080]
     assert client.get(f"{url}/image").headers["content-type"] == "image/jpeg"
     assert client.post(f"{url}/analyse", json={"plots": scene.cones}).status_code == 202
     assert finish(client, url)["etape"] == "termine"
@@ -97,7 +97,7 @@ def test_unreadable_video_is_refused_and_removed(client, player, tmp_path):
 def test_failed_analysis_explains_why_and_can_be_retried(client, player, tmp_path, monkeypatch):
     def refuse(*_):
         raise server.VideoError("Plots incohérents.")
-    monkeypatch.setattr(server, "analyse_sprint", refuse)
+    monkeypatch.setitem(server.EXERCISES, "sprint", (SprintResult, refuse))
     store = Store(tmp_path / "donnees")
     store.add_test("t", player["id"])
     for _ in range(2):
@@ -146,3 +146,25 @@ def test_ancienne_base_les_tests_deviennent_des_sprints(tmp_path):
         db.execute("INSERT INTO tests (id, joueur_id, cree_le, etape) VALUES ('t', 'j', '2026-12-25', 'plots')")
     assert Store(tmp_path).test("t")["exercice"] == "sprint"
     assert Store(tmp_path).test("t")["exercice"] == "sprint"  # une seconde ouverture ne change rien
+
+
+def test_shuttle_uses_the_cones_placed_on_the_camera(client, player, tmp_path):
+    finished(tmp_path / "donnees", player["id"], "sprint")
+    scene = Shuttle(visible_cones=False)
+    plots = [share for x, y in scene.cones for share in (x / 1920, y / 1080)]
+    test = client.post(f"/api/joueurs/{player['id']}/tests", params={"exercice": "aller-retour", "plots": plots},
+                       content=scene.write(tmp_path / "s.mp4").read_bytes()).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine" and test["exercice"] == "aller-retour", test
+    rows = {row["cle"]: row for row in test["mesures"]}
+    assert set(rows) == {"temps_total_s", "demi_tour_s", "temps_10m_s", "vitesse_max_m_s"}
+    assert rows["temps_total_s"]["valeur"] == pytest.approx(scene.finish, abs=0.05)
+    assert rows["vitesse_max_m_s"]["evolution"] is None  # jamais comparée à celle d'un sprint
+    assert test["fiable"] and "Premier test" in test["conseil"]["constat"]
+    summary = client.get("/api/joueurs").json()[0]
+    assert summary["dernier_test"]["temps_total_s"] and summary["evolution"] is None
+
+
+@pytest.mark.parametrize("query", [{"exercice": "tir"}, {"plots": [0.1, 0.5]}, {"plots": [2, 0.5] * 4}])
+def test_invalid_test_settings_are_refused(client, player, query):
+    assert client.post(f"/api/joueurs/{player['id']}/tests", params=query, content=b"x").status_code == 422

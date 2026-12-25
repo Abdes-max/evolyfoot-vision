@@ -86,6 +86,12 @@ et tir restent évalués par le coach.
 - Le joueur court sur la ligne des plots, à 25 cm au plus. Sur nos essais de synthèse (caméra à
   14 m), un décalage de 50 cm fausse le temps à 15 m de 0,05 s, et de 1 m de 0,10 s.
 - Joueur immobile au moins 2 s avant le départ ; aucune autre personne sur le parcours.
+- Aller-retour avec ballon : mêmes quatre plots que le sprint, 3 m filmés avant le plot de départ. Départ immobile au plot
+  0, ballon au pied ; contourner le plot 15 m ; franchir le plot 0 sans ralentir. Temps total du premier mouvement au
+  retour à 0 m. Demi-tour : du plot 10 m à l'aller au plot 10 m au retour, comme dans le test « 505 » (à valider par un éducateur).
+  Le ballon n'est pas suivi : le coach refait le passage s'il s'échappe.
+- Plots posés sur la caméra du téléphone, au choix : repères prédéfinis, ou quatre croix placées au doigt une fois par séance.
+  Le repérage automatique affine ces croix ; s'il trouve les plots ailleurs, le test est « à vérifier ».
 - Slalom : tracé et distances à fixer avant le tournage, puis à ne plus changer.
 - Départ du sprint au bip, émis près du téléphone et enregistré dans la vidéo. Le chrono part au premier mouvement ; la réaction
   (du bip au premier mouvement) est affichée à part.
@@ -114,7 +120,7 @@ s'affichent à côté, dans un type d'enregistrement distinct.
   Licence de chaque modèle et jeu de données vérifiée avant usage ; pas de YOLO sous AGPL.
 - **Prototype** : simple commande qui prend une vidéo et rend un JSON et une vidéo annotée.
 - **Application (première version)** : pages web React pour téléphone, API FastAPI et base SQLite, sur
-  une seule machine. Sprint seulement. Un compte par éducateur, qui ne voit que ses joueurs.
+  une seule machine. Sprint et aller-retour avec ballon. Un compte par éducateur, qui ne voit que ses joueurs.
 - **Machine** : le VPS (4 cœurs, sans GPU) sert aux essais ; temps de calcul à mesurer.
 - **Application hôte (EvolyFoot ou autre)** : échange par API avec un identifiant opaque. Le service d'analyse ne reçoit
   ni nom, ni photo, ni date de naissance.

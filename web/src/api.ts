@@ -3,17 +3,17 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null };
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
 export type Evolution = "progrès" | "recul" | "stable";
-/** `evolution` : vitesse maximale du dernier test fiable, comparée au précédent. */
+/** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
 export type JoueurListe = JoueurDetail & {
-  dernier_test: (TestResume & { temps_15m_s: number; vitesse_max_m_s: number }) | null;
+  dernier_test: TestResume | null;
   evolution: Evolution | null;
 };
 
 export type Mesure = {
-  cle: "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
+  cle: "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
   famille: string;
   libelle: string;
   unite: string;
@@ -32,8 +32,8 @@ export type Conseil = {
 };
 export type Test = {
   id: string;
-  joueur_id: string;
   exercice: string;
+  joueur_id: string;
   joueur: string;
   cree_le: string;
   etape: Etape;
@@ -113,7 +113,7 @@ export const api = {
 };
 
 /** XMLHttpRequest, car fetch ne donne pas l'avancement d'un envoi. */
-export function envoyerVideo(joueurId: string, video: File, avancement: (part: number) => void) {
+export function envoyerVideo(joueurId: string, exercice: string, video: File, avancement: (part: number) => void) {
   const request = new XMLHttpRequest();
   const fini = new Promise<Test>((resolve, reject) => {
     request.upload.onprogress = (event) => event.lengthComputable && avancement(event.loaded / event.total);
@@ -122,7 +122,7 @@ export function envoyerVideo(joueurId: string, video: File, avancement: (part: n
       request.status < 300 ? resolve(JSON.parse(request.responseText)) : reject(new Error(message(request.responseText)));
     };
     request.onerror = () => reject(new Error(HORS_LIGNE));
-    request.open("POST", `/api/joueurs/${joueurId}/tests`);
+    request.open("POST", `/api/joueurs/${joueurId}/tests?exercice=${exercice}`);
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.send(video);
   });

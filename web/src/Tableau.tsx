@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { api, type Evolution, type JoueurListe } from "./api";
 import { EXERCICES, exercice } from "./exercices";
-import { date, Erreur, kmh, nombre, Page, useData } from "./ui";
+import { date, Erreur, kmh, nombre, Page, resume, useData } from "./ui";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
 const TENDANCES: { cle: Evolution; nom: string; classe: string }[] = [
@@ -29,7 +29,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
   const recents = joueurs.filter((joueur) => joueur.dernier_test && joueur.dernier_test.cree_le >= limite);
   const aTester = joueurs.filter((joueur) => !recents.includes(joueur));
   const records = joueurs
-    .map((joueur) => ({ joueur, vitesse: Math.max(0, ...joueur.tests.filter((test) => test.fiable).map((test) => test.vitesse_max_m_s!)) }))
+    .map((joueur) => ({ joueur, vitesse: Math.max(0, ...joueur.tests.filter((test) => test.fiable && test.exercice === "sprint").map((test) => test.vitesse_max_m_s!)) }))
     .filter(({ vitesse }) => vitesse > 0)
     .sort((a, b) => b.vitesse - a.vitesse);
   const suivis = joueurs.filter((joueur) => joueur.evolution);
@@ -166,8 +166,8 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
                     </small>
                   </span>
                   <span className="temps">
-                    {kmh(test.vitesse_max_m_s!)}
-                    <small> km/h ({nombre(test.temps_15m_s!)} s)</small>
+                    {resume(test)?.valeur}
+                    <small> {resume(test)?.unite} ({resume(test)?.detail})</small>
                   </span>
                 </a>
               </li>

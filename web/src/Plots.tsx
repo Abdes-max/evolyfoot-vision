@@ -2,6 +2,8 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { Point } from "./api";
 
 const METRES = [0, 5, 10, 15];
+/** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
+let derniers: { plots: Point[]; w: number; h: number } | undefined;
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
 
 /** Pointage des 4 plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
@@ -59,7 +61,11 @@ export function Plots({ image, valider, occupe }: { image: string; valider: (plo
           alt="Première image de la vidéo"
           draggable={false}
           onError={() => setCassee(true)}
-          onLoad={(e) => setTaille({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+            setTaille({ w, h });
+            if (derniers?.w === w && derniers.h === h) setPlots(derniers.plots);
+          }}
         />
         {taille &&
           plots.map(
@@ -112,7 +118,10 @@ export function Plots({ image, valider, occupe }: { image: string; valider: (plo
           Les plots ne se suivent pas dans l'ordre 0, 5, 10, 15 m. Corrige celui qui est mal placé.
         </p>
       )}
-      <button className="principal" disabled={places.length < 4 || !ordre || occupe} onClick={() => valider(places)}>
+      <button className="principal" disabled={places.length < 4 || !ordre || occupe} onClick={() => {
+        if (taille) derniers = { plots: places, ...taille };
+        valider(places);
+      }}>
         Lancer l'analyse
       </button>
     </section>

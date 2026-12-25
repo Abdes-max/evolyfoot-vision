@@ -246,3 +246,4 @@ a:hover, button:hover:not(:disabled) { filter: brightness(1.15); }
   .tableau > :nth-child(n + 3) { grid-column: span 2; }
   .tableau > :nth-child(n + 6) { grid-column: span 3; }
 }
+.course li small { white-space: nowrap; }

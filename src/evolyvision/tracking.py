@@ -24,6 +24,7 @@ class Track:
     crowded_ratio: float
     size: tuple[int, int] = field(default=(0, 0))
     camera: dict[float, np.ndarray] = field(default_factory=dict)  # recalage appliqué, vide si téléphone fixe
+    notes: list[str] = field(default_factory=list)  # alertes sur les plots, à joindre au résultat
 
 
 def _region(calibration: LineCalibration, height: int) -> slice:
