@@ -103,6 +103,7 @@ export function Connexion({ reussie }: { reussie: () => Promise<void> }) {
         <MotDePasse value={motDePasse} change={setMotDePasse} />
       </Formulaire>
       <p className="note">Pas de compte, ou mot de passe oublié : demande à l'administrateur.</p>
+      <p className="note"><a href="/confidentialite/">Politique de confidentialité</a></p>
     </Page>
   );
 }
@@ -137,6 +138,7 @@ export function Compte({ email, admin, quitte }: { email: string; admin: boolean
       }).catch((reason) => setError(texteErreur(reason)))}>
         Se déconnecter
       </button>
+      <p className="note"><a href="/confidentialite/">Politique de confidentialité</a></p>
     </Page>
   );
 }
