@@ -20,7 +20,7 @@ Ajouter deux enregistrements, sans toucher aux autres :
 
 ## 2. Application (en root sur le VPS)
 
-    mkdir -p /opt/evolyvision && cd /opt/evolyvision
+    mkdir -p /docker/evolyfoot-vision && cd /docker/evolyfoot-vision
     curl -fsSLO https://raw.githubusercontent.com/Abdes-max/evolyfoot-vision/main/compose.yaml
     (umask 077; echo "EVOLYVISION_MOT_DE_PASSE=$(openssl rand -hex 12)" > .env)
     docker compose up -d --wait
@@ -35,7 +35,7 @@ Changer le mot de passe : modifier `.env`, puis `docker compose up -d`. Tout le 
     	request_body {
     		max_size 500MiB
     	}
-    	reverse_proxy evolyvision-app:8200
+    	reverse_proxy evolyfoot-vision-app:8200
     }
 
 Un redémarrage de Caddy coupe tous les sites quelques secondes ; un rechargement (`caddy reload`) non.
@@ -44,13 +44,13 @@ Un redémarrage de Caddy coupe tous les sites quelques secondes ; un rechargemen
 
 Chaque push sur `main` publie une nouvelle image si la CI passe. Puis, sur le VPS :
 
-    cd /opt/evolyvision && docker compose pull && docker compose up -d --wait
+    cd /docker/evolyfoot-vision && docker compose pull && docker compose up -d --wait
 
 Une analyse en cours à ce moment-là est interrompue et doit être relancée.
 
 ## Tout retirer
 
-`docker compose down` dans `/opt/evolyvision` (les données restent ; `down -v` les efface), puis enlever
+`docker compose down` dans `/docker/evolyfoot-vision` (les données restent ; `down -v` les efface), puis enlever
 le bloc Caddy et les deux lignes DNS.
 
 ## Pas encore en place

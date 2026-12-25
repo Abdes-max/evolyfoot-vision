@@ -1,11 +1,11 @@
 # Mise en ligne sur le VPS partagé, à côté d'EvolyFoot et sans rien partager avec lui, sauf le réseau
 # `edge` où le Caddy commun joint chaque site par son nom de conteneur. Voir docs/mise-en-ligne.md.
-name: evolyvision
+name: evolyfoot-vision
 
 services:
   app:
     image: ghcr.io/abdes-max/evolyfoot-vision:latest
-    container_name: evolyvision-app
+    container_name: evolyfoot-vision-app
     restart: unless-stopped
     init: true
     environment:
