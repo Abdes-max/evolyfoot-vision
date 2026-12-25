@@ -57,6 +57,10 @@ button:disabled { opacity: .45; cursor: default; }
 .temps { font: 700 28px/1 var(--titre); }
 .temps small { font: 15px system-ui, sans-serif; }
 .liste .douteux { color: var(--alerte); }
+.provisoire { font: 600 22px/1.4 ui-monospace, monospace; user-select: all; overflow-wrap: anywhere; margin: 6px 0 10px; }
+.educateur { padding: 14px 20px; }
+.educateur strong { overflow-wrap: anywhere; }
+.educateur > .actions { display: grid; gap: 4px; margin-top: 8px; }
 .vide { padding: 28px 0; color: var(--discret); }
 .erreur, .alerte { border-radius: 14px; padding: 14px 18px; background: var(--danger-fond); }
 .erreur > :last-child, .alerte > :last-child { margin-bottom: 0; }
@@ -67,7 +71,7 @@ form { display: grid; gap: 16px; }
 form h2 { margin: 0; }
 form label { display: grid; gap: 6px; font-weight: 600; }
 form label small { font-weight: 400; }
-input:not([type]), input[type="password"] { width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid var(--trait); border-radius: 12px;
+input:not([type]), input[type="password"], input[type="email"] { width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid var(--trait); border-radius: 12px;
   background: var(--fond); color: inherit; font: inherit; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
 legend { font-weight: 600; padding: 0; }

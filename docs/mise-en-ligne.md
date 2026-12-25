@@ -1,7 +1,7 @@
 # Mise en ligne sur vision.evolyfoot.com
 
 L'application tourne sur le même VPS qu'EvolyFoot, dans son propre conteneur, avec ses propres données
-et son propre mot de passe. Rien ne change dans le dépôt, la base ni les conteneurs d'EvolyFoot.
+et ses propres comptes. Rien ne change dans le dépôt, la base ni les conteneurs d'EvolyFoot.
 
 Points communs, et ce qui protège EvolyFoot :
 
@@ -24,9 +24,10 @@ Ajouter deux enregistrements, sans toucher aux autres :
     curl -fsSLO https://raw.githubusercontent.com/Abdes-max/evolyfoot-vision/main/compose.yaml
     (umask 077; echo "EVOLYVISION_MOT_DE_PASSE=$(openssl rand -hex 12)" > .env)
     docker compose up -d --wait
-    cat .env    # le mot de passe à saisir dans l'application
+    cat .env    # le code d'installation, demandé une seule fois pour créer le compte administrateur
 
-Changer le mot de passe : modifier `.env`, puis `docker compose up -d`. Tout le monde est déconnecté.
+Les mots de passe se changent dans l'application : « Mon compte », ou « Gérer les éducateurs » pour en donner un
+nouveau à quelqu'un. Tant que le compte administrateur n'existe pas, toute personne qui a le code peut le créer.
 
 ## 3. Caddy (dans le dépôt qui gère le Caddy commun)
 

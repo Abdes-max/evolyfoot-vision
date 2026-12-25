@@ -37,9 +37,12 @@ export type Test = {
   mesures?: Mesure[];
   fiable?: boolean;
 };
+export type Session = { etat: "local" | "installation" | "deconnecte" } | { etat: "connecte"; email: string; admin: boolean };
+export type Educateur = { id: string; email: string; admin: boolean; cree_le: string; joueurs: number };
+export type Acces = { id: string; email: string; mot_de_passe: string };
 export type Point = [number, number];
 
-/** Émis quand le serveur demande le mot de passe. */
+/** Émis quand le serveur ne reconnaît plus la session. */
 export const DECONNECTE = "deconnecte";
 
 const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
@@ -63,13 +66,21 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
     throw new Error(HORS_LIGNE);
   });
   const text = await answer.text();
-  if (answer.status === 401 && path !== "/connexion") dispatchEvent(new Event(DECONNECTE));
+  if (answer.status === 401) dispatchEvent(new Event(DECONNECTE));
   if (!answer.ok) throw new Error(message(text));
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
-  connexion: (mot_de_passe: string) => call<void>("/connexion", "POST", { mot_de_passe }),
+  session: () => call<Session>("/session"),
+  installer: (code: string, email: string, mot_de_passe: string) => call<void>("/installation", "POST", { code, email, mot_de_passe }),
+  connexion: (email: string, mot_de_passe: string) => call<void>("/connexion", "POST", { email, mot_de_passe }),
+  deconnexion: () => call<void>("/session", "DELETE"),
+  changerMotDePasse: (actuel: string, nouveau: string) => call<void>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
+  educateurs: () => call<Educateur[]>("/educateurs"),
+  ajouterEducateur: (email: string) => call<Acces>("/educateurs", "POST", { email }),
+  nouveauMotDePasse: (id: string) => call<Acces>(`/educateurs/${id}/mot-de-passe`, "POST"),
+  supprimerEducateur: (id: string) => call<void>(`/educateurs/${id}`, "DELETE"),
   joueurs: () => call<JoueurListe[]>("/joueurs"),
   joueur: (id: string) => call<JoueurDetail>(`/joueurs/${id}`),
   ajouterJoueur: (surnom: string, categorie: Categorie) => call<Joueur>("/joueurs", "POST", { surnom, categorie }),

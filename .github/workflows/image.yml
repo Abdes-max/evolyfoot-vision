@@ -46,7 +46,7 @@ jobs:
           app() { docker run --rm --network edge curlimages/curl:8.16.0 -s "$@"; }
           app http://evolyfoot-vision-app:8200/ | grep -q '<div id="root">'
           test "$(app -o /dev/null -w '%{http_code}' http://evolyfoot-vision-app:8200/api/joueurs)" = 401
-          test "$(app -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"mot_de_passe":"mot-de-passe-de-la-ci"}' http://evolyfoot-vision-app:8200/api/connexion)" = 204
+          test "$(app -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"code":"mot-de-passe-de-la-ci","email":"ci@example.org","mot_de_passe":"mot-de-passe-de-la-ci"}' http://evolyfoot-vision-app:8200/api/installation)" = 204
           # Analyse complète dans le conteneur, avec ses limites de mémoire et de processeur.
           pip install -q numpy opencv-python-headless av
           PYTHONPATH=src:tests python -c "from pathlib import Path; from synthetic import Scene; s = Scene(top_speed=7.6); s.write(Path('/tmp/s.mp4')); print(' '.join(f'{x},{y}' for x, y in s.cones))" > /tmp/plots

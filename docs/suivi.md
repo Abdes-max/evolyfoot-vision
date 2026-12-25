@@ -9,7 +9,8 @@
 - Projet séparé d'EvolyFoot, dans son propre dépôt, mais intégrable : aucune dépendance de code.
 - L'analyse vidéo est du calcul classique. L'IA ne sert qu'au conseil au coach, en option (`--ia`) ;
   par défaut, le conseil vient de règles gratuites, sur les 13 exercices.
-- Premiers essais avec des adultes.
+- Premiers essais prévus avec des adultes. Le 25 décembre 2026, premières vidéos d'enfants (U8 et U10) fournies par
+  l'utilisateur : accord des parents nécessaire, vidéos jamais dans Git.
 - Dépôt public depuis le 25 décembre 2026. Ne jamais y ajouter de vidéo, d'image ni de résultat de
   joueur : `videos/` et `resultats/` restent exclus de Git.
 
@@ -21,14 +22,18 @@
 - Première version de l'application web (`web/`, `evolyvision serveur`) : joueurs, envoi de la vidéo,
   pointage des plots, mesures, progression, conseil. Essayée dans Chromium, format téléphone, avec
   des sprints de synthèse.
-- Application en ligne sur `vision.evolyfoot.com` depuis le 25 décembre 2026, avec un mot de passe commun.
+- Application en ligne sur `vision.evolyfoot.com` depuis le 25 décembre 2026, avec un compte par éducateur.
   Parcours complet essayé à cette adresse avec un sprint de synthèse : 2,848 s mesurées pour 2,84 s.
+- Stabilisation : l'image est recalée quand le téléphone bouge.
+- Tutoriel Synthesia intégré à la page « Sprint 15 m » (version provisoire, avec logo).
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 
 ## Pas encore vérifié
 
-- Précision sur de vraies vidéos : aucun sprint réel filmé.
+- Précision sur de vraies vidéos. Sur trois sprints réels tenus à la main à 30 images/s, un seul est mesurable (10 m en
+  2,42 s, 15 m en 3,24 s, passages conformes à l'image). Les autres sont refusés : départ coupé, et second enfant sur
+  le parcours. Reste à comparer avec un chronométrage indépendant.
 - Conseil par l'API Claude : aucun appel réel, faute d'accès configuré.
 - CD : jamais exécutée, aucun tag publié. L'état de la CI se lit dans l'onglet Actions du dépôt.
 - Application sur un vrai téléphone (iPhone, Android), en particulier l'envoi d'une vidéo à 60 images/s.

@@ -1,21 +1,23 @@
-"""Accès par mot de passe unique : cookie signé, valable 30 jours. Changer le mot de passe déconnecte tout le monde."""
+"""Comptes des éducateurs : mots de passe, sessions de 30 jours et garde de l'API."""
 
 import hashlib
 import hmac
-import os
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from http.cookies import CookieError, SimpleCookie
-from pathlib import Path
 
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
+from .store import Store
+
 MIN_LENGTH = 12
-SESSION_SECONDS = 30 * 24 * 3600
+SESSION_DAYS = 30
 MAX_FAILURES, WINDOW_SECONDS = 5, 15 * 60
-OPEN_PATHS = {"/api/connexion", "/api/sante"}
+OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/sante"}
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -25,48 +27,69 @@ SECURITY_HEADERS = {
                                "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; "
                                "form-action 'self'; frame-ancestors 'none'",
 }
+_one_at_a_time = threading.Lock()  # une empreinte prend 32 Mo de mémoire
 
 
-class Access:
-    def __init__(self, password: str, folder: Path):
-        if len(password) < MIN_LENGTH:
-            raise ValueError(f"mot de passe trop court, {MIN_LENGTH} caractères au moins")
-        self._password = password.encode()
-        path = folder / "cle_session"
-        if not path.exists():
-            with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as target:
-                target.write(secrets.token_bytes(32))
-        self._key = hmac.digest(path.read_bytes(), self._password, "sha256")
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
+def _derive(password: str, salt: bytes) -> str:
+    with _one_at_a_time:
+        return hashlib.scrypt(password.encode(), salt=salt, n=2**15, r=8, p=1, maxmem=2**26).hex()
 
-    def blocked(self, address: str) -> bool:
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"{salt.hex()}${_derive(password, salt)}"
+
+
+_UNKNOWN = f"{'00' * 16}${'00' * 64}"
+
+
+def check_password(password: str, stored: str | None) -> bool:
+    """Même durée quand le compte n'existe pas, pour ne pas révéler quelles adresses en ont un."""
+    salt, expected = (stored or _UNKNOWN).split("$")
+    return hmac.compare_digest(_derive(password, bytes.fromhex(salt)), expected)
+
+
+def temporary_password() -> str:
+    """Facile à dicter : seize caractères sans confusion possible (ni 0/o, ni 1/l/i)."""
+    letters = "abcdefghjkmnpqrstuvwxyz23456789"
+    return "-".join("".join(secrets.choice(letters) for _ in range(4)) for _ in range(4))
+
+
+class Attempts:
+    """Essais ratés récents, par adresse du visiteur et par compte visé."""
+
+    def __init__(self):
+        self._failures: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def blocked(self, key: tuple[str, str]) -> bool:
         limit = time.monotonic() - WINDOW_SECONDS
-        for known in list(self._failures):
-            failures = self._failures[known]
-            while failures and failures[0] < limit:
-                failures.popleft()
-            if not failures:
-                del self._failures[known]
-        return len(self._failures.get(address, ())) >= MAX_FAILURES
+        with self._lock:
+            for known in list(self._failures):
+                failures = self._failures[known]
+                while failures and failures[0] < limit:
+                    failures.popleft()
+                if not failures:
+                    del self._failures[known]
+            return len(self._failures.get(key, ())) >= MAX_FAILURES
 
-    def check(self, address: str, password: str) -> bool:
-        if hmac.compare_digest(password.encode(), self._password):
-            self._failures.pop(address, None)
-            return True
-        self._failures[address].append(time.monotonic())
-        return False
+    def failed(self, key: tuple[str, str]) -> None:
+        with self._lock:
+            self._failures[key].append(time.monotonic())
 
-    def _sign(self, expiry: str) -> str:
-        return hmac.new(self._key, expiry.encode(), hashlib.sha256).hexdigest()
+    def succeeded(self, key: tuple[str, str]) -> None:
+        with self._lock:
+            self._failures.pop(key, None)
 
-    def new_session(self) -> str:
-        expiry = str(int(time.time()) + SESSION_SECONDS)
-        return f"{expiry}.{self._sign(expiry)}"
 
-    def valid(self, session: str) -> bool:
-        expiry, _, signature = session.partition(".")
-        # Signature d'abord : ensuite, `expiry` est forcément un nombre écrit par nous.
-        return hmac.compare_digest(signature.encode(), self._sign(expiry).encode()) and int(expiry) > time.time()
+def token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_session(store: Store, coach_id: str) -> str:
+    token = secrets.token_urlsafe(32)
+    store.add_session(token_hash(token), coach_id, SESSION_DAYS)
+    return token
 
 
 def cookie_name(scheme: str) -> str:
@@ -75,10 +98,10 @@ def cookie_name(scheme: str) -> str:
 
 
 class Guard:
-    """Refuse toute l'API sans session, avant même de lire le corps de la requête."""
+    """Identifie l'éducateur, et refuse toute l'API sans session avant même de lire le corps de la requête."""
 
-    def __init__(self, app, access: Access):
-        self.app, self.access = app, access
+    def __init__(self, app, store: Store):
+        self.app, self.store = app, store
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -91,16 +114,20 @@ class Guard:
             await send(message)
 
         path = scope["path"]
-        if path.startswith("/api") and path not in OPEN_PATHS and not self._connected(scope):
-            refusal = JSONResponse({"detail": "Connexion nécessaire."}, 401)
-            await refusal(scope, receive, send_with_headers)
-            return
+        if path.startswith("/api"):
+            token = self._token(scope)
+            coach = await run_in_threadpool(self.store.session_coach, token_hash(token)) if token else None
+            if coach is None and path not in OPEN_PATHS:
+                await JSONResponse({"detail": "Connexion nécessaire."}, 401)(scope, receive, send_with_headers)
+                return
+            scope.setdefault("state", {}).update(educateur=coach, jeton=token)
         await self.app(scope, receive, send_with_headers)
 
-    def _connected(self, scope) -> bool:
+    @staticmethod
+    def _token(scope) -> str:
         try:
             cookies = SimpleCookie(Headers(scope=scope).get("cookie", ""))
         except CookieError:
-            return False
-        session = cookies.get(cookie_name(scope["scheme"]))
-        return session is not None and self.access.valid(session.value)
+            return ""
+        found = cookies.get(cookie_name(scope["scheme"]))
+        return found.value if found else ""

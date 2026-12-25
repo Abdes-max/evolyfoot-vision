@@ -1,8 +1,10 @@
 """API de l'application, et ses pages web.
 
-Sans mot de passe, le serveur ne doit écouter que sur la machine locale (vérifié dans cli.py).
+Sans code d'installation, il n'y a pas de comptes : le serveur ne doit alors écouter que sur la machine locale
+(vérifié dans cli.py). Avec, le code sert une seule fois, à créer le premier compte, qui est administrateur.
 """
 
+import hmac
 import io
 import logging
 import random
@@ -17,15 +19,26 @@ from typing import Annotated, Literal
 import av
 import cv2
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from .advice import MEASURES, advise, blocking_alerts, build_request, compare
 from .audio import make_beep
-from .auth import SESSION_SECONDS, Access, Guard, cookie_name
+from .auth import (
+    MIN_LENGTH,
+    SESSION_DAYS,
+    Attempts,
+    Guard,
+    check_password,
+    cookie_name,
+    hash_password,
+    new_session,
+    temporary_password,
+    token_hash,
+)
 from .render import write_annotated
 from .sprint import SprintResult, analyse_sprint
 from .store import Store
@@ -33,7 +46,25 @@ from .video import VideoError, read_frames
 
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
 FAMILIES = {"reaction_s": "Agilité"}  # le reste relève de la vitesse
+LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
+
+
+def _coach(request: Request) -> dict:
+    return getattr(request.state, "educateur", LOCAL)
+
+
+def _admin(request: Request) -> dict:
+    coach = _coach(request)
+    return coach if coach["admin"] else _refuse(403, "Réservé à l'administrateur.")
+
+
+Coach = Annotated[dict, Depends(_coach)]
+Admin = Annotated[dict, Depends(_admin)]
+Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+                  AfterValidator(str.lower)]
+Password = Annotated[str, StringConstraints(max_length=200)]
+NewPassword = Annotated[str, StringConstraints(min_length=MIN_LENGTH, max_length=200)]
 
 
 class NewPlayer(BaseModel):
@@ -42,7 +73,23 @@ class NewPlayer(BaseModel):
 
 
 class Login(BaseModel):
-    mot_de_passe: Annotated[str, StringConstraints(max_length=200)]
+    email: Email
+    mot_de_passe: Password
+
+
+class Setup(BaseModel):
+    code: Password
+    email: Email
+    mot_de_passe: NewPassword
+
+
+class NewCoach(BaseModel):
+    email: Email
+
+
+class PasswordChange(BaseModel):
+    actuel: Password
+    nouveau: NewPassword
 
 
 class Cones(BaseModel):
@@ -97,20 +144,39 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
     return output
 
 
-def create_app(folder: Path, password: str | None = None) -> FastAPI:
+def create_app(folder: Path, setup_code: str | None = None) -> FastAPI:
     app, store = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json"), Store(folder)
     store.purge_abandoned()
-    access = Access(password, folder) if password else None
-    if access:
-        app.add_middleware(Guard, access=access)
+    if setup_code:
+        if len(setup_code) < MIN_LENGTH:
+            raise ValueError(f"code d'installation trop court, {MIN_LENGTH} caractères au moins")
+        app.add_middleware(Guard, store=store)
+    attempts = Attempts()
     # Une analyse à la fois : elle occupe déjà plusieurs cœurs.
     worker = ThreadPoolExecutor(max_workers=1)
 
-    def known_player(player_id: str) -> dict:
-        return store.player(player_id) or _missing("Joueur introuvable.")
+    def known_player(player_id: str, coach: dict) -> dict:
+        player = store.player(player_id)
+        return player if player and player["educateur_id"] == coach["id"] else _refuse(404, "Joueur introuvable.")
 
-    def known_test(test_id: str) -> dict:
-        return store.test(test_id) or _missing("Test introuvable.")
+    def known_test(test_id: str, coach: dict) -> dict:
+        test = store.test(test_id)
+        mine = test and store.player(test["joueur_id"])["educateur_id"] == coach["id"]
+        return test if mine else _refuse(404, "Test introuvable.")
+
+    def open_session(request: Request, response: Response, coach: dict) -> None:
+        scheme = request.url.scheme
+        response.set_cookie(cookie_name(scheme), new_session(store, coach["id"]), max_age=SESSION_DAYS * 24 * 3600,
+                            httponly=True, secure=scheme == "https", samesite="strict")
+
+    def attempt(request: Request, target: str, verify) -> None:
+        key = (request.client.host if request.client else "", target)
+        if attempts.blocked(key):
+            _refuse(429, "Trop d'essais. Réessaie dans 15 minutes.")
+        if not verify():
+            attempts.failed(key)
+            _refuse(403, "Code d'installation incorrect." if target == "installation" else "E-mail ou mot de passe incorrect.")
+        attempts.succeeded(key)
 
     def before(test: dict) -> list[dict]:
         tests = store.tests(test["joueur_id"])
@@ -153,48 +219,100 @@ def create_app(folder: Path, password: str | None = None) -> FastAPI:
     def health():
         return {"statut": "ok"}
 
-    @app.post("/api/connexion", status_code=204)
-    def login(login: Login, request: Request, response: Response):
-        if access is None:
-            return
-        address = request.client.host if request.client else ""
-        if access.blocked(address):
-            raise HTTPException(429, "Trop d'essais. Réessaie dans 15 minutes.")
-        if not access.check(address, login.mot_de_passe):
-            raise HTTPException(401, "Mot de passe incorrect.")
-        scheme = request.url.scheme
-        response.set_cookie(cookie_name(scheme), access.new_session(), max_age=SESSION_SECONDS, httponly=True,
-                            secure=scheme == "https", samesite="strict")
+    @app.get("/api/session")
+    def session(coach: Coach):
+        """État de l'accès : « local » (sans compte), « installation », « deconnecte » ou « connecte »."""
+        if not setup_code:
+            return {"etat": "local"}
+        if coach:
+            return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"])}
+        return {"etat": "deconnecte" if store.coaches() else "installation"}
+
+    if setup_code:
+        @app.post("/api/installation", status_code=204)
+        def setup(body: Setup, request: Request, response: Response):
+            if store.coaches():
+                _refuse(409, "L'application est déjà installée. Connecte-toi.")
+            attempt(request, "installation", lambda: hmac.compare_digest(body.code.strip().encode(), setup_code.encode()))
+            coach = store.add_first_admin(body.email, hash_password(body.mot_de_passe))
+            open_session(request, response, coach or _refuse(409, "L'application est déjà installée. Connecte-toi."))
+
+        @app.post("/api/connexion", status_code=204)
+        def login(body: Login, request: Request, response: Response):
+            coach = store.coach_by_email(body.email)
+            attempt(request, body.email, lambda: check_password(body.mot_de_passe, coach and coach["empreinte"]))
+            open_session(request, response, coach)
+
+        @app.delete("/api/session", status_code=204)
+        def logout(request: Request, response: Response):
+            if request.state.jeton:
+                store.delete_session(token_hash(request.state.jeton))
+            scheme = request.url.scheme
+            response.delete_cookie(cookie_name(scheme), secure=scheme == "https", httponly=True, samesite="strict")
+
+        @app.put("/api/compte/mot-de-passe", status_code=204)
+        def change_password(body: PasswordChange, coach: Coach, request: Request, response: Response):
+            if not check_password(body.actuel, coach["empreinte"]):
+                _refuse(403, "Mot de passe actuel incorrect.")
+            store.set_password(coach["id"], hash_password(body.nouveau))
+            open_session(request, response, coach)
+
+        @app.get("/api/educateurs")
+        def list_coaches(_: Admin):
+            return [coach | {"admin": bool(coach["admin"])} for coach in store.coaches()]
+
+        @app.post("/api/educateurs", status_code=201)
+        def add_coach(body: NewCoach, _: Admin):
+            """Le mot de passe provisoire n'est donné qu'ici : seule son empreinte est gardée."""
+            password = temporary_password()
+            coach = store.add_coach(body.email, hash_password(password)) or _refuse(409, "Cette adresse a déjà un compte.")
+            return {"id": coach["id"], "email": coach["email"], "mot_de_passe": password}
+
+        def other_coach(coach_id: str, admin: dict) -> dict:
+            if coach_id == admin["id"]:
+                _refuse(409, "Impossible sur ton propre compte.")
+            return store.coach(coach_id) or _refuse(404, "Éducateur introuvable.")
+
+        @app.post("/api/educateurs/{coach_id}/mot-de-passe")
+        def reset_password(coach_id: str, admin: Admin):
+            coach, password = other_coach(coach_id, admin), temporary_password()
+            store.set_password(coach_id, hash_password(password))
+            return {"id": coach["id"], "email": coach["email"], "mot_de_passe": password}
+
+        @app.delete("/api/educateurs/{coach_id}", status_code=204)
+        def delete_coach(coach_id: str, admin: Admin):
+            other_coach(coach_id, admin)
+            store.delete_coach(coach_id)
 
     @app.get("/api/joueurs")
-    def list_players():
+    def list_players(coach: Coach):
         output = []
-        for player in store.players():
+        for player in store.players(coach["id"]):
             done = [test for test in store.tests(player["id"]) if test["etape"] == "termine"]
             last = {"cree_le": done[-1]["cree_le"], "temps_15m_s": done[-1]["mesures"]["temps_15m_s"]} if done else None
             output.append(player | {"dernier_test": last})
         return output
 
     @app.post("/api/joueurs", status_code=201)
-    def add_player(player: NewPlayer):
-        return store.add_player(player.surnom, player.categorie)
+    def add_player(player: NewPlayer, coach: Coach):
+        return store.add_player(player.surnom, player.categorie, coach["id"])
 
     @app.get("/api/joueurs/{player_id}")
-    def get_player(player_id: str):
-        player = known_player(player_id)
+    def get_player(player_id: str, coach: Coach):
+        player = known_player(player_id, coach)
         tests = [{"id": t["id"], "cree_le": t["cree_le"], "etape": t["etape"], "fiable": _reliable(t),
                   "temps_15m_s": t["mesures"]["temps_15m_s"] if t["mesures"] else None} for t in store.tests(player_id)]
         return player | {"tests": tests}
 
     @app.delete("/api/joueurs/{player_id}", status_code=204)
-    def delete_player(player_id: str):
-        known_player(player_id)
+    def delete_player(player_id: str, coach: Coach):
+        known_player(player_id, coach)
         store.delete_player(player_id)
 
     @app.post("/api/joueurs/{player_id}/tests", status_code=201)
-    async def add_test(player_id: str, request: Request):
+    async def add_test(player_id: str, request: Request, coach: Coach):
         """Le corps de la requête est le fichier vidéo lui-même."""
-        await run_in_threadpool(known_player, player_id)
+        await run_in_threadpool(known_player, player_id, coach)
         await run_in_threadpool(store.purge_abandoned)
         test_id = uuid.uuid4().hex
         place = store.test_folder(test_id)
@@ -216,34 +334,36 @@ def create_app(folder: Path, password: str | None = None) -> FastAPI:
             raise
 
     @app.get("/api/tests/{test_id}")
-    def get_test(test_id: str):
-        return view(known_test(test_id))
+    def get_test(test_id: str, coach: Coach):
+        return view(known_test(test_id, coach))
 
     @app.delete("/api/tests/{test_id}", status_code=204)
-    def delete_test(test_id: str):
-        known_test(test_id)
+    def delete_test(test_id: str, coach: Coach):
+        known_test(test_id, coach)
         store.delete_test(test_id)
 
     @app.post("/api/tests/{test_id}/analyse", status_code=202)
-    def start_analysis(test_id: str, cones: Cones):
-        known_test(test_id)
+    def start_analysis(test_id: str, cones: Cones, coach: Coach):
+        known_test(test_id, coach)
         if not store.start_analysis(test_id):
             raise HTTPException(409, "Ce test est déjà analysé ou en cours d'analyse.")
         worker.submit(analyse, test_id, cones.plots, cones.distance_bip_m)
-        return view(known_test(test_id))
+        return view(known_test(test_id, coach))
 
-    def stored_file(test_id: str, name: str, media_type: str) -> FileResponse:
-        known_test(test_id)
+    def stored_file(test_id: str, coach: dict, name: str, media_type: str) -> FileResponse:
+        known_test(test_id, coach)
         path = store.test_folder(test_id) / name
-        return FileResponse(path, media_type=media_type) if path.exists() else _missing("Fichier supprimé ou pas encore prêt.")
+        if not path.exists():
+            _refuse(404, "Fichier supprimé ou pas encore prêt.")
+        return FileResponse(path, media_type=media_type)
 
     @app.get("/api/tests/{test_id}/image")
-    def get_image(test_id: str):
-        return stored_file(test_id, "image.jpg", "image/jpeg")
+    def get_image(test_id: str, coach: Coach):
+        return stored_file(test_id, coach, "image.jpg", "image/jpeg")
 
     @app.get("/api/tests/{test_id}/video")
-    def get_video(test_id: str):
-        return stored_file(test_id, "annotee.mp4", "video/mp4")
+    def get_video(test_id: str, coach: Coach):
+        return stored_file(test_id, coach, "annotee.mp4", "video/mp4")
 
     @app.get("/api/bip.wav")
     def get_beep():
@@ -255,5 +375,5 @@ def create_app(folder: Path, password: str | None = None) -> FastAPI:
     return app
 
 
-def _missing(message: str):
-    raise HTTPException(404, message)
+def _refuse(status: int, message: str):
+    raise HTTPException(status, message)

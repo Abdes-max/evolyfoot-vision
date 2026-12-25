@@ -26,6 +26,10 @@ export function NouveauSprint({ joueurId }: { joueurId: string }) {
     <Page titre="Sprint 15 m" sous={joueur?.surnom} retour={`#/joueur/${joueurId}`}>
       {chargement && <Erreur texte={chargement} />}
       <section className="carte">
+        <h2>Comment filmer, en 53 s</h2>
+        <video className="tutoriel" src="/tutoriel-sprint.mp4" poster="/tutoriel-sprint.jpg" controls playsInline preload="none" />
+      </section>
+      <section className="carte">
         <h2>Avant de filmer</h2>
         <Terrain />
         <ul className="consignes">

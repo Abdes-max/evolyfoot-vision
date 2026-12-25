@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
 import { date, Erreur, nombre, Page, Supprimer, texteErreur, useData } from "./ui";
 
-export function Accueil() {
+export function Accueil({ compte }: { compte: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
   const [ajout, setAjout] = useState(false);
   return (
@@ -39,6 +39,11 @@ export function Accueil() {
           Ajouter un joueur
         </button>
       ))}
+      {compte && (
+        <a className="bouton discret" href="#/compte">
+          Mon compte
+        </a>
+      )}
     </Page>
   );
 }
@@ -64,7 +69,7 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
       <label>
         Surnom
         <input value={surnom} onChange={(e) => setSurnom(e.target.value)} maxLength={30} required autoFocus autoComplete="off" />
-        <small>Un surnom suffit, pas de nom de famille. Adultes volontaires uniquement pendant les essais.</small>
+        <small>Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.</small>
       </label>
       <fieldset>
         <legend>Exercices proposés</legend>

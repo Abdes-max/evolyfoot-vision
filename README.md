@@ -20,7 +20,9 @@ Données dans `donnees/`, exclu de Git. La vidéo d'origine est supprimée aprè
 jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
 
 Par défaut, le serveur n'écoute que sur la machine locale, sans mot de passe. Pour écouter ailleurs, il
-exige `EVOLYVISION_MOT_DE_PASSE` (12 caractères au moins), toujours derrière du HTTPS : voir
+exige `EVOLYVISION_MOT_DE_PASSE` (12 caractères au moins), un code qui ne sert qu'à créer le premier compte,
+administrateur. Celui-ci crée ensuite un compte par éducateur, et chacun ne voit que ses joueurs. Toujours
+derrière du HTTPS : voir
 [`docs/mise-en-ligne.md`](docs/mise-en-ligne.md). Accès local depuis un ordinateur : `ssh -L 8200:127.0.0.1:8200 <serveur>`, puis http://127.0.0.1:8200.
 
 Pour développer : `evolyvision serveur` d'un côté, `npm run dev` dans `web/` de l'autre.

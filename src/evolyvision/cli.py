@@ -90,10 +90,10 @@ def _serve(args) -> None:
         from .server import create_app
     except ImportError:
         sys.exit("Application non installée : pip install 'evolyvision[app]'")
-    password = os.environ.get("EVOLYVISION_MOT_DE_PASSE")
-    if not password and args.hote not in ("127.0.0.1", "::1", "localhost"):
-        sys.exit("Mot de passe obligatoire hors de la machine locale : définir EVOLYVISION_MOT_DE_PASSE.")
-    uvicorn.run(create_app(args.donnees, password), host=args.hote, port=args.port)
+    setup_code = os.environ.get("EVOLYVISION_MOT_DE_PASSE")
+    if not setup_code and args.hote not in ("127.0.0.1", "::1", "localhost"):
+        sys.exit("Comptes obligatoires hors de la machine locale : définir EVOLYVISION_MOT_DE_PASSE, le code d'installation.")
+    uvicorn.run(create_app(args.donnees, setup_code), host=args.hote, port=args.port)
 
 
 def main() -> None:
