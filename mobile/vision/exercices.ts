@@ -2,15 +2,15 @@ import { t } from "./langue";
 const TIR = "M6 28V8h36v20M24 44a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM28 33l8-15m-6 2 6-2 1 6";
 /** Exercices de la V1 (docs/cadrage.md). `pret` : l'analyse existe ; l'identifiant est celui enregistré avec le test. */
 export const EXERCICES = [
-  { id: "sprint", nom: t("Sprint 15 m"), mesures: t("Vitesse maximale, départ, réaction"), pret: true, icone: "M4 40h40M8 34l4-8 4 8ZM32 34l4-8 4 8ZM8 16h22M24 9l7 7-7 7" },
-  { id: "slalom", nom: t("Slalom avec ballon"), mesures: t("Temps, plots déplacés"), pret: true, icone: "M4 30c5-16 10-16 13 0s9 16 13 0 9-16 14 0M10 40h1M24 40h1M37 40h1" },
-  { id: "aller-retour", nom: t("Aller-retour avec ballon"), mesures: t("Temps total, demi-tour"), pret: true, icone: "M8 14h24a9 9 0 0 1 0 18H10M17 25l-7 7 7 7" },
-  { id: "jonglage", nom: t("Jonglage 30 s"), mesures: t("Touches, plus longue série"), pret: true, icone: "M24 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 28v6M14 30v4M34 30v4M10 42h28" },
-  { id: "passes", nom: t("Passes contre un mur 30 s"), mesures: t("Passes renvoyées par le mur"), pret: true, icone: "M40 6v36M12 40a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM17 30l17-10M17 14l17 6M22 9l-6 5 5 6" },
-  { id: "tir-fort", nom: t("Tir, pied fort"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
-  { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
-  { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
-  { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
+  { id: "sprint", nom: t("Sprint 15 m"), mesures: t("Vitesse maximale, départ, réaction"), objectif: t("Montre si le joueur démarre vite et jusqu'à quelle vitesse il monte. Compte pour les notes de vitesse et d'accélération."), pret: true, icone: "M4 40h40M8 34l4-8 4 8ZM32 34l4-8 4 8ZM8 16h22M24 9l7 7-7 7" },
+  { id: "slalom", nom: t("Slalom avec ballon"), mesures: t("Temps, plots déplacés"), objectif: t("Montre si le joueur garde le ballon près du pied en changeant de direction."), pret: true, icone: "M4 30c5-16 10-16 13 0s9 16 13 0 9-16 14 0M10 40h1M24 40h1M37 40h1" },
+  { id: "aller-retour", nom: t("Aller-retour avec ballon"), mesures: t("Temps total, demi-tour"), objectif: t("Montre la conduite de balle en vitesse et la qualité du demi-tour."), pret: true, icone: "M8 14h24a9 9 0 0 1 0 18H10M17 25l-7 7 7 7" },
+  { id: "jonglage", nom: t("Jonglage 30 s"), mesures: t("Touches, plus longue série"), objectif: t("Montre le toucher de balle et la régularité du joueur."), pret: true, icone: "M24 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 28v6M14 30v4M34 30v4M10 42h28" },
+  { id: "passes", nom: t("Passes contre un mur 30 s"), mesures: t("Passes renvoyées par le mur"), objectif: t("Montre la qualité de la passe et du contrôle, répétés à un bon rythme."), pret: true, icone: "M40 6v36M12 40a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM17 30l17-10M17 14l17 6M22 9l-6 5 5 6" },
+  { id: "tir-fort", nom: t("Tir, pied fort"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre la précision et la force du tir, du meilleur pied."), pret: true, icone: TIR },
+  { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre l'écart avec le pied fort : un joueur à l'aise des deux pieds a plus de solutions."), pret: true, icone: TIR },
+  { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre si le joueur reste précis quand il tire en mouvement, comme en match."), pret: true, icone: TIR },
+  { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), objectif: t("Réunit tout en un seul passage : courir, conduire, passer et tirer sans pause. Sa note reste à part, à côté du profil."), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 

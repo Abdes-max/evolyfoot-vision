@@ -78,6 +78,9 @@
   passé 24 h, versions du serveur figées avec leurs empreintes, envoi refusé sous 10 Go libres (disque partagé). Fiche du joueur en
   trois onglets (profil, évolution, tests), tests « à refaire » et « à vérifier » signalés dans toutes les listes, choix de la vidéo
   en haut de l'écran de tournage, textes des schémas agrandis. Contrôlé dans un navigateur, pas sur un vrai téléphone.
+- Onglet « Exercices », sur le site et dans l'application : liste, détail (ce que l'exercice montre, mesures, tutoriel, schéma,
+  consignes), puis « Tester un joueur ». L'onglet « Filmer » reste le chemin rapide.
+- Tests limités à deux processeurs sur le serveur de développement (demande de l'utilisateur, 26 décembre 2026).
 
 ## Pas encore vérifié
 

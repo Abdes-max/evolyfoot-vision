@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { useVideoPlayer, type VideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
@@ -15,10 +15,35 @@ const consignesCommunes = (distance: string) => [
   t("Personne d'autre dans l'image."),
 ];
 
-export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; envoye: () => void }) {
+export function useTutoriel(exercice: string) {
   const { url } = useApi();
-  const { metres, reperes, consignes, tutoriel: fichier, distance = t("14 m, face au milieu") } = PASSAGES[props.exercice];
-  const tutoriel = useVideoPlayer(fichier ? `${url}/${fichier}.mp4` : null);
+  const { tutoriel } = PASSAGES[exercice];
+  return useVideoPlayer(tutoriel ? `${url}/${tutoriel}.mp4` : null);
+}
+
+/** Tutoriel, schéma et consignes de tournage : ici et dans le détail d'un exercice. */
+export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel: VideoPlayer }) {
+  const { metres, reperes, consignes, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
+  return (
+    <>
+      {PASSAGES[exercice].tutoriel ? (
+        <Carte titre={t("Comment filmer, en 1 minute")}>
+          <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
+        </Carte>
+      ) : null}
+      <Carte titre={t("Avant de filmer")}>
+        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
+        {[...consignesCommunes(distance), ...consignes].map((consigne) => (
+          <Texte key={consigne}>• {consigne}</Texte>
+        ))}
+      </Carte>
+    </>
+  );
+}
+
+export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; envoye: () => void }) {
+  const tutoriel = useTutoriel(props.exercice);
   const { envoyer } = useSuivi();
   const [refus, setRefus] = useState<string>();
 
@@ -52,18 +77,7 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         }}
       />
       <Bouton libelle={t("Choisir une vidéo déjà filmée")} onPress={choisir} />
-      {fichier ? (
-        <Carte titre={t("Comment filmer, en 1 minute")}>
-          <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
-        </Carte>
-      ) : null}
-      <Carte titre={t("Avant de filmer")}>
-        {props.exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
-        {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
-        {[...consignesCommunes(distance), ...consignes].map((consigne) => (
-          <Texte key={consigne}>• {consigne}</Texte>
-        ))}
-      </Carte>
+      <Preparation exercice={props.exercice} tutoriel={tutoriel} />
       <Texte note>{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde l'application ouverte jusqu'à la fin de l'envoi.")}</Texte>
       <Texte note>{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</Texte>
     </Page>

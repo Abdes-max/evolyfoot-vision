@@ -6,7 +6,7 @@ import { SuiviProvider } from "../vision";
 import { colors, fonts } from "../vision/theme";
 import { t } from "../vision/langue";
 
-const ONGLETS = ["/", "/filmer", "/joueurs", "/compte"];
+const ONGLETS = ["/", "/filmer", "/exercices", "/joueurs", "/compte"];
 
 function Navigation() {
   const { jeton, chargement } = useSession();
@@ -35,6 +35,7 @@ function Navigation() {
           <Stack.Screen name="(onglets)" options={{ headerShown: false }} />
           <Stack.Screen name="filmer/[exercice]" />
           <Stack.Screen name="exercices/[joueur]" />
+          <Stack.Screen name="exercice/[id]" />
           <Stack.Screen name="joueur/[id]" />
           <Stack.Screen name="passage/[joueur]" />
           <Stack.Screen name="test/[id]" />

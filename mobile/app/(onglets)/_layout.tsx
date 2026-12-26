@@ -8,6 +8,7 @@ import { t } from "../../vision/langue";
 const ONGLETS: { name: string; title: string; icone: NomIcone }[] = [
   { name: "index", title: t("Accueil"), icone: "accueil" },
   { name: "filmer", title: t("Filmer"), icone: "filmer" },
+  { name: "exercices", title: t("Exercices"), icone: "exercices" },
   { name: "joueurs", title: t("Joueurs"), icone: "joueurs" },
   { name: "compte", title: t("Compte"), icone: "compte" },
 ];

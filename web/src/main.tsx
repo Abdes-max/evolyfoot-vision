@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, DECONNECTE, type Session } from "./api";
 import { Compte, Confirmer, Connexion, Educateurs, Installation, MotDePasseOublie, NouveauMotDePasse } from "./Comptes";
-import { ChoixJoueur, Filmer } from "./Filmer";
+import { ChoixJoueur, DetailExercice, Exercices, Filmer } from "./Filmer";
 import { Joueurs, PageJoueur } from "./Joueurs";
 import { Menu } from "./Menu";
 import { PASSAGES } from "./exercices";
@@ -54,7 +54,11 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
     if (suite === "filmer") return <Filmer joueurId={id} />;
     return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} onglet={suite} />;
   }
-  if (page === "filmer") return id in PASSAGES ? <ChoixJoueur id={id} /> : <Filmer />;
+  if (page === "filmer") return id in PASSAGES ? <ChoixJoueur id={id} retour="#/filmer" /> : <Filmer />;
+  if (page === "exercices") {
+    if (!(id in PASSAGES)) return <Exercices />;
+    return suite === "joueur" ? <ChoixJoueur id={id} retour={`#/exercices/${id}`} /> : <DetailExercice key={id} id={id} />;
+  }
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
     if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} photo={session.photo} recharger={reload} />;

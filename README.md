@@ -77,7 +77,7 @@ attente aléatoire de 3 à 6 s.
 
 ## Tests
 
-    .venv/bin/pytest -n 3
+    .venv/bin/pytest          # sur 2 processeurs, réglé dans pyproject.toml
     .venv/bin/ruff check .
 
 ## Livraison

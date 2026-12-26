@@ -7,7 +7,6 @@ import { t } from "./langue";
 
 export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
-  const { consignes, metres, reperes, tutoriel, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
   const { envoyer } = useSuivi();
 
   return (
@@ -34,6 +33,17 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
         <p className="note">{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde seulement le site ouvert jusqu'à la fin de l'envoi.")}</p>
         <p className="note">{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</p>
       </section>
+      <Preparation exercice={exercice} />
+      {!PASSAGES[exercice].reperes && <Bip />}
+    </Page>
+  );
+}
+
+/** Tutoriel, schéma et consignes de tournage : ici et dans le détail d'un exercice. */
+export function Preparation({ exercice }: { exercice: string }) {
+  const { consignes, metres, reperes, tutoriel, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
+  return (
+    <>
       {tutoriel && (
         <section className="carte">
           <h2>{t("Comment filmer, en 1 minute")}</h2>
@@ -55,8 +65,7 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
           <li>{t("Personne d'autre dans l'image.")}</li>
         </ul>
       </section>
-      {!reperes && <Bip />}
-    </Page>
+    </>
   );
 }
 

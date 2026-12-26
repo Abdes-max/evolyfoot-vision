@@ -23,6 +23,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
+addopts = "-n 2"  # deux processeurs : le serveur de développement héberge aussi les sites en ligne
 
 [tool.setuptools.package-data]
 evolyvision = ["exercices.json", "textes.json", "static/**/*"]
