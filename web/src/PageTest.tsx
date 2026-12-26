@@ -64,7 +64,7 @@ export function PageTest({ id }: { id: string }) {
           <p>{metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
         </section>
       )}
-      {test.etape === "termine" && <Resultat test={test} />}
+      {test.etape === "termine" && <Resultat test={test} recharger={reload} />}
       {test.etape !== "analyse" && (
         <Supprimer
           libelle={t("Supprimer ce test")}
@@ -84,15 +84,44 @@ const CONFIANCE: Record<Confiance, { titre: string; texte: string }> = {
   a_verifier: { titre: t("À vérifier."), texte: t("Contrôle le résultat sur la vidéo annotée.") },
   a_refaire: { titre: t("À refaire."), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage.") },
 };
+const VALIDE = { titre: t("Validé par l'éducateur."), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression.") };
 
-function Resultat({ test }: { test: Test }) {
+/** Sous la vidéo annotée : l'éducateur la contrôle, puis décide si un test « à vérifier » compte. */
+function Validation({ test, recharger }: { test: Test; recharger: () => unknown }) {
+  const [occupe, setOccupe] = useState(false);
+  const [refus, setRefus] = useState<string>();
+  if (!test.valide && !test.validable) return null;
+  async function changer() {
+    setOccupe(true);
+    setRefus(undefined);
+    try {
+      await api.valider(test.id, !test.valide);
+      await recharger();
+    } catch (reason) {
+      setRefus(texteErreur(reason));
+    }
+    setOccupe(false);
+  }
+  return (
+    <>
+      {!test.valide && <p>{t("Si le départ, les repères et le résultat sont justes sur la vidéo, tu peux compter ce test malgré l'avertissement.")}</p>}
+      {refus && <Erreur texte={refus} />}
+      <button className={test.valide ? undefined : "principal"} disabled={occupe} onClick={changer}>
+        {test.valide ? t("Ne plus compter ce test") : t("J'ai vérifié, compter ce test")}
+      </button>
+    </>
+  );
+}
+
+function Resultat({ test, recharger }: { test: Test; recharger: () => unknown }) {
   const mesures = test.mesures!;
   const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
   const { conseil } = test;
+  const niveau = test.valide ? VALIDE : CONFIANCE[test.confiance!];
   return (
     <>
-      <p className={`confiance ${test.confiance}`}>
-        <strong>{CONFIANCE[test.confiance!].titre}</strong> {CONFIANCE[test.confiance!].texte}
+      <p className={`confiance ${test.valide ? "sur" : test.confiance}`} role="status">
+        <strong>{niveau.titre}</strong> {niveau.texte}
       </p>
       {test.alertes!.length > 0 && (
         <aside className="alerte">
@@ -134,6 +163,7 @@ function Resultat({ test }: { test: Test }) {
             ? test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(PASSAGES[test.exercice].metres))}
         </p>
+        <Validation test={test} recharger={recharger} />
       </section>
       {conseil && (
         <section className="carte conseil">

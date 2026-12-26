@@ -66,7 +66,8 @@
   des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
 - Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de sept axes, note globale, période précédente, axe à
   travailler, courbe et saisons. Barème provisoire, voir le cadrage. La toile reste affichée, vide et expliquée, tant qu'aucun test
-  « sûr » ne compte.
+  ne compte. Comptent : les tests « sûrs », et les tests « à vérifier » que l'éducateur valide après avoir vu la vidéo annotée
+  (décision de l'utilisateur, 26 décembre 2026). Jamais les tests « à refaire ».
 - Slalom passé en aller-retour. Sur 7 passages de synthèse, erreur maximale de 0,06 s.
 - Tir (`shot.py`), 7e axe : 3 exercices de 3 tirs. Sur 15 tirs de synthèse (ballon flou, air, rebonds, joueur devant), arrivée à
   13 cm près et vitesse à 6 % près ; aucun vrai tir analysé.

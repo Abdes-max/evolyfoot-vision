@@ -18,7 +18,7 @@ export function FicheProfil({ profil, tests, tester }: { profil: Profil; tests: 
   const saisons = profil.saisons.filter((saison) => saison.note !== null);
   const mesures = axes.filter((axe) => axe.note !== null);
   const finis = tests.filter((test) => test.etape === "termine");
-  const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : seuls les tests sans avertissement comptent, et ceux de ce joueur sont « à vérifier » ou « à refaire ».") : t("Les notes apparaîtront ici après un premier test réussi.");
+  const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : les tests de ce joueur sont « à vérifier » ou « à refaire ». Ouvre un test « à vérifier », contrôle sa vidéo, puis valide-le pour qu'il compte.") : t("Les notes apparaîtront ici après un premier test réussi.");
   return (
     <>
       <Carte titre={t("Profil du joueur")}>

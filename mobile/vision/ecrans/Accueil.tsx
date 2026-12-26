@@ -113,7 +113,7 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
               <Text style={styles.nom}>{joueur.surnom}</Text>
               <Text style={styles.unite}>
                 <Text style={{ color: colors.primary }}>{exercice(test.exercice).nom}</Text> {dateCourte(test.cree_le)}
-                {doute(test.confiance) ? <Text style={{ color: colors.warn }}> {doute(test.confiance)}</Text> : null}
+                {doute(test) ? <Text style={{ color: colors.warn }}> {doute(test)}</Text> : null}
               </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>

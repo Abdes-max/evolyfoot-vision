@@ -330,3 +330,42 @@ def test_original_video_does_not_survive_a_restart(tmp_path):
     with TestClient(server.create_app(tmp_path)) as client:
         assert client.get("/api/tests/t").json()["video"] == "absente"
     assert not (store.test_folder("t") / "video").exists()
+
+
+def test_coach_validates_a_doubtful_test_after_watching_its_video(client, player, tmp_path):
+    folder, path = tmp_path / "donnees", "/api/tests/doute/validation"
+    finished(folder, player["id"], "doute", alertes=["Vidéo à 30 images/s : filmer à 60 pour des temps fiables."])
+    finished(folder, player["id"], "refaire", alertes=["Le téléphone semble avoir bougé."])
+
+    def axis():
+        axes = client.get(f"/api/joueurs/{player['id']}").json()["profil"]["axes"]
+        return next(axis["note"] for axis in axes if axis["id"] == "vitesse")
+
+    assert client.put(path).status_code == 409 and axis() is None  # pas de vidéo à contrôler
+    for name in ("doute", "refaire"):
+        Store(folder).test_folder(name).mkdir(parents=True)
+        (Store(folder).test_folder(name) / "annotee.mp4").write_bytes(b"video")
+    assert client.put("/api/tests/refaire/validation").status_code == 409
+    assert client.get("/api/tests/doute").json()["validable"]
+
+    test = client.put(path).json()
+    assert test["valide"] and test["fiable"] and test["confiance"] == "a_verifier" and test["alertes"]
+    assert "Premier test" in test["conseil"]["constat"] and axis() is not None
+
+    # Le test suivant se compare au test validé, sans refus du conseil.
+    finished(folder, player["id"], "suivant", alertes=["Vidéo à 30 images/s : filmer à 60 pour des temps fiables."],
+             vitesse_max_m_s=6.0)
+    Store(folder).test_folder("suivant").mkdir(parents=True)
+    (Store(folder).test_folder("suivant") / "annotee.mp4").write_bytes(b"video")
+    assert "En recul" in client.put("/api/tests/suivant/validation").json()["conseil"]["constat"]
+
+    test = client.delete(path).json()
+    assert not test["valide"] and not test["fiable"] and test["conseil"] is None and test["validable"]
+
+
+def test_a_test_without_its_main_measure_cannot_be_validated(client, player, tmp_path):
+    finished(tmp_path / "donnees", player["id"], "vide", alertes=["Vidéo à 30 images/s : filmer à 60."], vitesse_max_m_s=None)
+    place = Store(tmp_path / "donnees").test_folder("vide")
+    place.mkdir(parents=True)
+    (place / "annotee.mp4").write_bytes(b"video")
+    assert client.put("/api/tests/vide/validation").status_code == 409

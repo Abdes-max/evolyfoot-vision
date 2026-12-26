@@ -21,7 +21,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           titre={joueur.surnom}
           detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
           resultat={joueur.dernier_test && resume(joueur.dernier_test)}
-          etat={joueur.dernier_test ? doute(joueur.dernier_test.confiance) : t("Pas encore testé")}
+          etat={joueur.dernier_test ? doute(joueur.dernier_test) : t("Pas encore testé")}
           onPress={() => ouvrirJoueur(joueur.id)}
         />
       ))}

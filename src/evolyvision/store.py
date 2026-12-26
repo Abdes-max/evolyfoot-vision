@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS liens (
 """
 # Colonnes ajoutées après la première mise en ligne : table, colonne, définition.
 ADDED = (("joueurs", "educateur_id", "TEXT NOT NULL DEFAULT ''"), ("tests", "exercice", "TEXT NOT NULL DEFAULT 'sprint'"),
+         ("tests", "valide", "INTEGER NOT NULL DEFAULT 0"),
          ("educateurs", "confirme", "INTEGER NOT NULL DEFAULT 0"), ("sessions", "rester", "INTEGER NOT NULL DEFAULT 1"))
 # educateur_id vide : joueur créé sans compte (usage local, ou avant les comptes).
 # Étapes d'un test : « plots » (à pointer), « analyse », « termine », « echec ».
@@ -104,6 +105,11 @@ class Store:
     def finish(self, test_id: str, measures: dict, advice: dict | None) -> None:
         self._write("UPDATE tests SET etape = 'termine', mesures = ?, conseil = ? WHERE id = ?",
                     json.dumps(measures), json.dumps(advice) if advice else None, test_id)
+
+    def validate(self, test_id: str, valid: bool, advice: dict | None) -> None:
+        """L'éducateur a contrôlé la vidéo annotée d'un test « à vérifier », ou revient sur sa décision."""
+        self._write("UPDATE tests SET valide = ?, conseil = ? WHERE id = ?",
+                    int(valid), json.dumps(advice) if advice else None, test_id)
 
     def fail(self, test_id: str, message: str) -> None:
         self._write("UPDATE tests SET etape = 'echec', erreur = ? WHERE id = ?", message, test_id)

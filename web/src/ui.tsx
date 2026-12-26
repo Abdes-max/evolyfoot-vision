@@ -23,7 +23,7 @@ export function resume(test: TestResume): Resume | null {
   return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
 }
 /** Dans les listes : rien quand le résultat est sûr. */
-export const doute = (confiance: Confiance | null) => (confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
+export const doute = ({ confiance, valide }: { confiance: Confiance | null; valide?: boolean }) => (valide ? t("validé") : confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
 export const date = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "long", year: "numeric" });
 export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : t("Une erreur est survenue. Réessaie."));
 

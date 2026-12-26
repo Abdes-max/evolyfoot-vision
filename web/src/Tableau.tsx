@@ -165,7 +165,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
                     <strong>{joueur.surnom}</strong>
                     <small>
                       <span className="categorie">{exercice(test.exercice).nom}</span> {jour(test.cree_le)}
-                      {doute(test.confiance) && <span className="douteux"> {doute(test.confiance)}</span>}
+                      {doute(test) && <span className="douteux"> {doute(test)}</span>}
                     </small>
                   </span>
                   <span className="temps">

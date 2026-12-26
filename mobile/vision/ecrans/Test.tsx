@@ -1,5 +1,5 @@
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import type { Confiance, Conseil, Mesure, Test, Tir } from "../api";
@@ -7,7 +7,7 @@ import { useApi } from "../contexte";
 import { enumere, exercice, PASSAGES } from "../exercices";
 import { useSuivi } from "../suivi";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
+import { Barre, Bouton, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
 import { pl, t } from "../langue";
 
@@ -67,7 +67,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
           </Texte>
         </Carte>
       ) : null}
-      {test.etape === "termine" ? <Resultat test={test} /> : null}
+      {test.etape === "termine" ? <Resultat test={test} recharger={recharger} /> : null}
       {test.etape === "analyse" ? null : (
         <Supprimer
           libelle={t("Supprimer ce test")}
@@ -87,15 +87,48 @@ const CONFIANCE: Record<Confiance, { titre: string; texte: string; couleur: stri
   a_verifier: { titre: t("À vérifier"), texte: t("Contrôle le résultat sur la vidéo annotée."), couleur: colors.warn },
   a_refaire: { titre: t("À refaire"), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage."), couleur: colors.danger },
 };
+const VALIDE = { titre: t("Validé par l'éducateur"), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression."), couleur: colors.success };
 
-function Resultat({ test }: { test: Test }) {
-  const mesures = test.mesures!;
-  const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
+/** Sous la vidéo annotée : l'éducateur la contrôle, puis décide si un test « à vérifier » compte. */
+function Validation({ test, recharger }: { test: Test; recharger: () => unknown }) {
+  const api = useApi();
+  const [occupe, setOccupe] = useState(false);
+  const [refus, setRefus] = useState<string>();
+  if (!test.valide && !test.validable) return null;
+  async function changer() {
+    setOccupe(true);
+    setRefus(undefined);
+    try {
+      await api.valider(test.id, !test.valide);
+      await recharger();
+    } catch (raison) {
+      setRefus(texteErreur(raison));
+    }
+    setOccupe(false);
+  }
   return (
     <>
-      <View style={[styles.confiance, { borderColor: CONFIANCE[test.confiance!].couleur }]}>
-        <Text style={[styles.fort, { color: CONFIANCE[test.confiance!].couleur }]}>{CONFIANCE[test.confiance!].titre}</Text>
-        <Texte>{CONFIANCE[test.confiance!].texte}</Texte>
+      {test.valide ? null : <Texte>{t("Si le départ, les repères et le résultat sont justes sur la vidéo, tu peux compter ce test malgré l'avertissement.")}</Texte>}
+      {refus ? <Erreur texte={refus} /> : null}
+      <Bouton
+        genre={test.valide ? "secondaire" : "principal"}
+        libelle={test.valide ? t("Ne plus compter ce test") : t("J'ai vérifié, compter ce test")}
+        occupe={occupe}
+        onPress={changer}
+      />
+    </>
+  );
+}
+
+function Resultat({ test, recharger }: { test: Test; recharger: () => unknown }) {
+  const mesures = test.mesures!;
+  const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
+  const niveau = test.valide ? VALIDE : CONFIANCE[test.confiance!];
+  return (
+    <>
+      <View style={[styles.confiance, { borderColor: niveau.couleur }]}>
+        <Text style={[styles.fort, { color: niveau.couleur }]}>{niveau.titre}</Text>
+        <Texte>{niveau.texte}</Texte>
       </View>
       {test.alertes!.length > 0 ? (
         <View style={styles.alerte}>
@@ -118,13 +151,15 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"} />
+      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"}>
+        <Validation test={test} recharger={recharger} />
+      </VideoAnnotee>
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id, etat, metres, passes, tirs, parcours }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
+function VideoAnnotee({ id, etat, metres, passes, tirs, parcours, children }: { children: ReactNode; id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
@@ -147,6 +182,7 @@ function VideoAnnotee({ id, etat, metres, passes, tirs, parcours }: { id: string
             ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
       </Texte>
+      {children}
     </Carte>
   );
 }

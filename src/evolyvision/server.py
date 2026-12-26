@@ -11,6 +11,7 @@ import random
 import shutil
 import uuid
 import wave
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Literal
@@ -163,11 +164,24 @@ def _square_photo(data: bytes) -> bytes:
 
 
 def _reliable(test: dict) -> bool:
-    return test["etape"] == "termine" and not blocking_alerts(read_result(test))
+    """Un test compte s'il est « sûr », ou « à vérifier » et validé par l'éducateur. Jamais s'il est « à refaire »."""
+    level = _confidence(test)
+    return level == "sur" or (level == "a_verifier" and bool(test["valide"]))
 
 
 def _confidence(test: dict) -> str | None:
     return confidence(read_result(test)) if test["etape"] == "termine" else None
+
+
+# Mesures sans lesquelles un test ne peut pas compter.
+NEEDED = {"sprint": ("vitesse_max_m_s", "temps_15m_s"), "aller-retour": ("temps_total_s",), "slalom": ("slalom_s",),
+          "jonglage": ("touches",), "passes": ("passes",), "parcours": ("parcours_s",)}
+
+
+def _counted(test: dict):
+    """Résultat d'un test qui compte : les avertissements levés par l'éducateur ne bloquent plus le conseil."""
+    result = read_result(test)
+    return replace(result, alertes=[]) if test["valide"] else result
 
 
 def _measures(test: dict, history: list[dict]) -> list[dict]:
@@ -258,6 +272,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         measures = test["mesures"] or {}
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test), "confiance": _confidence(test),
+                "valide": bool(test["valide"]),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
                                                       "slalom_s", "plots_deplaces", "touches", "serie_max", "passes",
                                                       "points", "tirs_cadres", "vitesse_tir_m_s", "parcours_s")}}
@@ -268,6 +283,18 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         # Dans cet ordre : la vidéo d'origine n'est effacée qu'une fois la vidéo annotée en place.
         waiting = (place / "video").exists()
         return "prete" if (place / "annotee.mp4").exists() else "preparation" if waiting else "absente"
+
+    def can_validate(test: dict) -> bool:
+        """« À vérifier », avec un résultat complet et une vidéo annotée à contrôler."""
+        needed = NEEDED.get(test["exercice"], ("points",))
+        return (_confidence(test) == "a_verifier" and all(test["mesures"].get(key) is not None for key in needed)
+                and video_state(test["id"]) == "prete")
+
+    def advice_for(test: dict, result, category: str) -> dict:
+        history = [other for other in before(test) if _reliable(other)]
+        same = [other for other in history if other["exercice"] == test["exercice"]]
+        done = [e["id"] for other in history if other["conseil"] for e in other["conseil"]["exercices"]]
+        return advise(build_request(result, _counted(same[-1]) if same else None, category), done)
 
     def view(test: dict, language: str) -> dict:
         output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape")}
@@ -282,7 +309,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             measures = [row | {key: translate(row[key], language) for key in ("famille", "libelle")}
                         for row in _measures(test, same_before(test))]
             output |= {"alertes": [translate(alert, language) for alert in read_result(test).alertes], "mesures": measures,
-                       "fiable": _reliable(test), "confiance": _confidence(test), "video": video_state(test["id"])}
+                       "fiable": _reliable(test), "confiance": _confidence(test), "video": video_state(test["id"]),
+                       "valide": bool(test["valide"]), "validable": can_validate(test)}
             if tries := (test["mesures"] or {}).get("tirs"):
                 output["tirs"] = tries
             if (passed := (test["mesures"] or {}).get("passe_reussie")) is not None:
@@ -305,11 +333,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 return
             advice = None
             if not blocking_alerts(result):
-                history = [other for other in before(test) if _reliable(other)]
-                same = [other for other in history if other["exercice"] == test["exercice"]]
-                previous = read_result(same[-1]) if same else None
-                done = [e["id"] for other in history if other["conseil"] for e in other["conseil"]["exercices"]]
-                advice = advise(build_request(result, previous, category), done)
+                advice = advice_for(test, result, category)
             store.finish(test_id, result.to_dict(), advice)
             (place / "image.jpg").unlink(missing_ok=True)
             jobs.submit(RENDER, annotate, test_id, track, calibration, result, language)
@@ -555,6 +579,22 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     def delete_test(test_id: str, coach: Coach):
         known_test(test_id, coach)
         store.delete_test(test_id)
+
+    @app.put("/api/tests/{test_id}/validation")
+    def validate_test(test_id: str, coach: Coach, language: Language):
+        """L'éducateur a contrôlé la vidéo annotée : le test compte dans les notes, la progression et le conseil."""
+        test = known_test(test_id, coach)
+        if not can_validate(test):
+            _refuse(409, "Seul un test « à vérifier », avec sa vidéo annotée, peut être validé.")
+        advice = advice_for(test, _counted(test | {"valide": 1}), store.player(test["joueur_id"])["categorie"])
+        store.validate(test_id, True, advice)
+        return view(known_test(test_id, coach), language)
+
+    @app.delete("/api/tests/{test_id}/validation")
+    def unvalidate_test(test_id: str, coach: Coach, language: Language):
+        if known_test(test_id, coach)["valide"]:
+            store.validate(test_id, False, None)
+        return view(known_test(test_id, coach), language)
 
     @app.post("/api/tests/{test_id}/analyse", status_code=202)
     def start_analysis(test_id: str, cones: Cones, coach: Coach, language: Language):

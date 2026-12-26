@@ -29,7 +29,7 @@ export function EcranJoueur(props: { id: string; filmer: () => void; tester: (ex
           detail={date(test.cree_le)}
           resultat={resume(test)}
           etat={ETAPES[test.etape]}
-          doute={doute(test.confiance)}
+          doute={doute(test)}
           onPress={() => props.ouvrirTest(test.id)}
         />
       ))}

@@ -32,7 +32,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                     <small> {resume(joueur.dernier_test)?.unite} ({resume(joueur.dernier_test)?.detail})</small>
                   </span>
                 ) : (
-                  <small>{joueur.dernier_test ? doute(joueur.dernier_test.confiance) : t("Pas encore testé")}</small>
+                  <small>{joueur.dernier_test ? doute(joueur.dernier_test) : t("Pas encore testé")}</small>
                 )}
               </a>
             </li>
@@ -124,7 +124,7 @@ export function PageJoueur({ id }: { id: string }) {
                     <small>{ETAPES[test.etape]}</small>
                   ) : (
                     <span className="temps">
-                      {doute(test.confiance) && <small className="douteux">{doute(test.confiance)} </small>}
+                      {doute(test) && <small className="douteux">{doute(test)} </small>}
                       {resume(test)!.valeur}
                       <small> {resume(test)!.unite} ({resume(test)!.detail})</small>
                     </span>
