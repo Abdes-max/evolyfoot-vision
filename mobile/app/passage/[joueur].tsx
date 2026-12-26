@@ -8,7 +8,7 @@ export default function Passage() {
       joueurId={joueur}
       exercice={exercice}
       ouvrirCamera={() => router.push(`/camera/${joueur}?exercice=${exercice}`)}
-      ouvrirTest={(test) => router.replace(`/test/${test}`)}
+      envoye={() => router.dismissTo(`/joueur/${joueur}`)}
     />
   );
 }

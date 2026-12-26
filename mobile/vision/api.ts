@@ -1,10 +1,13 @@
+import { langue, t } from "./langue";
 export type Categorie = "u8" | "u10" | "u12" | "u14";
 export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U11", u12: "U12-U13", u14: "U14-U15" };
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
 export type Evolution = "progrès" | "recul" | "stable";
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null };
+/** « sur » : rien n'a gêné la lecture de la vidéo. */
+export type Confiance = "sur" | "a_verifier" | "a_refaire";
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
 /** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
 export type JoueurListe = JoueurDetail & {
@@ -43,6 +46,9 @@ export type Test = {
   alertes?: string[];
   mesures?: Mesure[];
   fiable?: boolean;
+  confiance?: Confiance;
+  /** La vidéo annotée se prépare après le résultat ; « absente » : elle n'a pas pu être faite. */
+  video?: "preparation" | "prete" | "absente";
 };
 /** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
 export type Session =
@@ -57,7 +63,7 @@ export function cheminEnvoi({ joueurId, exercice, plots = [] }: Passage) {
   return `/api/joueurs/${joueurId}/tests?exercice=${exercice}${parts.join("")}`;
 }
 
-export const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
+export const HORS_LIGNE = t("Le serveur ne répond pas. Vérifie la connexion, puis réessaie.");
 
 export function messageErreur(corps: string): string {
   try {
@@ -66,13 +72,13 @@ export function messageErreur(corps: string): string {
   } catch {
     // Réponse qui ne vient pas de l'API : message général ci-dessous.
   }
-  return "La demande a échoué. Réessaie.";
+  return t("La demande a échoué. Réessaie.");
 }
 
 /** Client de l'API Vision. `surDeconnexion` est appelé quand le serveur ne reconnaît plus le jeton. */
 export function creerApi(url: string, jeton: string | null, surDeconnexion: () => void) {
   // Toujours présent : sans jeton, le serveur ne doit pas se rabattre sur un cookie.
-  const entetes: Record<string, string> = { "X-Client-Platform": "mobile", Authorization: `Bearer ${jeton ?? ""}` };
+  const entetes: Record<string, string> = { "X-Client-Platform": "mobile", "Accept-Language": langue, Authorization: `Bearer ${jeton ?? ""}` };
 
   async function appel<T>(chemin: string, methode = "GET", corps?: unknown): Promise<T> {
     let reponse: Response;
@@ -115,6 +121,8 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     joueur: (id: string) => appel<JoueurDetail>(`/joueurs/${id}`),
     ajouterJoueur: (surnom: string, categorie: Categorie) => appel<Joueur>("/joueurs", "POST", { surnom, categorie }),
     supprimerJoueur: (id: string) => appel<void>(`/joueurs/${id}`, "DELETE"),
+    /** Tests en cours d'analyse. */
+    analyses: () => appel<string[]>("/analyses"),
     test: (id: string) => appel<Test>(`/tests/${id}`),
     analyser: (id: string, plots: Point[]) => appel<Test>(`/tests/${id}/analyse`, "POST", { plots }),
     supprimerTest: (id: string) => appel<void>(`/tests/${id}`, "DELETE"),

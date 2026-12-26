@@ -11,6 +11,7 @@ import { Menu } from "./Menu";
 import { PASSAGES } from "./exercices";
 import { NouveauTest } from "./NouveauTest";
 import { PageTest } from "./PageTest";
+import { SuiviProvider } from "./suivi";
 import { Tableau } from "./Tableau";
 import { Erreur, Page, useData } from "./ui";
 
@@ -38,10 +39,12 @@ function App() {
 
   const compte = session.etat === "connecte";
   return (
-    <div className="appli">
-      <Menu page={page} compte={compte} photo={session.etat === "connecte" ? session.photo : null} />
-      <Contenu hash={hash} session={session} reload={reload} />
-    </div>
+    <SuiviProvider testOuvert={page === "test" ? jeton : undefined}>
+      <div className="appli">
+        <Menu page={page} compte={compte} photo={session.etat === "connecte" ? session.photo : null} />
+        <Contenu hash={hash} session={session} reload={reload} />
+      </div>
+    </SuiviProvider>
   );
 }
 

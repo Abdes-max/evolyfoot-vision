@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .video import VideoError, read_frames
+from .video import VideoError, read_frames, thin
 
 SCALE = 0.5
 STILL_PX = 1.5  # en dessous, le téléphone est considéré comme fixe et les images restent intactes
@@ -57,8 +57,8 @@ def camera_motion(path: Path) -> tuple[dict[float, np.ndarray], float]:
     return motion, largest
 
 
-def steady_frames(path: Path, motion: dict[float, np.ndarray]) -> Iterator[tuple[float, np.ndarray]]:
-    for time, image in read_frames(path):
+def steady_frames(path: Path, motion: dict[float, np.ndarray], step: float = 0.0) -> Iterator[tuple[float, np.ndarray]]:
+    for time, image in thin(read_frames(path), step):
         if motion:
             image = cv2.warpPerspective(image, motion[time], image.shape[1::-1], borderMode=cv2.BORDER_REPLICATE)
         yield time, image

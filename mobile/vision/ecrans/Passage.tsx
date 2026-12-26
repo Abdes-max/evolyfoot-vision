@@ -1,31 +1,26 @@
 import * as ImagePicker from "expo-image-picker";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useApi } from "../contexte";
-import { supprimerFichier } from "../envoi";
 import { enumere, exercice as trouver, PASSAGES } from "../exercices";
 import { colors, radii, spacing } from "../theme";
-import { Avancement, Bouton, Carte, Erreur, Page, Texte } from "../ui";
-import { useEnvoi } from "../useEnvoi";
+import { useSuivi } from "../suivi";
+import { Bouton, Carte, Erreur, Page, Texte } from "../ui";
+import { t } from "../langue";
 
 const consignesCommunes = (distance: string) => [
-  `Téléphone à l'horizontale sur trépied, à ${distance}. Il ne bouge plus.`,
-  "Personne d'autre dans l'image.",
+  t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance),
+  t("Personne d'autre dans l'image."),
 ];
 
-export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; ouvrirTest: (id: string) => void }) {
+export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; envoye: () => void }) {
   const { url } = useApi();
-  const { metres, consignes, tutoriel: fichier, distance = "14 m, face au milieu" } = PASSAGES[props.exercice];
+  const { metres, consignes, tutoriel: fichier, distance = t("14 m, face au milieu") } = PASSAGES[props.exercice];
   const tutoriel = useVideoPlayer(fichier ? `${url}/${fichier}.mp4` : null);
-  const { part, erreur, envoyer } = useEnvoi({ joueurId: props.joueurId, exercice: props.exercice }, props.ouvrirTest);
-  const [choisie, setChoisie] = useState<string>();
+  const { envoyer } = useSuivi();
   const [refus, setRefus] = useState<string>();
-  // Le sélecteur de vidéos en fait une copie : elle ne reste pas sur le téléphone une fois l'écran quitté ou la vidéo changée.
-  useEffect(() => {
-    if (choisie) return () => supprimerFichier(choisie);
-  }, [choisie]);
 
   async function choisir() {
     setRefus(undefined);
@@ -37,46 +32,40 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
       });
       if (!assets?.[0]) return;
-      setChoisie(assets[0].uri);
-      void envoyer(assets[0].uri);
+      // Le sélecteur en fait une copie, que le suivi efface une fois envoyée.
+      envoyer({ joueurId: props.joueurId, exercice: props.exercice }, assets[0].uri);
+      props.envoye();
     } catch {
-      setRefus("Cette vidéo n'a pas pu être ouverte. Choisis-en une autre.");
+      setRefus(t("Cette vidéo n'a pas pu être ouverte. Choisis-en une autre."));
     }
   }
 
   return (
     <Page titre={trouver(props.exercice).nom}>
       {fichier ? (
-        <Carte titre="Comment filmer, en 1 minute">
+        <Carte titre={t("Comment filmer, en 1 minute")}>
           <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
         </Carte>
       ) : null}
-      <Carte titre="Avant de filmer">
+      <Carte titre={t("Avant de filmer")}>
         {props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
-        {metres.length ? <Texte>{`• ${metres.length} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : ${enumere(metres)} m.`}</Texte> : null}
+        {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
         {[...consignesCommunes(distance), ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
         ))}
       </Carte>
-      {erreur || refus ? (
-        <Erreur texte={(erreur ?? refus)!} reessayer={erreur && choisie ? () => void envoyer(choisie) : undefined} />
-      ) : null}
-      {part === undefined ? (
-        <>
-          <Bouton
-            genre="principal"
-            libelle="Ouvrir la caméra"
-            onPress={() => {
-              tutoriel.pause();
-              props.ouvrirCamera();
-            }}
-          />
-          <Bouton libelle="Choisir une vidéo déjà filmée" onPress={choisir} />
-        </>
-      ) : (
-        <Avancement part={part} />
-      )}
-      <Texte note>{"La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée."}</Texte>
+      {refus ? <Erreur texte={refus} /> : null}
+      <Bouton
+        genre="principal"
+        libelle={t("Ouvrir la caméra")}
+        onPress={() => {
+          tutoriel.pause();
+          props.ouvrirCamera();
+        }}
+      />
+      <Bouton libelle={t("Choisir une vidéo déjà filmée")} onPress={choisir} />
+      <Texte note>{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde l'application ouverte jusqu'à la fin de l'envoi.")}</Texte>
+      <Texte note>{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</Texte>
     </Page>
   );
 }
@@ -86,7 +75,7 @@ function Terrain({ retour }: { retour: boolean }) {
   const x = (m: number) => (retour ? 56 : 24) + m * 16;
   const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="Plots à 0, 5, 10 et 15 m ; téléphone à 14 m, face au milieu">
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Plots à 0, 5, 10 et 15 m ; téléphone à 14 m, face au milieu")}>
       <Svg viewBox="0 0 330 292" style={{ width: "100%", aspectRatio: 330 / 292, maxHeight: 300 }}>
         <Path d={`M${x(7.5)} 258 L${x(retour ? -3 : -1)} 34 H${x(retour ? 16 : 18)} Z`} fill={colors.primarySoft} />
         <Line x1={x(0)} y1={34} x2={x(15)} y2={34} stroke={colors.muted} strokeWidth={2} />
@@ -109,7 +98,7 @@ function Terrain({ retour }: { retour: boolean }) {
         </SvgText>
         <Rect x={x(7.5) - 16} y={256} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={x(7.5)} y={284} {...texte}>
-          téléphone
+          {t("téléphone")}
         </SvgText>
       </Svg>
     </View>
@@ -125,7 +114,7 @@ function TerrainSlalom() {
   const x = (m: number) => 69 + m * 24;
   const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="5 plots tous les 2 m, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu">
+    <View accessible accessibilityRole="image" accessibilityLabel={t("5 plots tous les 2 m, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu")}>
       <Svg viewBox="0 0 330 210" style={{ width: "100%", aspectRatio: 330 / 210, maxHeight: 300 }}>
         <Path d={`M${x(4)} 176 L${x(-2.5)} 24 H${x(10.5)} Z`} fill={colors.primarySoft} />
         <Path d={slalom(x)} stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
@@ -136,7 +125,7 @@ function TerrainSlalom() {
           </G>
         ))}
         <SvgText x={x(-1) - 14} y={80} {...texte}>
-          départ
+          {t("départ")}
         </SvgText>
         <Line x1={x(4)} y1={84} x2={x(4)} y2={168} stroke={colors.primary} strokeDasharray="4 4" />
         <SvgText x={x(4) + 24} y={130} {...texte}>
@@ -144,7 +133,7 @@ function TerrainSlalom() {
         </SvgText>
         <Rect x={x(4) - 16} y={174} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={x(4)} y={202} {...texte}>
-          téléphone
+          {t("téléphone")}
         </SvgText>
       </Svg>
     </View>
@@ -156,7 +145,7 @@ function TerrainJonglage() {
   const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
   const trait = { stroke: colors.muted, strokeWidth: 2, fill: "none" };
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m">
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m")}>
       <Svg viewBox="0 0 330 200" style={{ width: "100%", aspectRatio: 330 / 200, maxHeight: 300 }}>
         <Rect x={45} y={10} width={240} height={135} rx={6} fill={colors.primarySoft} />
         <Line x1={45} y1={132} x2={285} y2={132} stroke={colors.muted} strokeWidth={2} />
@@ -169,10 +158,10 @@ function TerrainJonglage() {
           1 m
         </SvgText>
         <SvgText x={165} y={172} {...texte}>
-          téléphone à 4 m,
+          {t("téléphone à 4 m,")}
         </SvgText>
         <SvgText x={165} y={190} {...texte}>
-          joueur de profil
+          {t("joueur de profil")}
         </SvgText>
       </Svg>
     </View>
@@ -183,19 +172,19 @@ function TerrainJonglage() {
 function TerrainPasses() {
   const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu">
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu")}>
       <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
         <Path d="M165 232 L34 20 H296 Z" fill={colors.primarySoft} />
         <Rect x={104} y={14} width={10} height={70} fill={colors.ink} />
         <SvgText x={82} y={54} {...texte}>
-          mur
+          {t("mur")}
         </SvgText>
         <Line x1={216} y1={20} x2={216} y2={80} stroke={colors.muted} strokeWidth={2} />
         <Path d="M206 44H120m7-5-7 5 7 5M120 58h86m-7-5 7 5-7 5" stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
         <Circle cx={216} cy={50} r={6} fill={colors.orange} />
         <Circle cx={240} cy={50} r={9} fill={colors.primary} />
         <SvgText x={275} y={54} {...texte}>
-          joueur
+          {t("joueur")}
         </SvgText>
         <SvgText x={165} y={100} {...texte}>
           3 m
@@ -206,7 +195,7 @@ function TerrainPasses() {
         </SvgText>
         <Rect x={149} y={232} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={165} y={260} {...texte}>
-          téléphone
+          {t("téléphone")}
         </SvgText>
       </Svg>
     </View>

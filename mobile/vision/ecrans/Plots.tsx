@@ -3,6 +3,7 @@ import { Image, PanResponder, Pressable, StyleSheet, Text, View } from "react-na
 import type { Point } from "../api";
 import { colors, radii, spacing } from "../theme";
 import { Bouton, Carte, Erreur, Texte } from "../ui";
+import { t } from "../langue";
 
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
 let derniers: { plots: Point[]; taille: string } | undefined;
@@ -41,17 +42,17 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; v
   const sens = places.length === metres.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
   const ordre = places.length < metres.length || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
 
-  if (cassee) return <Erreur texte="L'image de la vidéo ne s'affiche pas." reessayer={() => setCassee(false)} />;
+  if (cassee) return <Erreur texte={t("L'image de la vidéo ne s'affiche pas.")} reessayer={() => setCassee(false)} />;
   return (
-    <Carte titre={`Place les ${metres.length} plots`}>
+    <Carte titre={t("Place les {0} plots", metres.length)}>
       <Texte>
         {suivant === -1
-          ? "Vérifie chaque plot dans la loupe, puis lance l'analyse."
-          : `Touche la base du plot ${metres[suivant]} m, celui ${suivant === 0 ? "du départ" : "d'après"}.`}
+          ? t("Vérifie chaque plot dans la loupe, puis lance l'analyse.")
+          : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
       </Texte>
       <View
         accessible
-        accessibilityLabel="Première image de la vidéo"
+        accessibilityLabel={t("Première image de la vidéo")}
         onLayout={(e) => setCadre(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderRelease={(e) => surImage(e.nativeEvent.locationX, e.nativeEvent.locationY)}
@@ -90,14 +91,14 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; v
         <>
           <Loupe image={image} taille={taille} point={point} deplacer={(x, y) => placer(actif, x, y)} />
           <Texte note>
-            {`Loupe du plot ${metres[actif]} m : fais glisser l'image pour mettre la base du plot sous la croix.`}
+            {t("Loupe du plot {0} m : fais glisser l'image pour mettre la base du plot sous la croix.", metres[actif])}
           </Texte>
         </>
       ) : null}
-      {ordre ? null : <Erreur texte={`Les plots ne se suivent pas dans l'ordre : ${metres.join(", ")} m. Corrige celui qui est mal placé.`} />}
+      {ordre ? null : <Erreur texte={t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))} />}
       <Bouton
         genre="principal"
-        libelle="Lancer l'analyse"
+        libelle={t("Lancer l'analyse")}
         occupe={occupe}
         disabled={places.length < metres.length || !ordre}
         onPress={() => {

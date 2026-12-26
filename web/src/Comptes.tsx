@@ -1,7 +1,8 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { type Acces, api } from "./api";
 import { Avatar } from "./Menu";
-import { Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
+import { ChoixLangue, Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
+import { CONFIDENTIALITE, pl, t } from "./langue";
 
 const LONGUEUR = 12;
 
@@ -40,13 +41,13 @@ function Formulaire({ titre, bouton, envoyer, children }: {
 function Email({ value, change }: { value: string; change: (value: string) => void }) {
   return (
     <label>
-      E-mail
+      {t("E-mail")}
       <input type="email" value={value} onChange={(e) => change(e.target.value)} maxLength={254} required autoComplete="username" />
     </label>
   );
 }
 
-function MotDePasse({ libelle = "Mot de passe", value, change, nouveau }: {
+function MotDePasse({ libelle = t("Mot de passe"), value, change, nouveau }: {
   libelle?: string;
   value: string;
   change: (value: string) => void;
@@ -64,7 +65,7 @@ function MotDePasse({ libelle = "Mot de passe", value, change, nouveau }: {
         required
         autoComplete={nouveau ? "new-password" : "current-password"}
       />
-      {nouveau && <small>{LONGUEUR} caractères au moins.</small>}
+      {nouveau && <small>{t("{0} caractères au moins.", LONGUEUR)}</small>}
     </label>
   );
 }
@@ -74,15 +75,15 @@ export function Installation({ reussie }: { reussie: () => Promise<void> }) {
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   return (
-    <Page titre="Premier compte" sous="Ce compte sera administrateur : il pourra créer ceux des autres éducateurs.">
-      <Formulaire bouton="Créer mon compte" envoyer={async () => {
+    <Page titre={t("Premier compte")} sous={t("Ce compte sera administrateur : il pourra créer ceux des autres éducateurs.")}>
+      <Formulaire bouton={t("Créer mon compte")} envoyer={async () => {
         await api.installer(code, email, motDePasse);
         await reussie();
       }}>
         <label>
-          Code d'installation
+          {t("Code d'installation")}
           <input value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
-          <small>L'ancien mot de passe commun de l'application.</small>
+          <small>{t("L'ancien mot de passe commun de l'application.")}</small>
         </label>
         <Email value={email} change={setEmail} />
         <MotDePasse value={motDePasse} change={setMotDePasse} nouveau />
@@ -96,8 +97,8 @@ export function Connexion({ emails, reussie }: { emails: boolean; reussie: () =>
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   return (
-    <Page titre="Connexion" sous="Compte éducateur EvolyFoot Vision.">
-      <Formulaire bouton="Se connecter" envoyer={async () => {
+    <Page titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+      <Formulaire bouton={t("Se connecter")} envoyer={async () => {
         await api.connexion(email, motDePasse, rester);
         await reussie();
       }}>
@@ -105,14 +106,15 @@ export function Connexion({ emails, reussie }: { emails: boolean; reussie: () =>
         <MotDePasse value={motDePasse} change={setMotDePasse} />
         <label className="choix">
           <input type="checkbox" checked={rester} onChange={(e) => setRester(e.target.checked)} />
-          Rester connecté
+          {t("Rester connecté")}
         </label>
       </Formulaire>
-      {emails && <a className="bouton discret" href="#/mot-de-passe-oublie">Mot de passe oublié ?</a>}
+      {emails && <a className="bouton discret" href="#/mot-de-passe-oublie">{t("Mot de passe oublié ?")}</a>}
       <p className="note">
-        {emails ? "Pas encore de compte" : "Pas de compte, ou mot de passe oublié"} : demande à l'administrateur.
+        {emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}
       </p>
-      <p className="note"><a href="/confidentialite/">Politique de confidentialité</a></p>
+      <ChoixLangue />
+      <p className="note"><a href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a></p>
     </Page>
   );
 }
@@ -121,15 +123,15 @@ export function MotDePasseOublie() {
   const [email, setEmail] = useState("");
   const [envoye, setEnvoye] = useState(false);
   return (
-    <Page titre="Mot de passe oublié" retour="#/">
+    <Page titre={t("Mot de passe oublié")} retour="#/">
       {envoye ? (
         <section className="carte" role="status">
-          <h2>Regarde tes e-mails</h2>
-          <p>Si un compte existe pour <strong>{email}</strong>, un lien vient de partir. Il est valable 1 heure.</p>
-          <p className="note">Rien reçu ? Vérifie les courriers indésirables. Trois demandes par heure au plus.</p>
+          <h2>{t("Regarde tes e-mails")}</h2>
+          <p>{t("Si un compte existe pour {0}, un lien vient de partir. Il est valable 1 heure.", email)}</p>
+          <p className="note">{t("Rien reçu ? Vérifie les courriers indésirables. Trois demandes par heure au plus.")}</p>
         </section>
       ) : (
-        <Formulaire bouton="Recevoir un lien" envoyer={async () => {
+        <Formulaire bouton={t("Recevoir un lien")} envoyer={async () => {
           await api.motDePasseOublie(email);
           setEnvoye(true);
         }}>
@@ -144,22 +146,22 @@ export function NouveauMotDePasse({ jeton, fini }: { jeton: string; fini: () => 
   const [motDePasse, setMotDePasse] = useState("");
   const [change, setChange] = useState(false);
   return (
-    <Page titre="Nouveau mot de passe" sous={change ? undefined : "Tous tes appareils seront déconnectés."}>
+    <Page titre={t("Nouveau mot de passe")} sous={change ? undefined : t("Tous tes appareils seront déconnectés.")}>
       {change ? (
         <section className="carte" role="status">
-          <p>Ton mot de passe est changé. Connecte-toi avec le nouveau, ici ou dans l'application.</p>
-          <a className="bouton principal" href="#/">Se connecter</a>
+          <p>{t("Ton mot de passe est changé. Connecte-toi avec le nouveau, ici ou dans l'application.")}</p>
+          <a className="bouton principal" href="#/">{t("Se connecter")}</a>
         </section>
       ) : (
         <>
-          <Formulaire bouton="Enregistrer" envoyer={async () => {
+          <Formulaire bouton={t("Enregistrer")} envoyer={async () => {
             await api.choisirMotDePasse(jeton, motDePasse);
             setChange(true);
             await fini();
           }}>
-            <MotDePasse libelle="Nouveau mot de passe" value={motDePasse} change={setMotDePasse} nouveau />
+            <MotDePasse libelle={t("Nouveau mot de passe")} value={motDePasse} change={setMotDePasse} nouveau />
           </Formulaire>
-          <a className="bouton discret" href="#/mot-de-passe-oublie">Demander un autre lien</a>
+          <a className="bouton discret" href="#/mot-de-passe-oublie">{t("Demander un autre lien")}</a>
         </>
       )}
     </Page>
@@ -170,19 +172,19 @@ export function NouveauMotDePasse({ jeton, fini }: { jeton: string; fini: () => 
 export function Confirmer({ jeton, fini }: { jeton: string; fini: () => Promise<void> }) {
   const [confirme, setConfirme] = useState(false);
   return (
-    <Page titre="Confirmer mon adresse">
+    <Page titre={t("Confirmer mon adresse")}>
       {confirme ? (
         <section className="carte" role="status">
-          <p>Ton adresse e-mail est confirmée. Merci !</p>
-          <a className="bouton principal" href="#/">Continuer</a>
+          <p>{t("Ton adresse e-mail est confirmée. Merci !")}</p>
+          <a className="bouton principal" href="#/">{t("Continuer")}</a>
         </section>
       ) : (
-        <Formulaire bouton="Confirmer mon e-mail" envoyer={async () => {
+        <Formulaire bouton={t("Confirmer mon e-mail")} envoyer={async () => {
           await api.confirmer(jeton);
           setConfirme(true);
           await fini();
         }}>
-          <p>Un appui suffit pour confirmer que cette adresse est bien la tienne.</p>
+          <p>{t("Un appui suffit pour confirmer que cette adresse est bien la tienne.")}</p>
         </Formulaire>
       )}
     </Page>
@@ -195,10 +197,9 @@ export function AConfirmer({ email }: { email: string }) {
   return (
     <section className="alerte" role="status">
       <p>
-        {etat === "envoye" ? "Un lien vient de partir à " : "Ton adresse e-mail reste à confirmer : "}
-        <strong>{email}</strong>.
+        {etat === "envoye" ? t("Un lien vient de partir à {0}.", email) : t("Ton adresse e-mail reste à confirmer : {0}.", email)}
       </p>
-      <p className="note">Ouvre le lien envoyé par EvolyFoot Vision. Regarde aussi dans les courriers indésirables.</p>
+      <p className="note">{t("Ouvre le lien envoyé par EvolyFoot Vision. Regarde aussi dans les courriers indésirables.")}</p>
       {error && <p>{error}</p>}
       {etat !== "envoye" && (
         <button disabled={etat === "envoi"} onClick={() => {
@@ -209,7 +210,7 @@ export function AConfirmer({ email }: { email: string }) {
             setEtat("attente");
           });
         }}>
-          Recevoir un nouveau lien
+          {t("Recevoir un nouveau lien")}
         </button>
       )}
     </section>
@@ -234,17 +235,17 @@ function Photo({ photo, recharger }: { photo: string | null; recharger: () => Pr
     <section className="carte photo">
       <Avatar photo={photo} />
       <div>
-        <h2>Ma photo</h2>
+        <h2>{t("Ma photo")}</h2>
         <div className="rangee">
           <label className="bouton" aria-disabled={busy}>
-            {busy ? "Envoi…" : photo ? "Changer" : "Ajouter une photo"}
+            {busy ? t("Envoi…") : photo ? t("Changer") : t("Ajouter une photo")}
             <input className="cache" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => {
               const choisie = event.target.files?.[0];
               event.target.value = "";
               if (choisie) void changer(() => api.envoyerPhoto(choisie));
             }} />
           </label>
-          {photo && <button className="discret" disabled={busy} onClick={() => changer(api.supprimerPhoto)}>Retirer</button>}
+          {photo && <button className="discret" disabled={busy} onClick={() => changer(api.supprimerPhoto)}>{t("Retirer")}</button>}
         </div>
         {error && <Erreur texte={error} />}
       </div>
@@ -264,33 +265,34 @@ export function Compte({ aConfirmer, email, admin, photo, recharger }: {
   const [change, setChange] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Page titre="Mon compte" sous={email}>
+    <Page titre={t("Mon compte")} sous={email}>
       {aConfirmer && <AConfirmer email={email} />}
       <Photo photo={photo} recharger={recharger} />
       {admin && (
         <a className="bouton" href="#/educateurs">
-          Gérer les éducateurs
+          {t("Gérer les éducateurs")}
         </a>
       )}
-      <Formulaire titre="Changer de mot de passe" bouton="Enregistrer" envoyer={async () => {
+      <Formulaire titre={t("Changer de mot de passe")} bouton={t("Enregistrer")} envoyer={async () => {
         setChange(false);
         await api.changerMotDePasse(actuel, nouveau);
         setActuel("");
         setNouveau("");
         setChange(true);
       }}>
-        <MotDePasse libelle="Mot de passe actuel" value={actuel} change={setActuel} />
-        <MotDePasse libelle="Nouveau mot de passe" value={nouveau} change={setNouveau} nouveau />
-        {change && <p role="status">Mot de passe changé. Tes autres appareils sont déconnectés.</p>}
+        <MotDePasse libelle={t("Mot de passe actuel")} value={actuel} change={setActuel} />
+        <MotDePasse libelle={t("Nouveau mot de passe")} value={nouveau} change={setNouveau} nouveau />
+        {change && <p role="status">{t("Mot de passe changé. Tes autres appareils sont déconnectés.")}</p>}
       </Formulaire>
       {error && <Erreur texte={error} />}
       <button onClick={() => api.deconnexion().then(() => {
         location.hash = "#/";
         return recharger();
       }).catch((reason) => setError(texteErreur(reason)))}>
-        Se déconnecter
+        {t("Se déconnecter")}
       </button>
-      <p className="note"><a href="/confidentialite/">Politique de confidentialité</a></p>
+      <ChoixLangue />
+      <p className="note"><a href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a></p>
     </Page>
   );
 }
@@ -306,15 +308,15 @@ export function Educateurs() {
     window.scrollTo(0, 0);
   }
   return (
-    <Page titre="Éducateurs" sous="Chacun ne voit que ses propres joueurs." retour="#/compte">
+    <Page titre={t("Éducateurs")} sous={t("Chacun ne voit que ses propres joueurs.")} retour="#/compte">
       {(error ?? echec) && <Erreur texte={(error ?? echec)!} />}
       {acces && (
         <section className="alerte" role="status">
           <p>
-            Mot de passe provisoire de <strong>{acces.email}</strong> :
+            {t("Mot de passe provisoire de {0} :", acces.email)}
           </p>
           <p className="provisoire">{acces.mot_de_passe}</p>
-          <p>Note-le maintenant, il ne sera plus affiché. L'éducateur pourra le changer dans « Mon compte ».</p>
+          <p>{t("Note-le maintenant, il ne sera plus affiché. L'éducateur pourra le changer dans « Mon compte ».")}</p>
         </section>
       )}
       <ul className="liste">
@@ -322,9 +324,9 @@ export function Educateurs() {
           <li key={educateur.id} className="educateur">
             <strong>{educateur.email}</strong>
             <small>
-              {educateur.admin && "Administrateur, "}
-              {educateur.joueurs} joueur{educateur.joueurs > 1 && "s"}
-              {!educateur.confirme && ", adresse non confirmée"}
+              {educateur.admin && t("Administrateur, ")}
+              {pl(educateur.joueurs, "{0} joueur", "{0} joueurs")}
+              {!educateur.confirme && t(", adresse non confirmée")}
             </small>
             {!educateur.admin && (
               <div className="actions">
@@ -332,11 +334,11 @@ export function Educateurs() {
                   setEchec(undefined);
                   donner(api.nouveauMotDePasse(educateur.id)).catch((reason) => setEchec(texteErreur(reason)));
                 }}>
-                  Nouveau mot de passe
+                  {t("Nouveau mot de passe")}
                 </button>
                 <Supprimer
-                  libelle="Supprimer"
-                  confirmation={`Supprimer ce compte et ses ${educateur.joueurs} joueur(s), avec leurs tests ? C'est définitif.`}
+                  libelle={t("Supprimer")}
+                  confirmation={t("Supprimer ce compte et ses {0} joueur(s), avec leurs tests ? C'est définitif.", educateur.joueurs)}
                   action={async () => {
                     await api.supprimerEducateur(educateur.id);
                     await reload();
@@ -347,12 +349,12 @@ export function Educateurs() {
           </li>
         ))}
       </ul>
-      <Formulaire titre="Ajouter un éducateur" bouton="Créer le compte" envoyer={async () => {
+      <Formulaire titre={t("Ajouter un éducateur")} bouton={t("Créer le compte")} envoyer={async () => {
         await donner(api.ajouterEducateur(email));
         setEmail("");
       }}>
         <label>
-          E-mail
+          {t("E-mail")}
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} required autoComplete="off" />
         </label>
       </Formulaire>

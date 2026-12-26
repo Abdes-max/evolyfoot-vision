@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Image, Linking, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
-import { useApi } from "../vision";
+import { ChoixLangue, useApi } from "../vision";
 import { colors, fonts, spacing } from "../vision/theme";
 import { Bouton, Champ, Erreur, Page, texteErreur } from "../vision/ui";
+import { CONFIDENTIALITE, t } from "../vision/langue";
 
 export default function Connexion() {
   const api = useApi();
@@ -20,10 +21,10 @@ export default function Connexion() {
   async function oublie() {
     setErreur(undefined);
     setInfo(undefined);
-    if (!email.trim()) return setErreur("Écris d'abord ton adresse e-mail ci-dessus.");
+    if (!email.trim()) return setErreur(t("Écris d'abord ton adresse e-mail ci-dessus."));
     try {
       await api.motDePasseOublie(email);
-      setInfo("Si un compte existe pour cette adresse, un lien vient de partir. Il est valable 1 heure.");
+      setInfo(t("Si un compte existe pour cette adresse, un lien vient de partir. Il est valable 1 heure."));
     } catch (raison) {
       setErreur(texteErreur(raison));
     }
@@ -38,7 +39,7 @@ export default function Connexion() {
       const session = await api.session().catch(() => null);
       setErreur(
         session?.etat === "installation"
-          ? "Aucun compte n'existe encore. Crée d'abord le compte administrateur sur le site d'EvolyFoot Vision."
+          ? t("Aucun compte n'existe encore. Crée d'abord le compte administrateur sur le site d'EvolyFoot Vision.")
           : texteErreur(raison),
       );
       setOccupe(false);
@@ -51,9 +52,9 @@ export default function Connexion() {
         <Image source={require("../assets/auth-logo.png")} style={styles.logo} />
         <Text style={styles.nom}>EvolyFoot Vision</Text>
       </View>
-      <Page titre="Connexion" sous="Filme tes joueurs, mesure et suis leurs progrès.">
+      <Page titre={t("Connexion")} sous={t("Filme tes joueurs, mesure et suis leurs progrès.")}>
         <Champ
-          libelle="Adresse e-mail"
+          libelle={t("Adresse e-mail")}
           autoCapitalize="none"
           autoComplete="email"
           autoCorrect={false}
@@ -63,7 +64,7 @@ export default function Connexion() {
           value={email}
         />
         <Champ
-          libelle="Mot de passe"
+          libelle={t("Mot de passe")}
           autoCapitalize="none"
           autoComplete="current-password"
           onChangeText={setMotDePasse}
@@ -74,9 +75,9 @@ export default function Connexion() {
           value={motDePasse}
         />
         <View style={styles.rester}>
-          <Text style={styles.libelle}>Rester connecté</Text>
+          <Text style={styles.libelle}>{t("Rester connecté")}</Text>
           <Switch
-            accessibilityLabel="Rester connecté"
+            accessibilityLabel={t("Rester connecté")}
             onValueChange={setRester}
             thumbColor={colors.ink}
             trackColor={{ true: colors.action, false: colors.line }}
@@ -89,10 +90,11 @@ export default function Connexion() {
           </Text>
         ) : null}
         {erreur ? <Erreur texte={erreur} /> : null}
-        <Bouton genre="principal" libelle="Se connecter" occupe={occupe} disabled={!email.trim() || !motDePasse} onPress={connecter} />
-        <Bouton genre="discret" libelle="Mot de passe oublié ?" onPress={oublie} />
-        <Text style={styles.aide}>{"Ton compte est créé par l'administrateur."}</Text>
-        <Bouton genre="discret" libelle="Politique de confidentialité" onPress={() => void Linking.openURL(`${api.url}/confidentialite/`)} />
+        <Bouton genre="principal" libelle={t("Se connecter")} occupe={occupe} disabled={!email.trim() || !motDePasse} onPress={connecter} />
+        <Bouton genre="discret" libelle={t("Mot de passe oublié ?")} onPress={oublie} />
+        <Text style={styles.aide}>{t("Ton compte est créé par l'administrateur.")}</Text>
+        <ChoixLangue />
+        <Bouton genre="discret" libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
       </Page>
     </View>
   );

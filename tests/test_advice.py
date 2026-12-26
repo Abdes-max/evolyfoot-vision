@@ -1,10 +1,12 @@
 import json
+from pathlib import Path
 
 import anthropic
 import httpx2
 import pytest
 
-from evolyvision.advice import AdviceError, advise, build_request, compare, load_exercises
+from evolyvision import advice
+from evolyvision.advice import AdviceError, advise, build_request, compare, confidence, load_exercises
 from evolyvision.ai_advice import ask_advice
 from evolyvision.juggling import JugglingResult
 from evolyvision.render import write_card
@@ -181,3 +183,22 @@ def test_wall_passes_advice():
     assert "contre un mur" in advise(build_request(passed(14), None, "u10"))["priorite"]
     advice = advise(build_request(passed(14), passed(18), "u12"))
     assert "Passes en 30 s : 14 contre 18" in advice["constat"] and "contre un mur" in advice["priorite"]
+
+
+@pytest.mark.parametrize("alerts, expected", [
+    ([], "sur"),
+    (["Pas de son : réaction non mesurée."], "sur"),
+    (["Vidéo à 30 images/s : filmer à 60 pour des temps fiables."], "a_verifier"),
+    (["Joueur perdu un instant pendant la course."], "a_verifier"),
+    (["Joueur perdu un instant pendant la course.", "Le téléphone semble avoir bougé."], "a_refaire"),
+    (["Résultat improbable : vérifier les plots et la vidéo."], "a_refaire"),
+])
+def test_confidence(alerts, expected):
+    assert confidence(sprint(alertes=alerts)) == expected
+
+
+def test_alerts_that_call_for_a_new_try_still_exist():
+    """Les alertes sont reconnues à leurs mots : les reformuler sans changer REDO les déclasserait."""
+    sources = [path for path in Path(advice.__file__).parent.glob("*.py") if path.name != "advice.py"]
+    code = "".join(path.read_text(encoding="utf-8") for path in sources)
+    assert all(sign in code for sign in advice.REDO)

@@ -247,3 +247,28 @@ a:hover, button:hover:not(:disabled) { filter: brightness(1.15); }
   .tableau > :nth-child(n + 6) { grid-column: span 3; }
 }
 .course li small { white-space: nowrap; }
+
+/* Annonces au-dessus de tout : envoi en cours, analyse finie. */
+.annonces { position: fixed; z-index: 3; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.annonces [role="status"] { display: contents; }
+.annonce { pointer-events: auto; display: flex; align-items: center; gap: 6px; width: 100%; max-width: 520px; padding: 6px 6px 6px 16px; border: 1px solid;
+  border-radius: 14px; box-shadow: 0 6px 24px #000a; }
+.annonce p { flex: 1; min-width: 0; margin: 0; font-size: 16px; }
+.annonce progress { display: block; height: 6px; margin-top: 6px; }
+.annonce a, .annonce button { flex: none; display: grid; place-items: center; width: auto; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--encre); font-size: 16px; font-weight: 700; text-decoration: none; }
+.annonce.bon { border-color: var(--bien); background: #0c2a1a; }
+.annonce.attente { border-color: #7d7a86; background: #2a2931; }
+.annonce.attention { border-color: var(--plot); background: #3a200c; }
+.annonce.erreur, .annonce.erreur-envoi { border-color: var(--danger); background: #451019; }
+.annonce.erreur-envoi { flex-wrap: wrap; }
+.annonce.erreur-envoi p { flex-basis: 100%; }
+.confiance { margin: 0; padding: 12px 18px; border: 1px solid var(--bien); border-radius: 14px; background: var(--surface); }
+.confiance strong { color: var(--bien); }
+.confiance.a_verifier { border-color: var(--alerte); }
+.confiance.a_verifier strong { color: var(--alerte); }
+.confiance.a_refaire { border-color: var(--danger); }
+.confiance.a_refaire strong { color: var(--danger); }
+@media (min-width: 960px) { .annonces { left: 120px; bottom: 20px; } }
+
+.langue { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; font-weight: 600; }
+.langue select { min-height: 48px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--encre); font: inherit; }

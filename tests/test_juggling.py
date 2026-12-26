@@ -6,7 +6,7 @@ from synthetic import Juggling
 
 from evolyvision import juggling
 from evolyvision.detection import BALL, PERSON
-from evolyvision.juggling import count, find_contacts, find_flights, measure_juggling, track_ball
+from evolyvision.juggling import BallTrack, count, find_contacts, find_flights, measure_juggling, share_seen, track_ball
 from evolyvision.video import VideoError
 
 
@@ -91,3 +91,13 @@ def test_without_a_player_the_video_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(juggling, "detect", lambda *_: {PERSON: np.empty((0, 5)), BALL: np.empty((0, 5))})
     with pytest.raises(VideoError, match="Joueur introuvable"):
         track_ball(Juggling(runs=((0.5,),), fps=30).write(tmp_path / "j.mp4"))
+
+
+@pytest.mark.parametrize("missed, clear", [(0.1, True), (0.5, False)])
+def test_a_poorly_seen_ball_is_reported(missed, clear):
+    """À une image sur deux sans ballon, le compte est faux : il faut le dire."""
+    scene = Juggling(runs=((0.45, 0.5) * 9,), rise=0.4, seed=4)
+    times, found = spots(scene, missed=missed)
+    flights = find_flights(times, found)
+    track = BallTrack(flights, find_contacts(flights), (1080, 1920), 60.0, 60.0, share_seen(times, found, flights))
+    assert any("mal vu" in alert for alert in measure_juggling(track).alertes) != clear

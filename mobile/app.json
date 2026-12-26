@@ -24,10 +24,18 @@
           "cameraPermission": "EvolyFoot Vision filme les sprints pour mesurer les temps de course.",
           "microphonePermission": "EvolyFoot Vision enregistre le bip de départ pour mesurer la réaction du joueur."
         }
-      ]
+      ],
+      "expo-localization"
     ],
+    "locales": {
+      "fr": "./langues/fr.json",
+      "en": "./langues/en.json",
+      "es": "./langues/es.json",
+      "de": "./langues/de.json"
+    },
     "experiments": { "typedRoutes": true },
     "ios": {
+      "infoPlist": { "CFBundleAllowMixedLocalizations": true, "CFBundleDevelopmentRegion": "fr" },
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "com.evolyfoot.vision",

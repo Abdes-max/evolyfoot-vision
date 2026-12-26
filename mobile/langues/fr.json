@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "EvolyFoot Vision filme les tests pour mesurer les temps et compter les gestes.",
+    "NSMicrophoneUsageDescription": "EvolyFoot Vision enregistre le bip de départ pour mesurer la réaction du joueur.",
+    "NSPhotoLibraryUsageDescription": "EvolyFoot Vision accède à tes vidéos pour analyser un test déjà filmé, et à la photo que tu choisis pour ton compte."
+  }
+}

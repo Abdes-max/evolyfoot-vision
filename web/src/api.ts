@@ -1,9 +1,12 @@
+import { langue, t } from "./langue";
 export type Categorie = "u8" | "u10" | "u12" | "u14";
 export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U11", u12: "U12-U13", u14: "U14-U15" };
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 export type Joueur = { id: string; surnom: string; categorie: Categorie };
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null };
+/** « sur » : rien n'a gêné la lecture de la vidéo. */
+export type Confiance = "sur" | "a_verifier" | "a_refaire";
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null };
 export type JoueurDetail = Joueur & { tests: TestResume[] };
 export type Evolution = "progrès" | "recul" | "stable";
 /** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
@@ -42,6 +45,9 @@ export type Test = {
   alertes?: string[];
   mesures?: Mesure[];
   fiable?: boolean;
+  confiance?: Confiance;
+  /** La vidéo annotée se prépare après le résultat ; « absente » : elle n'a pas pu être faite. */
+  video?: "preparation" | "prete" | "absente";
 };
 /** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. `photo` : version de la photo de profil. */
 export type Session =
@@ -55,7 +61,7 @@ export type Point = [number, number];
 /** Émis quand le serveur ne reconnaît plus la session. */
 export const DECONNECTE = "deconnecte";
 
-const HORS_LIGNE = "Le serveur ne répond pas. Vérifie la connexion, puis réessaie.";
+export const HORS_LIGNE = t("Le serveur ne répond pas. Vérifie la connexion, puis réessaie.");
 
 function message(body: string): string {
   try {
@@ -64,13 +70,13 @@ function message(body: string): string {
   } catch {
     // Réponse qui ne vient pas de l'API : message général ci-dessous.
   }
-  return "La demande a échoué. Réessaie.";
+  return t("La demande a échoué. Réessaie.");
 }
 
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const answer = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: { "Accept-Language": langue, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => {
     throw new Error(HORS_LIGNE);
@@ -92,7 +98,7 @@ export const api = {
   deconnexion: () => call<void>("/session", "DELETE"),
   changerMotDePasse: (actuel: string, nouveau: string) => call<void>("/compte/mot-de-passe", "PUT", { actuel, nouveau }),
   envoyerPhoto: async (photo: File) => {
-    const answer = await fetch("/api/compte/photo", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: photo }).catch(() => {
+    const answer = await fetch("/api/compte/photo", { method: "POST", headers: { "Accept-Language": langue, "Content-Type": "application/octet-stream" }, body: photo }).catch(() => {
       throw new Error(HORS_LIGNE);
     });
     if (answer.status === 401) dispatchEvent(new Event(DECONNECTE));
@@ -107,6 +113,8 @@ export const api = {
   joueur: (id: string) => call<JoueurDetail>(`/joueurs/${id}`),
   ajouterJoueur: (surnom: string, categorie: Categorie) => call<Joueur>("/joueurs", "POST", { surnom, categorie }),
   supprimerJoueur: (id: string) => call<void>(`/joueurs/${id}`, "DELETE"),
+  /** Tests en cours d'analyse. */
+  analyses: () => call<string[]>("/analyses"),
   test: (id: string) => call<Test>(`/tests/${id}`),
   analyser: (id: string, plots: Point[]) => call<Test>(`/tests/${id}/analyse`, "POST", { plots }),
   supprimerTest: (id: string) => call<void>(`/tests/${id}`, "DELETE"),
@@ -122,7 +130,9 @@ export function envoyerVideo(joueurId: string, exercice: string, video: File, av
       request.status < 300 ? resolve(JSON.parse(request.responseText)) : reject(new Error(message(request.responseText)));
     };
     request.onerror = () => reject(new Error(HORS_LIGNE));
+    request.onabort = () => reject(new Error(t("Envoi annulé.")));
     request.open("POST", `/api/joueurs/${joueurId}/tests?exercice=${exercice}`);
+    request.setRequestHeader("Accept-Language", langue);
     request.setRequestHeader("Content-Type", "application/octet-stream");
     request.send(video);
   });

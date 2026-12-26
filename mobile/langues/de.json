@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "EvolyFoot Vision filmt die Tests, um Zeiten zu messen und Ballkontakte zu zählen.",
+    "NSMicrophoneUsageDescription": "EvolyFoot Vision nimmt das Startsignal auf, um die Reaktion des Spielers zu messen.",
+    "NSPhotoLibraryUsageDescription": "EvolyFoot Vision greift auf deine Videos zu, um einen bereits gefilmten Test zu analysieren, und auf das Foto, das du für dein Konto auswählst."
+  }
+}

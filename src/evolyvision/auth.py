@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
+from .langue import chosen, translate
 from .store import Store
 
 MIN_LENGTH = 12
@@ -128,7 +129,8 @@ class Guard:
             token = self._token(scope)
             coach = await run_in_threadpool(self.store.session_coach, token_hash(token)) if token else None
             if coach is None and path not in OPEN_PATHS:
-                await JSONResponse({"detail": "Connexion nécessaire."}, 401)(scope, receive, send_with_headers)
+                refusal = translate("Connexion nécessaire.", chosen(Headers(scope=scope).get("accept-language")))
+                await JSONResponse({"detail": refusal}, 401)(scope, receive, send_with_headers)
                 return
             scope.setdefault("state", {}).update(educateur=coach, jeton=token)
         await self.app(scope, receive, send_with_headers)

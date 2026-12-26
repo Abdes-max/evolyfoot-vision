@@ -1,20 +1,23 @@
 import type { ReactNode } from "react";
 import { api, type Evolution, type JoueurListe } from "./api";
 import { EXERCICES, exercice } from "./exercices";
-import { date, Erreur, kmh, nombre, Page, resume, useData } from "./ui";
+import { useRafraichir } from "./suivi";
+import { date, doute, Erreur, kmh, nombre, Page, resume, useData } from "./ui";
+import { pl, REGION, t } from "./langue";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
 const TENDANCES: { cle: Evolution; nom: string; classe: string }[] = [
-  { cle: "progrès", nom: "En progrès", classe: "progres" },
-  { cle: "stable", nom: "Stables", classe: "stable" },
-  { cle: "recul", nom: "En recul, à confirmer", classe: "recul" },
+  { cle: "progrès", nom: t("En progrès"), classe: "progres" },
+  { cle: "stable", nom: t("Stables"), classe: "stable" },
+  { cle: "recul", nom: t("En recul, à confirmer"), classe: "recul" },
 ];
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const jour = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "short" });
 
 export function Tableau() {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+  useRafraichir(reload);
   return (
-    <Page titre="Tableau de bord" large>
+    <Page titre={t("Tableau de bord")} large>
       {error && <Erreur texte={error} reessayer={reload} />}
       {joueurs && <Cartes joueurs={joueurs} />}
     </Page>
@@ -39,39 +42,39 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
       <section className="carte affiche">
         <img src="/logo.png" alt="" width="104" height="104" />
         <div>
-          <h2>Filme. Mesure. Fais progresser.</h2>
-          <p>Un téléphone, quelques plots : des mesures pour chaque joueur, et quoi travailler ensuite.</p>
+          <h2>{t("Filme. Mesure. Fais progresser.")}</h2>
+          <p>{t("Un téléphone, quelques plots : des mesures pour chaque joueur, et quoi travailler ensuite.")}</p>
           <a className="bouton principal" href={joueurs.length ? "#/filmer" : "#/joueurs/nouveau"}>
-            {joueurs.length ? "Filmer un test" : "Ajouter un premier joueur"}
+            {joueurs.length ? t("Filmer un test") : t("Ajouter un premier joueur")}
           </a>
         </div>
       </section>
 
       <section className="carte vedette">
-        <h2>Résumé du groupe</h2>
+        <h2>{t("Résumé du groupe")}</h2>
         <dl className="chiffres">
-          <Chiffre nom="Joueurs" valeur={String(joueurs.length)} />
-          <Chiffre nom="Tests" valeur={String(tests.length)} />
-          <Chiffre nom="Record km/h" valeur={records[0] ? kmh(records[0].vitesse) : "–"} />
+          <Chiffre nom={t("Joueurs")} valeur={String(joueurs.length)} />
+          <Chiffre nom={t("Tests")} valeur={String(tests.length)} />
+          <Chiffre nom={t("Record km/h")} valeur={records[0] ? kmh(records[0].vitesse) : "–"} />
         </dl>
         <a className="bouton" href="#/joueurs/nouveau">
-          <span className="plus" aria-hidden="true">+</span> Ajouter un joueur
+          <span className="plus" aria-hidden="true">+</span> {t("Ajouter un joueur")}
         </a>
       </section>
 
-      <Carte titre="Joueurs testés">
+      <Carte titre={t("Joueurs testés")}>
         <div className="suivi">
           <Anneau part={joueurs.length ? recents.length / joueurs.length : 0} />
           <div>
             <p className="fort">
-              {recents.length} / {joueurs.length} joueur{joueurs.length > 1 && "s"}
+              {recents.length} / {pl(joueurs.length, "{0} joueur", "{0} joueurs")}
             </p>
-            <p className="note">Testés depuis moins de {SEMAINES} semaines.</p>
+            <p className="note">{t("Testés depuis moins de {0} semaines.", SEMAINES)}</p>
           </div>
         </div>
         {aTester.length > 0 && (
           <p className="puces">
-            <span>À tester :</span>
+            <span>{t("À tester :")}</span>
             {aTester.slice(0, 6).map((joueur) => (
               <a key={joueur.id} href={`#/joueur/${joueur.id}`}>
                 {joueur.surnom}
@@ -82,23 +85,23 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
         )}
       </Carte>
 
-      <Carte titre="Exercices" lien="#/filmer" suite="Filmer ›">
+      <Carte titre={t("Exercices")} lien="#/filmer" suite={t("Filmer ›")}>
         <ul className="ateliers">
           {EXERCICES.map(({ id, nom, pret }) => {
             const faits = tests.filter(({ test }) => test.exercice === id).length;
             return (
               <li key={id}>
                 <span>{nom}</span>
-                {pret ? <small>{faits} test{faits > 1 && "s"}</small> : <span className="bientot">Bientôt</span>}
+                {pret ? <small>{pl(faits, "{0} test", "{0} tests")}</small> : <span className="bientot">{t("Bientôt")}</span>}
               </li>
             );
           })}
         </ul>
       </Carte>
 
-      <Carte titre="Progression" detail="Sprint 15 m">
+      <Carte titre={t("Progression")} detail={t("Sprint 15 m")}>
         {suivis.length === 0 ? (
-          <p className="vide">Il faut deux sprints fiables par joueur pour voir une évolution.</p>
+          <p className="vide">{t("Il faut deux sprints fiables par joueur pour voir une évolution.")}</p>
         ) : (
           <>
             <div className="reparti" aria-hidden="true">
@@ -122,14 +125,14 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
                 );
               })}
             </ul>
-            <p className="note">Vitesse maximale, entre les deux derniers sprints fiables.</p>
+            <p className="note">{t("Vitesse maximale, entre les deux derniers sprints fiables.")}</p>
           </>
         )}
       </Carte>
 
-      <Carte titre="Meilleures vitesses" detail="Sprint 15 m">
+      <Carte titre={t("Meilleures vitesses")} detail={t("Sprint 15 m")}>
         {records.length === 0 ? (
-          <p className="vide">Le premier sprint fiable apparaîtra ici.</p>
+          <p className="vide">{t("Le premier sprint fiable apparaîtra ici.")}</p>
         ) : (
           <ol className="records">
             {records.slice(0, 5).map(({ joueur, vitesse }) => (
@@ -150,9 +153,9 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
         )}
       </Carte>
 
-      <Carte titre="Derniers tests" lien={tests.length > 0 ? "#/joueurs" : undefined}>
+      <Carte titre={t("Derniers tests")} lien={tests.length > 0 ? "#/joueurs" : undefined}>
         {tests.length === 0 ? (
-          <p className="vide">Aucun test pour l'instant.</p>
+          <p className="vide">{t("Aucun test pour l'instant.")}</p>
         ) : (
           <ul className="fil">
             {tests.slice(0, 5).map(({ joueur, test }) => (
@@ -162,7 +165,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
                     <strong>{joueur.surnom}</strong>
                     <small>
                       <span className="categorie">{exercice(test.exercice).nom}</span> {jour(test.cree_le)}
-                      {!test.fiable && <span className="douteux"> à vérifier</span>}
+                      {doute(test.confiance) && <span className="douteux"> {doute(test.confiance)}</span>}
                     </small>
                   </span>
                   <span className="temps">
@@ -179,7 +182,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
   );
 }
 
-function Carte({ titre, detail, lien, suite = "Voir plus ›", children }: { titre: string; detail?: string; lien?: string; suite?: string; children: ReactNode }) {
+function Carte({ titre, detail, lien, suite = t("Voir plus ›"), children }: { titre: string; detail?: string; lien?: string; suite?: string; children: ReactNode }) {
   return (
     <section className="carte">
       <h2>
@@ -202,7 +205,7 @@ const Chiffre = ({ nom, valeur }: { nom: string; valeur: string }) => (
 function Anneau({ part }: { part: number }) {
   const tour = 2 * Math.PI * 52;
   return (
-    <svg className="anneau" viewBox="0 0 120 120" role="img" aria-label={`${nombre(part * 100, 0)} % des joueurs testés`}>
+    <svg className="anneau" viewBox="0 0 120 120" role="img" aria-label={t("{0} % des joueurs testés", nombre(part * 100, 0))}>
       <circle cx="60" cy="60" r="52" />
       {part > 0 && <circle cx="60" cy="60" r="52" className="plein" strokeDasharray={`${part * tour} ${tour}`} transform="rotate(-90 60 60)" />}
       <text x="60" y="70">{nombre(part * 100, 0)}%</text>

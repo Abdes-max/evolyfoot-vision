@@ -1,5 +1,6 @@
 import itertools
 import sqlite3
+import threading
 import time
 from contextlib import closing
 
@@ -22,6 +23,14 @@ def finish(client, url) -> dict:
     while (test := client.get(url).json())["etape"] == "analyse" and time.monotonic() < limit:
         time.sleep(0.3)
     return test
+
+
+def wait_video(client, url) -> str:
+    """Le résultat arrive d'abord ; la vidéo annotée suit."""
+    limit = time.monotonic() + 60
+    while (state := client.get(url).json()["video"]) == "preparation" and time.monotonic() < limit:
+        time.sleep(0.05)
+    return state
 
 
 def result(**changes) -> dict:
@@ -47,6 +56,13 @@ def finished(folder, player_id, test_id, **changes):
     store.finish(test_id, result(**changes), None)
 
 
+def test_results_are_given_in_the_language_of_the_application(client, player, tmp_path):
+    finished(tmp_path / "donnees", player["id"], "a", alertes=["Vidéo à 30 images/s : filmer à 60 pour des temps fiables."])
+    test = client.get("/api/tests/a", headers={"accept-language": "es"}).json()
+    assert test["alertes"] == ["Vídeo a 30 imágenes/s: graba a 60 para tener tiempos fiables."]
+    assert {"Velocidad", "Agilidad"} == {row["famille"] for row in test["mesures"]}
+
+
 def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     video = FAST.write(tmp_path / "s.mp4").read_bytes()
     test = client.post(f"/api/joueurs/{player['id']}/tests", content=video).json()
@@ -61,6 +77,8 @@ def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
     # Le bip est supposé près du téléphone : le trajet du son est retiré de la réaction.
     assert values["reaction_s"] == pytest.approx(FAST.reaction - server.BEEP_DISTANCE_M / 343, abs=0.05)
     assert test["fiable"] and len(test["conseil"]["exercices"]) == 2
+    assert test["confiance"] == "sur" and test["video"] in ("preparation", "prete")
+    assert wait_video(client, url) == "prete"
     assert client.get(f"{url}/video").headers["content-type"] == "video/mp4"
     # La vidéo brute est supprimée, la vidéo annotée reste.
     assert [p.name for p in (tmp_path / "donnees" / "tests" / test["id"]).iterdir()] == ["annotee.mp4"]
@@ -193,6 +211,7 @@ def test_juggling_needs_no_cones(client, player, tmp_path, monkeypatch):
     rows = {row["cle"]: row["valeur"] for row in test["mesures"]}
     assert rows == {"touches": len(scene.touches), "serie_max": max(scene.series)}
     assert client.get("/api/joueurs").json()[0]["dernier_test"]["touches"] == len(scene.touches)
+    assert wait_video(client, f"/api/tests/{test['id']}") == "prete"
     assert client.get(f"/api/tests/{test['id']}/video").status_code == 200
 
     # Ballon jamais vu : refus, sans demander de placer des plots.
@@ -220,3 +239,47 @@ def test_wall_passes_from_upload_to_result(client, player, tmp_path, monkeypatch
                                    {"exercice": "slalom", "plots": [0.1, 0.5] * 4}])
 def test_invalid_test_settings_are_refused(client, player, query):
     assert client.post(f"/api/joueurs/{player['id']}/tests", params=query, content=b"x").status_code == 422
+
+
+def test_results_come_before_annotated_videos(client, player, tmp_path, monkeypatch):
+    """Toutes les mesures du groupe d'abord ; une vidéo annotée en échec ne retire pas le résultat."""
+    order, gate = [], threading.Event()
+
+    def measure(path, *_):
+        gate.wait(10)
+        order.append("mesure")
+        return SprintResult(**result()), None, None
+
+    def annotated(source, target, *_):
+        order.append("video")
+        if order.count("video") == 2:
+            raise OSError("disque plein")
+        target.write_bytes(b"x")
+
+    monkeypatch.setitem(server.EXERCISES, "sprint", (SprintResult, measure))
+    monkeypatch.setattr(server, "write_annotated", annotated)
+    store, urls = Store(tmp_path / "donnees"), []
+    for name in ("a", "b", "c"):
+        store.add_test(name, player["id"])
+        store.test_folder(name).mkdir(parents=True)
+        (store.test_folder(name) / "video").write_bytes(b"brute")
+        urls.append(f"/api/tests/{name}")
+        assert client.post(f"{urls[-1]}/analyse", json={"plots": FAST.cones}).status_code == 202
+    assert sorted(client.get("/api/analyses").json()) == ["a", "b", "c"]
+    gate.set()
+    assert [finish(client, url)["etape"] for url in urls] == ["termine"] * 3
+    assert client.get("/api/analyses").json() == []
+    assert [wait_video(client, url) for url in urls] == ["prete", "absente", "prete"]
+    assert order == ["mesure"] * 3 + ["video"] * 3
+    assert not list((tmp_path / "donnees" / "tests").glob("*/video"))  # aucune vidéo d'origine ne reste
+
+
+def test_original_video_does_not_survive_a_restart(tmp_path):
+    store = Store(tmp_path)
+    store.add_test("t", store.add_player("Sam", "u10")["id"])
+    store.finish("t", result(), None)
+    store.test_folder("t").mkdir(parents=True)
+    (store.test_folder("t") / "video").write_bytes(b"brute")
+    with TestClient(server.create_app(tmp_path)) as client:
+        assert client.get("/api/tests/t").json()["video"] == "absente"
+    assert not (store.test_folder("t") / "video").exists()

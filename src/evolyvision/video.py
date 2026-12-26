@@ -34,6 +34,15 @@ def read_frames(path: Path) -> Iterator[tuple[float, np.ndarray]]:
         raise VideoError(f"Vidéo illisible : {error}") from error
 
 
+def thin(frames: Iterator[tuple[float, np.ndarray]], step: float) -> Iterator[tuple[float, np.ndarray]]:
+    """Saute des images pour en garder une toutes les `step` secondes au plus."""
+    following = None
+    for time, image in frames:
+        if following is None or time >= following - 1e-3:
+            following = time + step if following is None else max(following + step, time)
+            yield time, image
+
+
 def read_audio(path: Path) -> tuple[float, int, np.ndarray] | None:
     """Donne (temps du premier échantillon, fréquence, signal mono), ou None sans piste audio."""
     with av.open(str(path)) as container:

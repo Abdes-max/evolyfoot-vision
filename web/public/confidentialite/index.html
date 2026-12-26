@@ -13,7 +13,7 @@
       body { margin: 0; background: radial-gradient(120% 70vh at 80% 0, #2a0d4a 0, transparent 60%) no-repeat, #0b0418; color: #fff;
         font: 17px/1.55 system-ui, sans-serif; }
       main { max-width: 680px; margin: auto; padding: 24px 16px 48px; }
-      h1 { font-size: 32px; line-height: 1.15; margin: 16px 0 8px; }
+      h1 { font-size: 32px; line-height: 1.15; margin: 16px 0 8px; hyphens: auto; overflow-wrap: anywhere; }
       h2 { font-size: 21px; line-height: 1.25; margin: 32px 0 8px; }
       p, ul { margin: 0 0 12px; }
       ul { padding-left: 22px; }
@@ -21,14 +21,17 @@
       a { color: #ff70b8; }
       .marque { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; text-decoration: none; color: #fff; }
       .marque img { border-radius: 10px; }
+      .langues { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; }
+      .langues a { padding: 8px 0; }
       .date { color: #b7abcf; }
     </style>
   </head>
   <body>
     <main>
       <a class="marque" href="/"><img src="/logo.png" alt="" width="44" height="44" />EvolyFoot Vision</a>
+      <nav class="langues"><a href="/confidentialite/" hreflang="fr" lang="fr">Français</a> <a href="/confidentialite/en/" hreflang="en" lang="en">English</a> <a href="/confidentialite/es/" hreflang="es" lang="es">Español</a> <a href="/confidentialite/de/" hreflang="de" lang="de">Deutsch</a></nav>
       <h1>Politique de confidentialité</h1>
-      <p class="date">Site vision.evolyfoot.com et application mobile EvolyFoot Vision. Mise à jour le 25 décembre 2026.</p>
+      <p class="date">Site vision.evolyfoot.com et application mobile EvolyFoot Vision. Mise à jour le 26 décembre 2026.</p>
       <p>EvolyFoot Vision mesure des tests de football à partir de vidéos filmées par un éducateur. Les joueurs filmés
         peuvent être des enfants : cette page explique ce qui est enregistré, qui le voit et comment le faire effacer.</p>
 
@@ -70,8 +73,8 @@
 
       <h2>Durée de conservation</h2>
       <ul>
-        <li>La vidéo d’origine est effacée du serveur dès que l’analyse est réussie. Une version annotée, sans le son, est
-          gardée avec les résultats.</li>
+        <li>La vidéo d’origine est effacée du serveur dès que l’analyse est réussie et que la vidéo annotée est
+          prête. Cette version annotée, sans le son, est gardée avec les résultats.</li>
         <li>Une vidéo restée sans analyse réussie est effacée par un nettoyage automatique, une fois passées 24 heures.</li>
         <li>La vidéo annotée, les résultats et la fiche du joueur sont gardés jusqu’à leur suppression par l’éducateur, ou
           jusqu’à celle de son compte.</li>
@@ -91,7 +94,8 @@
 
       <h2>Sécurité et cookies</h2>
       <p>Les échanges sont chiffrés (HTTPS) et l’accès aux vidéos demande une connexion. Le site utilise un seul cookie,
-        nécessaire à la connexion : il dure 30 jours avec « Rester connecté », sinon jusqu’à la fermeture du navigateur. Il n’y a ni cookie publicitaire ni mesure d’audience.</p>
+        nécessaire à la connexion : il dure 30 jours avec « Rester connecté », sinon jusqu’à la fermeture du navigateur.
+        La langue choisie est gardée dans le navigateur ou le téléphone. Il n’y a ni cookie publicitaire ni mesure d’audience.</p>
     </main>
   </body>
 </html>

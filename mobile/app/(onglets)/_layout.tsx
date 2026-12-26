@@ -3,12 +3,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../../lib/Avatar";
 import { Icone, type NomIcone } from "../../vision/Icone";
 import { colors } from "../../vision/theme";
+import { t } from "../../vision/langue";
 
 const ONGLETS: { name: string; title: string; icone: NomIcone }[] = [
-  { name: "index", title: "Accueil", icone: "accueil" },
-  { name: "filmer", title: "Filmer", icone: "filmer" },
-  { name: "joueurs", title: "Joueurs", icone: "joueurs" },
-  { name: "compte", title: "Compte", icone: "compte" },
+  { name: "index", title: t("Accueil"), icone: "accueil" },
+  { name: "filmer", title: t("Filmer"), icone: "filmer" },
+  { name: "joueurs", title: t("Joueurs"), icone: "joueurs" },
+  { name: "compte", title: t("Compte"), icone: "compte" },
 ];
 
 export default function Onglets() {

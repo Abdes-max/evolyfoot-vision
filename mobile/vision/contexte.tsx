@@ -10,6 +10,9 @@ export function VisionProvider(props: { url: string; jeton: string | null; surDe
   return <Contexte.Provider value={api}>{children}</Contexte.Provider>;
 }
 
+/** Change à chaque analyse finie, pour rafraîchir l'écran ouvert. Fourni par `SuiviProvider`. */
+export const VersionContexte = createContext(0);
+
 export function useApi(): Api {
   const api = useContext(Contexte);
   if (!api) throw new Error("useApi s'utilise sous VisionProvider");

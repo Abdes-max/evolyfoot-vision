@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "EvolyFoot Vision films the tests to measure times and count ball touches.",
+    "NSMicrophoneUsageDescription": "EvolyFoot Vision records the starting beep to measure the player's reaction.",
+    "NSPhotoLibraryUsageDescription": "EvolyFoot Vision accesses your videos to analyse a test you have already filmed, and the photo you choose for your account."
+  }
+}

@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
-import { api, type Mesure, type Test } from "./api";
+import { api, type Confiance, type Mesure, type Test } from "./api";
 import { enumere, exercice, PASSAGES } from "./exercices";
 import { Plots } from "./Plots";
+import { useSuivi } from "./suivi";
 import { date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, texteErreur, useData } from "./ui";
+import { pl, t } from "./langue";
 
 export function PageTest({ id }: { id: string }) {
   const { data: test, error, reload } = useData(() => api.test(id), id);
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState<string>();
-  const etape = test?.etape;
+  const { suivre } = useSuivi();
+  const attente = test?.etape === "analyse" ? 1500 : test?.video === "preparation" ? 4000 : 0;
   useEffect(() => {
-    if (etape !== "analyse") return;
-    const timer = setInterval(reload, 1500);
+    if (!attente) return;
+    const timer = setInterval(reload, attente);
     return () => clearInterval(timer);
-  }, [etape, reload]);
+  }, [attente, reload]);
 
-  if (!test) return <Page titre="Test" retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
+  if (!test) return <Page titre={t("Test")} retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
   const joueur = `#/joueur/${test.joueur_id}`;
   const { metres } = PASSAGES[test.exercice];
   return (
@@ -24,13 +27,13 @@ export function PageTest({ id }: { id: string }) {
       {test.etape === "echec" && (
         <div className="erreur" role="alert">
           <p>
-            <strong>Analyse refusée.</strong> {test.erreur}
+            <strong>{t("Analyse refusée.")}</strong> {test.erreur}
           </p>
-          <p>{metres.length ? "Place les plots ci-dessous, ou filme un nouveau passage." : "Filme un nouveau passage."}</p>
+          <p>{metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}</p>
         </div>
       )}
       {test.etape === "plots" && (
-        <p className="note">Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.</p>
+        <p className="note">{t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</p>
       )}
       {refus && <Erreur texte={refus} />}
       {metres.length > 0 && (test.etape === "plots" || test.etape === "echec") && (
@@ -43,6 +46,7 @@ export function PageTest({ id }: { id: string }) {
             setRefus(undefined);
             try {
               await api.analyser(id, plots);
+              suivre(id);
               await reload();
               window.scrollTo(0, 0);
             } catch (reason) {
@@ -54,16 +58,16 @@ export function PageTest({ id }: { id: string }) {
       )}
       {test.etape === "analyse" && (
         <section className="carte" role="status">
-          <h2>Analyse en cours</h2>
+          <h2>{t("Analyse en cours")}</h2>
           <progress />
-          <p>{metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : `Le ballon est suivi image par image. Compte ${test.exercice === "jonglage" ? "3 à 5 minutes" : "environ une minute"}.`} Tu peux quitter cette page : le résultat sera dans la liste des tests.</p>
+          <p>{metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", test.exercice === "jonglage" ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} />}
       {test.etape !== "analyse" && (
         <Supprimer
-          libelle="Supprimer ce test"
-          confirmation="Supprimer ce test et sa vidéo ? C'est définitif."
+          libelle={t("Supprimer ce test")}
+          confirmation={t("Supprimer ce test et sa vidéo ? C'est définitif.")}
           action={async () => {
             await api.supprimerTest(id);
             location.hash = joueur;
@@ -74,21 +78,30 @@ export function PageTest({ id }: { id: string }) {
   );
 }
 
+const CONFIANCE: Record<Confiance, { titre: string; texte: string }> = {
+  sur: { titre: t("Sûr."), texte: t("Rien n'a gêné la lecture de la vidéo.") },
+  a_verifier: { titre: t("À vérifier."), texte: t("Contrôle le résultat sur la vidéo annotée.") },
+  a_refaire: { titre: t("À refaire."), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage.") },
+};
+
 function Resultat({ test }: { test: Test }) {
   const mesures = test.mesures!;
   const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
   const { conseil } = test;
   return (
     <>
+      <p className={`confiance ${test.confiance}`}>
+        <strong>{CONFIANCE[test.confiance!].titre}</strong> {CONFIANCE[test.confiance!].texte}
+      </p>
       {test.alertes!.length > 0 && (
         <aside className="alerte">
-          <strong>{test.fiable ? "À noter" : "Résultat à vérifier"}</strong>
+          <strong>{test.fiable ? t("À noter") : t("Pourquoi")}</strong>
           <ul>
             {test.alertes!.map((alerte) => (
               <li key={alerte}>{alerte}</li>
             ))}
           </ul>
-          {!test.fiable && <p>Ce test ne compte ni dans la progression ni pour le conseil. Mieux vaut refaire le passage.</p>}
+          {!test.fiable && <p>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</p>}
         </aside>
       )}
       <Course mesures={mesures} />
@@ -105,17 +118,21 @@ function Resultat({ test }: { test: Test }) {
         </section>
       ))}
       <section className="carte">
-        <h2>Vidéo annotée</h2>
-        <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
+        <h2>{t("Vidéo annotée")}</h2>
+        {test.video === "prete" ? (
+          <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
+        ) : (
+          <p role="status">{test.video === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</p>
+        )}
         <p className="note">
           {!PASSAGES[test.exercice].metres.length
-            ? `Chaque ${test.exercice === "passes" ? "passe" : "touche"} comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.`
-            : `Les traits ${enumere(PASSAGES[test.exercice].metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`}
+            ? test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
+            : t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(PASSAGES[test.exercice].metres))}
         </p>
       </section>
       {conseil && (
         <section className="carte conseil">
-          <h2>Conseil</h2>
+          <h2>{t("Conseil")}</h2>
           <p>{conseil.constat}</p>
           <p className="priorite">{conseil.priorite}</p>
           <ul>
@@ -128,12 +145,12 @@ function Resultat({ test }: { test: Test }) {
             ))}
           </ul>
           <p>
-            <strong>À observer :</strong> {conseil.a_observer}
+            <strong>{t("À observer :")}</strong> {conseil.a_observer}
           </p>
           <p>
-            <strong>Prochain test :</strong> {conseil.prochain_test}
+            <strong>{t("Prochain test :")}</strong> {conseil.prochain_test}
           </p>
-          <p className="note">Proposé par des règles automatiques, à valider par le coach.</p>
+          <p className="note">{t("Proposé par des règles automatiques, à valider par le coach.")}</p>
         </section>
       )}
     </>
@@ -149,9 +166,9 @@ function Course({ mesures }: { mesures: Mesure[] }) {
       <section className="course">
         <p className="chrono">
           {passes}
-          <small> passe{passes > 1 && "s"}</small>
+          <small> {pl(passes, "passe", "passes")}</small>
         </p>
-        <p>En 30 s contre le mur</p>
+        <p>{t("En 30 s contre le mur")}</p>
       </section>
     );
   const touches = valeur("touches");
@@ -160,9 +177,9 @@ function Course({ mesures }: { mesures: Mesure[] }) {
       <section className="course">
         <p className="chrono">
           {touches}
-          <small> touche{touches > 1 && "s"}</small>
+          <small> {pl(touches, "touche", "touches")}</small>
         </p>
-        <p>En 30 s, plus longue série : {valeur("serie_max")}</p>
+        <p>{t("En 30 s, plus longue série : {0}", valeur("serie_max"))}</p>
       </section>
     );
   const slalom = valeur("slalom_s");
@@ -173,21 +190,21 @@ function Course({ mesures }: { mesures: Mesure[] }) {
           {nombre(slalom)}
           <small> s</small>
         </p>
-        <p>Slalom, {plotsDeplaces(valeur("plots_deplaces"))}</p>
+        <p>{t("Slalom, {0}", plotsDeplaces(valeur("plots_deplaces")))}</p>
       </section>
     );
   const total = valeur("temps_total_s");
   if (total !== null) {
     const aller = valeur("temps_10m_s")!;
     const demiTour = valeur("demi_tour_s")!;
-    const etapes: [string, number][] = [["Départ", 0], ["10 m", aller], ["Retour 10 m", aller + demiTour], ["Arrivée", total]];
+    const etapes: [string, number][] = [[t("Départ"), 0], ["10 m", aller], [t("Retour 10 m"), aller + demiTour], [t("Arrivée"), total]];
     return (
       <section className="course">
         <p className="chrono">
           {nombre(total)}
           <small> s</small>
         </p>
-        <p>Aller-retour (demi-tour en {nombre(demiTour)} s)</p>
+        <p>{t("Aller-retour (demi-tour en {0} s)", nombre(demiTour))}</p>
         <ol>
           {etapes.map(([nom, temps]) => (
             <li key={nom}>
@@ -208,7 +225,7 @@ function Course({ mesures }: { mesures: Mesure[] }) {
         {kmh(valeur("vitesse_max_m_s")!)}
         <small> km/h</small>
       </p>
-      <p>Vitesse maximale (15 m en {nombre(passages[3]!)} s)</p>
+      <p>{t("Vitesse maximale (15 m en {0} s)", nombre(passages[3]!))}</p>
       <ol>
         {passages.map((temps, i) => (
           <li key={i}>
@@ -222,7 +239,7 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   );
 }
 
-const FLECHES = { progrès: "En progrès", recul: "En recul", stable: "Stable" };
+const FLECHES = { progrès: t("En progrès"), recul: t("En recul"), stable: t("Stable") };
 
 function Ligne({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
@@ -236,7 +253,7 @@ function Ligne({ mesure }: { mesure: Mesure }) {
     <div className="mesure">
       <dt>{mesure.libelle}</dt>
       <dd>
-        {valeur === null ? <span className="absente">Non mesurée</span> : <>{nombre(enClair(valeur, unite)[0], digits)}<small> {enClair(valeur, unite)[1]}</small></>}
+        {valeur === null ? <span className="absente">{t("Non mesurée")}</span> : <>{nombre(enClair(valeur, unite)[0], digits)}<small> {enClair(valeur, unite)[1]}</small></>}
       </dd>
       {part !== null && valeur !== null && (
         <dd className="detail">
@@ -247,10 +264,10 @@ function Ligne({ mesure }: { mesure: Mesure }) {
             {evolution && (
               <span className={`evolution ${evolution === "progrès" ? "progres" : evolution}`}>
                 {FLECHES[evolution]}
-                {evolution !== "stable" && ecart !== null && ` de ${texte(ecart)}`}
+                {evolution !== "stable" && ecart !== null && t(" de {0}", texte(ecart))}
               </span>
             )}
-            <span>{record ? "Meilleur résultat" : `Record : ${texte(meilleur!)}`}</span>
+            <span>{record ? t("Meilleur résultat") : t("Record : {0}", texte(meilleur!))}</span>
           </span>
         </dd>
       )}

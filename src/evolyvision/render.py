@@ -8,13 +8,16 @@ import cv2
 from .calibration import LineCalibration
 from .exercises import Result
 from .juggling import DURATION_S, BallTrack, count
+from .langue import translate
 from .sprint import SprintResult
 from .stabilise import steady_frames
 from .tracking import Track
-from .video import read_frames, write_video
+from .video import read_frames, thin, write_video
 from .wall import WallTrack
 from .wall import count as count_passes
 
+# Vidéo annotée : 720p à 30 images/s suffisent pour vérifier, et se préparent et se chargent bien plus vite.
+SIDE, STEP_S = 720, 1 / 30
 GREEN, ORANGE, WHITE = (60, 190, 30), (40, 140, 255), (255, 255, 255)
 
 
@@ -23,13 +26,18 @@ def _text(image, text, origin, scale, color=WHITE):
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, int(scale * 2) + 1, cv2.LINE_AA)
 
 
-def _write_ball(source: Path, target: Path, track: BallTrack | WallTrack, start: float) -> None:
+def _reduced(image):
+    ratio = SIDE / min(image.shape[:2])
+    return cv2.resize(image, None, fx=ratio, fy=ratio, interpolation=cv2.INTER_AREA) if ratio < 1 else image
+
+
+def _write_ball(source: Path, target: Path, track: BallTrack | WallTrack, start: float, language: str) -> None:
     """Jonglage et passes : le ballon suivi, chaque contact compté, le total et le temps."""
     wall = isinstance(track, WallTrack)
     kicks, word = (count_passes(track.contacts), "passe") if wall else (count(track.contacts)[0], "touche")
 
     def frames():
-        for time, image in read_frames(source):
+        for time, image in thin(read_frames(source), STEP_S):
             if time > start + DURATION_S + 2:
                 return
             image = image.copy()
@@ -43,22 +51,22 @@ def _write_ball(source: Path, target: Path, track: BallTrack | WallTrack, start:
                 if 0 <= time - kick.time < 0.25:
                     cv2.circle(image, (int(kick.x), int(kick.y)), int(track.flights[0].size), GREEN, 4, cv2.LINE_AA)
             touches = sum(kick.time <= time for kick in kicks)
-            _text(image, f"{touches} {word}{'s' if touches > 1 else ''}", (30, 70), 2)
+            _text(image, translate(f"{touches} {word}{'s' if touches > 1 else ''}", language), (30, 70), 2)
             _text(image, f"{min(max(0.0, time - start), DURATION_S):.0f} s", (30, 125), 1.1)
-            yield time, image
+            yield time, _reduced(image)
 
     write_video(target, frames())
 
 
 def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack, calibration: LineCalibration | None,
-                    result: Result) -> None:
+                    result: Result, language: str = "fr") -> None:
     if isinstance(track, BallTrack | WallTrack):
-        return _write_ball(source, target, track, result.depart_video_s)
+        return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)
     passages = result.passages
 
     def frames():
-        for time, image in steady_frames(source, track.camera):
+        for time, image in steady_frames(source, track.camera, STEP_S):
             image = image.copy()
             for meters in calibration.meters:
                 x, y = map(int, calibration.to_pixel(meters))
@@ -72,8 +80,8 @@ def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallT
             _text(image, f"{clock:.2f} s", (30, 70), 2)
             for row, (moment, _, text) in enumerate(passages):
                 if time - start >= moment:
-                    _text(image, text, (30, 120 + 45 * row), 1.1, GREEN)
-            yield time, image
+                    _text(image, translate(text, language), (30, 120 + 45 * row), 1.1, GREEN)
+            yield time, _reduced(image)
 
     write_video(target, frames())
 

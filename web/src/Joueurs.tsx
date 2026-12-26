@@ -1,15 +1,18 @@
 import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
 import { EXERCICES, exercice } from "./exercices";
-import { date, Erreur, kmh, nombre, Page, resume, Supprimer, texteErreur, useData } from "./ui";
+import { useRafraichir } from "./suivi";
+import { date, doute, Erreur, kmh, nombre, Page, resume, Supprimer, texteErreur, useData } from "./ui";
+import { REGION, t } from "./langue";
 
 export function Joueurs({ ajouter }: { ajouter: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+  useRafraichir(reload);
   const [ajout, setAjout] = useState(ajouter);
   return (
-    <Page titre="Joueurs" sous="Choisis un joueur pour voir ses tests ou en filmer un.">
+    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir ses tests ou en filmer un.")}>
       {error && <Erreur texte={error} reessayer={reload} />}
-      {joueurs?.length === 0 && !ajout && <p className="vide">Aucun joueur pour l'instant. Ajoute le premier pour commencer.</p>}
+      {joueurs?.length === 0 && !ajout && <p className="vide">{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</p>}
       {joueurs && joueurs.length > 0 && (
         <ul className="liste">
           {joueurs.map((joueur) => (
@@ -19,7 +22,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                   <strong>{joueur.surnom}</strong>
                   <small>
                     {CATEGORIES[joueur.categorie]}
-                    {joueur.dernier_test && `, testé le ${date(joueur.dernier_test.cree_le)}`}
+                    {joueur.dernier_test && t(", testé le {0}", date(joueur.dernier_test.cree_le))}
                   </small>
                 </span>
                 {joueur.dernier_test ? (
@@ -28,7 +31,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                     <small> {resume(joueur.dernier_test)?.unite} ({resume(joueur.dernier_test)?.detail})</small>
                   </span>
                 ) : (
-                  <small>Pas encore testé</small>
+                  <small>{t("Pas encore testé")}</small>
                 )}
               </a>
             </li>
@@ -37,7 +40,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
       )}
       {joueurs && (ajout ? <NouveauJoueur annuler={() => setAjout(false)} /> : (
         <button className="principal" onClick={() => setAjout(true)}>
-          Ajouter un joueur
+          {t("Ajouter un joueur")}
         </button>
       ))}
     </Page>
@@ -61,14 +64,14 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
   }
   return (
     <form className="carte" onSubmit={submit}>
-      <h2>Nouveau joueur</h2>
+      <h2>{t("Nouveau joueur")}</h2>
       <label>
-        Surnom
+        {t("Surnom")}
         <input value={surnom} onChange={(e) => setSurnom(e.target.value)} maxLength={30} required autoFocus autoComplete="off" />
-        <small>Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.</small>
+        <small>{t("Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.")}</small>
       </label>
       <fieldset>
-        <legend>Catégorie</legend>
+        <legend>{t("Catégorie")}</legend>
         {(Object.keys(CATEGORIES) as Categorie[]).map((key) => (
           <label key={key} className="choix">
             <input type="radio" name="categorie" checked={categorie === key} onChange={() => setCategorie(key)} />
@@ -79,33 +82,34 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
       {error && <Erreur texte={error} />}
       <div className="rangee">
         <button className="principal" disabled={busy || !surnom.trim()}>
-          Ajouter
+          {t("Ajouter")}
         </button>
         <button type="button" onClick={annuler}>
-          Annuler
+          {t("Annuler")}
         </button>
       </div>
     </form>
   );
 }
 
-const ETAPES = { plots: "Plots à placer", analyse: "Analyse en cours", echec: "Analyse refusée", termine: "" };
+const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
 
 export function PageJoueur({ id }: { id: string }) {
   const { data: joueur, error, reload } = useData(() => api.joueur(id), id);
-  if (!joueur) return <Page titre="Joueur" retour="#/joueurs">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
+  useRafraichir(reload);
+  if (!joueur) return <Page titre={t("Joueur")} retour="#/joueurs">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
   const fiables = EXERCICES.map(({ id }) => joueur.tests.filter((test) => test.fiable && test.exercice === id));
   return (
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/joueurs">
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
-        Filmer un test
+        {t("Filmer un test")}
       </a>
       {fiables.map((tests) => tests.length > 1 && <Progression key={tests[0].exercice} tests={tests} />)}
       {joueur.tests.length === 0 ? (
-        <p className="vide">Aucun test. Le premier servira de point de départ.</p>
+        <p className="vide">{t("Aucun test. Le premier servira de point de départ.")}</p>
       ) : (
         <section>
-          <h2>Tests</h2>
+          <h2>{t("Tests")}</h2>
           <ul className="liste">
             {[...joueur.tests].reverse().map((test) => (
               <li key={test.id}>
@@ -118,7 +122,7 @@ export function PageJoueur({ id }: { id: string }) {
                     <small>{ETAPES[test.etape]}</small>
                   ) : (
                     <span className="temps">
-                      {!test.fiable && <small className="douteux">À vérifier </small>}
+                      {doute(test.confiance) && <small className="douteux">{doute(test.confiance)} </small>}
                       {resume(test)!.valeur}
                       <small> {resume(test)!.unite} ({resume(test)!.detail})</small>
                     </span>
@@ -130,8 +134,8 @@ export function PageJoueur({ id }: { id: string }) {
         </section>
       )}
       <Supprimer
-        libelle="Supprimer ce joueur"
-        confirmation={`Supprimer ${joueur.surnom}, ses tests et ses vidéos ? C'est définitif.`}
+        libelle={t("Supprimer ce joueur")}
+        confirmation={t("Supprimer {0}, ses tests et ses vidéos ? C'est définitif.", joueur.surnom)}
         action={async () => {
           await api.supprimerJoueur(id);
           location.hash = "#/joueurs";
@@ -142,7 +146,7 @@ export function PageJoueur({ id }: { id: string }) {
 }
 
 /** Ce que suit la progression de chaque exercice. Une vitesse et un nombre doivent monter, un temps descendre. */
-const SUIVIS: Record<string, string> = { sprint: "Entre parenthèses, le temps à 15 m", slalom: "Temps du slalom", "aller-retour": "Temps total", jonglage: "Touches en 30 s", passes: "Passes en 30 s" };
+const SUIVIS: Record<string, string> = { sprint: t("Entre parenthèses, le temps à 15 m"), slalom: t("Temps du slalom"), "aller-retour": t("Temps total"), jonglage: t("Touches en 30 s"), passes: t("Passes en 30 s") };
 
 /** Derniers tests fiables d'un exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
@@ -154,11 +158,11 @@ function Progression({ tests }: { tests: TestResume[] }) {
   const part = (test: TestResume) => (monte ? valeur(test) / record : record / valeur(test));
   return (
     <section className="carte">
-      <h2>{sprint ? "Vitesse maximale" : exercice(tests[0].exercice).nom}</h2>
+      <h2>{sprint ? t("Vitesse maximale") : exercice(tests[0].exercice).nom}</h2>
       <ol className="progression">
         {recents.map((test) => (
           <li key={test.id}>
-            <small>{new Date(test.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small>
+            <small>{new Date(test.cree_le).toLocaleDateString(REGION, { day: "numeric", month: "short" })}</small>
             <span className="piste">
               <span className={part(test) === 1 ? "barre record" : "barre"} style={{ width: `${part(test) * 100}%` }} />
             </span>
@@ -169,7 +173,7 @@ function Progression({ tests }: { tests: TestResume[] }) {
         ))}
       </ol>
       <p className="note">
-        {`${SUIVIS[tests[0].exercice]}. Record : ${sprint ? `${kmh(record)} km/h` : monte ? record : `${nombre(record)} s`}.`}
+        {t("{0}. Record : {1}.", SUIVIS[tests[0].exercice], sprint ? `${kmh(record)} km/h` : monte ? record : `${nombre(record)} s`)}
       </p>
     </section>
   );

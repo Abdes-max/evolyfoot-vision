@@ -25,7 +25,7 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 
 [tool.setuptools.package-data]
-evolyvision = ["exercices.json", "static/**/*"]
+evolyvision = ["exercices.json", "textes.json", "static/**/*"]
 
 [tool.ruff]
 line-length = 130

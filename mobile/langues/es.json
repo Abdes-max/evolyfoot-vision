@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "EvolyFoot Vision graba los tests para medir los tiempos y contar los toques.",
+    "NSMicrophoneUsageDescription": "EvolyFoot Vision registra el pitido de salida para medir la reacción del jugador.",
+    "NSPhotoLibraryUsageDescription": "EvolyFoot Vision accede a tus vídeos para analizar un test ya grabado y a la foto que elijas para tu cuenta."
+  }
+}

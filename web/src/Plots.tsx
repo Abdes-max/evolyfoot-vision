@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import type { Point } from "./api";
+import { t } from "./langue";
 
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
 let derniers: { plots: Point[]; w: number; h: number } | undefined;
@@ -47,17 +48,17 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
   const sens = places.length === metres.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
   const ordre = places.length < metres.length || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
 
-  if (cassee) return <p role="alert">L'image de la vidéo ne s'affiche pas. Recharge la page.</p>;
+  if (cassee) return <p role="alert">{t("L'image de la vidéo ne s'affiche pas. Recharge la page.")}</p>;
   return (
     <section className="carte">
-      <h2>Place les {metres.length} plots</h2>
+      <h2>{t("Place les {0} plots", metres.length)}</h2>
       <p role="status">
-        {suivant === -1 ? "Vérifie chaque plot dans la loupe, puis lance l'analyse." : `Touche la base du plot ${metres[suivant]} m, celui ${suivant === 0 ? "du départ" : "d'après"}.`}
+        {suivant === -1 ? t("Vérifie chaque plot dans la loupe, puis lance l'analyse.") : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
       </p>
       <div className="cadre" onPointerDown={surImage}>
         <img
           src={image}
-          alt="Première image de la vidéo"
+          alt={t("Première image de la vidéo")}
           draggable={false}
           onError={() => setCassee(true)}
           onLoad={(e) => {
@@ -80,7 +81,7 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
               ),
           )}
       </div>
-      <div className="onglets" role="group" aria-label="Plot à ajuster">
+      <div className="onglets" role="group" aria-label={t("Plot à ajuster")}>
         {metres.map((distance, i) => (
           <button key={distance} aria-pressed={i === actif} onClick={() => setActif(i)} onKeyDown={(event) => clavier(event, i)}>
             {distance} m{plots[i] ? " ✓" : ""}
@@ -109,19 +110,19 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
           >
             <span className="viseur" />
           </div>
-          <p className="note">Loupe du plot {metres[actif]} m : fais glisser l'image pour mettre la base du plot sous la croix.</p>
+          <p className="note">{t("Loupe du plot {0} m : fais glisser l'image pour mettre la base du plot sous la croix.", metres[actif])}</p>
         </>
       )}
       {!ordre && (
         <p className="erreur" role="alert">
-          Les plots ne se suivent pas dans l'ordre : {metres.join(", ")} m. Corrige celui qui est mal placé.
+          {t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))}
         </p>
       )}
       <button className="principal" disabled={places.length < metres.length || !ordre || occupe} onClick={() => {
         if (taille) derniers = { plots: places, ...taille };
         valider(places);
       }}>
-        Lancer l'analyse
+        {t("Lancer l'analyse")}
       </button>
     </section>
   );

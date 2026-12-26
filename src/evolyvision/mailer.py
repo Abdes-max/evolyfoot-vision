@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 from html import escape
 
+from .langue import translate
+
 log = logging.getLogger(__name__)
 Mail = tuple[str, str, str]  # objet, texte, html
 
@@ -35,12 +37,12 @@ class Mailer:
         except Exception as error:  # sans l'adresse ni le lien dans le journal
             log.error("E-mail non envoyé : %s", type(error).__name__)
 
-    def confirmation(self, token: str) -> Mail:
-        return _render("Confirme ton adresse e-mail", "Confirme ton adresse e-mail pour finaliser ton compte EvolyFoot Vision. "
+    def confirmation(self, token: str, language: str = "fr") -> Mail:
+        return _render(language, "Confirme ton adresse e-mail", "Confirme ton adresse e-mail pour finaliser ton compte EvolyFoot Vision. "
                        "Ce lien est valable 48 heures.", "Confirmer mon e-mail", f"{self.url}/#/confirmer/{token}")
 
-    def password_reset(self, token: str) -> Mail:
-        return _render("Réinitialise ton mot de passe", "Tu as demandé à changer ton mot de passe EvolyFoot Vision. "
+    def password_reset(self, token: str, language: str = "fr") -> Mail:
+        return _render(language, "Réinitialise ton mot de passe", "Tu as demandé à changer ton mot de passe EvolyFoot Vision. "
                        "Ce lien est valable 1 heure et ne sert qu'une fois.", "Choisir un nouveau mot de passe",
                        f"{self.url}/#/nouveau-mot-de-passe/{token}",
                        "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : ton mot de passe ne change pas.")
@@ -70,11 +72,14 @@ def mailer_from_env() -> Mailer | None:
                   os.environ.get("SMTP_FROM") or "EvolyFoot Vision <no-reply@evolyfoot.com>")
 
 
-def _render(title: str, message: str, action: str, link: str, note: str = "") -> Mail:
+def _render(language: str, title: str, message: str, action: str, link: str, note: str = "") -> Mail:
     """HTML d'e-mail simple : tableaux et styles en ligne, comme les e-mails d'EvolyFoot."""
+    title, message, action = (translate(part, language) for part in (title, message, action))
+    note = note and translate(note, language)
+    help_text = translate("Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :", language)
     small = 'style="font-size:12px;line-height:1.6;color:#b7abcf;margin:20px 0 0;"'
     html = f"""<!doctype html>
-<html lang="fr">
+<html lang="{language}">
   <body style="margin:0;padding:32px 16px;background:#0b0418;font-family:Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#160c2a;border:1px solid #38295a;border-radius:16px;">
       <tr>
@@ -83,12 +88,12 @@ def _render(title: str, message: str, action: str, link: str, note: str = "") ->
           <h1 style="font-size:20px;margin:24px 0 12px;">{escape(title)}</h1>
           <p style="font-size:14px;line-height:1.6;color:#b7abcf;margin:0 0 24px;">{escape(message)}</p>
           <a href="{escape(link)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#d9127a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;">{escape(action)}</a>
-          <p {small}>Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur : <span style="word-break:break-all;">{escape(link)}</span></p>
+          <p {small}>{escape(help_text)} <span style="word-break:break-all;">{escape(link)}</span></p>
           {f"<p {small}>{escape(note)}</p>" if note else ""}
         </td>
       </tr>
     </table>
   </body>
 </html>"""
-    text = "\n\n".join(part for part in ("Bonjour,", message, link, note) if part)
+    text = "\n\n".join(part for part in (translate("Bonjour,", language), message, link, note) if part)
     return f"{title} - EvolyFoot Vision", text, html

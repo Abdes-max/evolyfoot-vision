@@ -24,7 +24,8 @@ Les statistiques d'usage qu'`onnxruntime` envoie par défaut à Microsoft sont c
     .venv/bin/evolyvision serveur                # http://127.0.0.1:8200
 
 Parcours : joueur, vidéo du sprint, plots repérés tout seuls (ou à toucher s'ils ne sont pas reconnus), puis mesures, vidéo annotée et conseil.
-Données dans `donnees/`, exclu de Git. La vidéo d'origine est supprimée après l'analyse ; une vidéo
+Données dans `donnees/`, exclu de Git. Quatre langues : tout nouveau texte va dans `textes.json`
+(`web/src/` et `mobile/vision/`, identiques, et `src/evolyvision/`). La vidéo d'origine est supprimée une fois la vidéo annotée prête ; une vidéo
 jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
 
 Par défaut, le serveur n'écoute que sur la machine locale, sans mot de passe. Pour écouter ailleurs, il

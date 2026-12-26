@@ -8,11 +8,7 @@ export default function CameraGuidee() {
       joueurId={joueur}
       exercice={exercice}
       fermer={() => router.back()}
-      ouvrirTest={(test) => {
-        // Retour du résultat vers la fiche du joueur, pas vers la caméra.
-        router.dismissTo(`/joueur/${joueur}`);
-        router.push(`/test/${test}`);
-      }}
+      envoye={() => router.dismissTo(`/joueur/${joueur}`)}
     />
   );
 }

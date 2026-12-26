@@ -125,6 +125,17 @@ class Store:
         for test in self._read("SELECT id FROM tests WHERE etape IN ('plots', 'echec') AND cree_le < ?", limit):
             self.delete_test(test["id"])
 
+    def analyses(self, coach_id: str = "") -> list[str]:
+        """Tests de l'éducateur en cours d'analyse."""
+        return [row["id"] for row in self._read("SELECT t.id FROM tests t JOIN joueurs j ON j.id = t.joueur_id "
+                                                "WHERE t.etape = 'analyse' AND j.educateur_id = ?", coach_id)]
+
+    def purge_unrendered(self) -> None:
+        """Au démarrage : une vidéo d'origine dont l'annotation a été interrompue ne doit pas rester sur la machine."""
+        for test in self._read("SELECT id FROM tests WHERE etape = 'termine'"):
+            for name in ("video", "annotee.tmp.mp4"):
+                (self.test_folder(test["id"]) / name).unlink(missing_ok=True)
+
     def coaches(self) -> list[dict]:
         return self._read("SELECT e.id, e.email, e.admin, e.confirme, e.cree_le, COUNT(j.id) AS joueurs FROM educateurs e "
                           "LEFT JOIN joueurs j ON j.educateur_id = e.id GROUP BY e.id ORDER BY e.email")

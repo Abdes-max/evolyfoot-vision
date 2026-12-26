@@ -4,13 +4,14 @@ import type { Evolution, JoueurListe } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, Erreur, kmh, Page, resume, Texte, useDonnees } from "../ui";
+import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, doute, Erreur, kmh, Page, resume, Texte, useDonnees } from "../ui";
+import { pl, t } from "../langue";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
 const TENDANCES: { cle: Evolution; nom: string; couleur: string }[] = [
-  { cle: "progrès", nom: "En progrès", couleur: colors.success },
-  { cle: "stable", nom: "Stables", couleur: colors.violet },
-  { cle: "recul", nom: "En recul, à confirmer", couleur: colors.warn },
+  { cle: "progrès", nom: t("En progrès"), couleur: colors.success },
+  { cle: "stable", nom: t("Stables"), couleur: colors.violet },
+  { cle: "recul", nom: t("En recul, à confirmer"), couleur: colors.warn },
 ];
 type Liens = { filmer: () => void; voirJoueurs: () => void; ouvrirJoueur: (id: string) => void; ouvrirTest: (id: string) => void };
 
@@ -18,7 +19,7 @@ export function EcranAccueil(liens: Liens) {
   const api = useApi();
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   return (
-    <Page titre="Tableau de bord" recharger={recharger}>
+    <Page titre={t("Tableau de bord")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
       {joueurs ? <Cartes joueurs={joueurs} {...liens} /> : null}
@@ -41,22 +42,22 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
     <>
       <View style={styles.vedette}>
         <View style={styles.rang}>
-          <Chiffre nom="Joueurs" valeur={String(joueurs.length)} />
-          <Chiffre nom="Tests" valeur={String(tests.length)} />
-          <Chiffre nom="Record km/h" valeur={records[0] ? kmh(records[0].vitesse) : "–"} />
+          <Chiffre nom={t("Joueurs")} valeur={String(joueurs.length)} />
+          <Chiffre nom={t("Tests")} valeur={String(tests.length)} />
+          <Chiffre nom={t("Record km/h")} valeur={records[0] ? kmh(records[0].vitesse) : "–"} />
         </View>
-        <Bouton genre="principal" libelle={joueurs.length ? "Filmer un test" : "Ajouter un premier joueur"} onPress={joueurs.length ? filmer : voirJoueurs} />
+        <Bouton genre="principal" libelle={joueurs.length ? t("Filmer un test") : t("Ajouter un premier joueur")} onPress={joueurs.length ? filmer : voirJoueurs} />
       </View>
 
       {joueurs.length > 0 ? (
-        <Carte titre="Joueurs testés">
+        <Carte titre={t("Joueurs testés")}>
           <Text style={styles.fort}>
-            {joueurs.length - aTester.length} / {joueurs.length} depuis moins de {SEMAINES} semaines
+            {t("{0} / {1} depuis moins de {2} semaines", joueurs.length - aTester.length, joueurs.length, SEMAINES)}
           </Text>
           <Barre part={1 - aTester.length / joueurs.length} record />
           {aTester.length > 0 ? (
             <View style={styles.puces}>
-              <Texte note>À tester :</Texte>
+              <Texte note>{t("À tester :")}</Texte>
               {aTester.slice(0, 6).map((joueur) => (
                 <Pressable key={joueur.id} accessibilityRole="button" onPress={() => ouvrirJoueur(joueur.id)} style={styles.puce}>
                   <Text style={styles.nom}>{joueur.surnom}</Text>
@@ -68,8 +69,8 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
         </Carte>
       ) : null}
 
-      <Carte titre="Progression" detail="Sprint 15 m">
-        {suivis.length === 0 ? <Texte note>Il faut deux sprints fiables par joueur pour voir une évolution.</Texte> : null}
+      <Carte titre={t("Progression")} detail={t("Sprint 15 m")}>
+        {suivis.length === 0 ? <Texte note>{t("Il faut deux sprints fiables par joueur pour voir une évolution.")}</Texte> : null}
         {suivis.length > 0
           ? TENDANCES.map(({ cle, nom, couleur }) => {
               const groupe = suivis.filter((joueur) => joueur.evolution === cle);
@@ -87,8 +88,8 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
           : null}
       </Carte>
 
-      <Carte titre="Meilleures vitesses" detail="Sprint 15 m">
-        {records.length === 0 ? <Texte note>Le premier sprint fiable apparaîtra ici.</Texte> : null}
+      <Carte titre={t("Meilleures vitesses")} detail={t("Sprint 15 m")}>
+        {records.length === 0 ? <Texte note>{t("Le premier sprint fiable apparaîtra ici.")}</Texte> : null}
         {records.slice(0, 5).map(({ joueur, vitesse }) => (
           <Rang key={joueur.id} onPress={() => ouvrirJoueur(joueur.id)}>
             <View style={{ flex: 1, gap: spacing.xs }}>
@@ -104,15 +105,15 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
         ))}
       </Carte>
 
-      <Carte titre="Derniers tests">
-        {tests.length === 0 ? <Texte note>{"Aucun test pour l'instant."}</Texte> : null}
+      <Carte titre={t("Derniers tests")}>
+        {tests.length === 0 ? <Texte note>{t("Aucun test pour l'instant.")}</Texte> : null}
         {tests.slice(0, 5).map(({ joueur, test }) => (
           <Rang key={test.id} onPress={() => ouvrirTest(test.id)}>
             <View style={{ flex: 1 }}>
               <Text style={styles.nom}>{joueur.surnom}</Text>
               <Text style={styles.unite}>
                 <Text style={{ color: colors.primary }}>{exercice(test.exercice).nom}</Text> {dateCourte(test.cree_le)}
-                {test.fiable ? null : <Text style={{ color: colors.warn }}> à vérifier</Text>}
+                {doute(test.confiance) ? <Text style={{ color: colors.warn }}> {doute(test.confiance)}</Text> : null}
               </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
@@ -125,7 +126,7 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
         ))}
       </Carte>
 
-      <Carte titre="Exercices">
+      <Carte titre={t("Exercices")}>
         {EXERCICES.map(({ id, nom, pret }) => {
           const faits = tests.filter(({ test }) => test.exercice === id).length;
           return (
@@ -133,7 +134,7 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
               <View style={{ flex: 1 }}>
                 <Texte>{nom}</Texte>
               </View>
-              {pret ? <Texte note>{`${faits} test${faits > 1 ? "s" : ""}`}</Texte> : <Bientot />}
+              {pret ? <Texte note>{pl(faits, "{0} test", "{0} tests")}</Texte> : <Bientot />}
             </View>
           );
         })}

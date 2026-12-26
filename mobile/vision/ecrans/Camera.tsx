@@ -17,9 +17,10 @@ import type { Passage, Point } from "../api";
 import { supprimerFichier } from "../envoi";
 import { PASSAGES } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Avancement, Bouton, Erreur, Texte } from "../ui";
-import { useEnvoi } from "../useEnvoi";
+import { useSuivi } from "../suivi";
+import { Bouton, Erreur, Texte } from "../ui";
 import { Calibrage, enOrdre } from "./Calibrage";
+import { t } from "../langue";
 
 const CADENCE = 60;
 const CHAMP_M = 19; // largeur filmée visée : 15 m de course, 3 m pour finir de courir, 1 m de marge
@@ -31,7 +32,7 @@ type Phase = "cadrage" | "attente" | "course" | "fin";
 /** Plots posés au doigt, gardés jusqu'à la fermeture de l'application : un seul calibrage par séance et par
  * disposition des plots (clé : leurs distances). Rien : repères prédéfinis. */
 const calibrages: Record<string, Point[] | undefined> = {};
-type Props = { joueurId: string; exercice: string; fermer: () => void; ouvrirTest: (id: string) => void };
+type Props = { joueurId: string; exercice: string; fermer: () => void; envoye: () => void };
 
 export function EcranCamera(props: Props) {
   const camera = useCameraPermission();
@@ -45,12 +46,12 @@ export function EcranCamera(props: Props) {
       <Centre>
         <Texte>
           {bloquee
-            ? "La caméra est refusée pour cette application. Autorise-la dans les réglages du téléphone."
-            : "La caméra filme le passage. Le micro enregistre le bip, pour mesurer la réaction du joueur."}
+            ? t("La caméra est refusée pour cette application. Autorise-la dans les réglages du téléphone.")
+            : t("La caméra filme le passage. Le micro enregistre le bip, pour mesurer la réaction du joueur.")}
         </Texte>
         <Bouton
           genre="principal"
-          libelle={bloquee ? "Ouvrir les réglages" : "Autoriser la caméra et le micro"}
+          libelle={bloquee ? t("Ouvrir les réglages") : t("Autoriser la caméra et le micro")}
           onPress={async () => {
             if (bloquee) return Linking.openSettings();
             if (!camera.hasPermission) await camera.requestPermission();
@@ -58,21 +59,21 @@ export function EcranCamera(props: Props) {
             setDemande(true);
           }}
         />
-        <Bouton libelle="Fermer" onPress={props.fermer} />
+        <Bouton libelle={t("Fermer")} onPress={props.fermer} />
       </Centre>
     );
   }
   if (height > width)
     return (
       <Centre>
-        <Texte>{"Tourne le téléphone à l'horizontale."}</Texte>
-        <Bouton libelle="Fermer" onPress={props.fermer} />
+        <Texte>{t("Tourne le téléphone à l'horizontale.")}</Texte>
+        <Bouton libelle={t("Fermer")} onPress={props.fermer} />
       </Centre>
     );
   return <Prise {...props} son={micro.hasPermission} />;
 }
 
-function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: boolean }) {
+function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boolean }) {
   useKeepAwake();
   const appareil = useCameraDevice("back");
   const sortie = useVideoOutput({ targetResolution: CommonResolutions.FHD_16_9, enableAudio: son, fileType: "mp4" });
@@ -117,7 +118,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
       if (etat === "background" && enregistreur.current) {
         abandonner();
         setPhase("cadrage");
-        setErreur("Enregistrement interrompu. Recommence le passage.");
+        setErreur(t("Enregistrement interrompu. Recommence le passage."));
       }
     });
     return () => {
@@ -132,7 +133,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
       if (moi !== essai.current) return;
       abandonner();
       setPhase("cadrage");
-      setErreur("L'enregistrement a échoué. Vérifie la place libre sur le téléphone, puis recommence.");
+      setErreur(t("L'enregistrement a échoué. Vérifie la place libre sur le téléphone, puis recommence."));
     };
     setErreur(undefined);
     setPhase("attente");
@@ -169,7 +170,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
     enregistreur.current?.stopRecording().catch(() => {
       abandonner();
       setPhase("cadrage");
-      setErreur("L'enregistrement a échoué. Recommence le passage.");
+      setErreur(t("L'enregistrement a échoué. Recommence le passage."));
     });
   }
 
@@ -179,7 +180,7 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         uri={video}
         passage={{ joueurId, exercice, plots }}
         aVoir={aVoir}
-        ouvrirTest={ouvrirTest}
+        envoye={envoye}
         refaire={() => {
           setVideo(undefined);
           setPhase("cadrage");
@@ -189,8 +190,8 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
   if (!appareil)
     return (
       <Centre>
-        <Texte>Aucune caméra arrière trouvée sur ce téléphone.</Texte>
-        <Bouton libelle="Fermer" onPress={fermer} />
+        <Texte>{t("Aucune caméra arrière trouvée sur ce téléphone.")}</Texte>
+        <Bouton libelle={t("Fermer")} onPress={fermer} />
       </Centre>
     );
   const lente = cadence !== undefined && cadence < CADENCE - 5;
@@ -207,24 +208,24 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         onSessionConfigSelected={(config) => setCadence(config.selectedFPS)}
         onStarted={() => setPrete(true)}
         onStopped={() => setPrete(false)}
-        onError={() => setErreur("La caméra ne répond pas. Ferme cet écran, puis rouvre-le.")}
+        onError={() => setErreur(t("La caméra ne répond pas. Ferme cet écran, puis rouvre-le."))}
       />
       {plots ? (
         <Calibrage plots={plots} metres={metres} deplacer={reglage ? setPlots : undefined} />
       ) : metres.length ? (
         <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
       ) : mur ? (
-        <Reperes versLaGauche={versLaGauche} avant={MUR.avant} metres={MUR.metres} champ={MUR.champ} noms={["Mur", "Ballon"]} />
+        <Reperes versLaGauche={versLaGauche} avant={MUR.avant} metres={MUR.metres} champ={MUR.champ} noms={[t("Mur"), t("Ballon")]} />
       ) : (
         <Cadre />
       )}
       <View style={styles.haut}>
-        <Text style={styles.pastille}>{cadence ? `${Math.round(cadence)} images/s` : "Caméra…"}</Text>
-        {phase === "cadrage" ? <Bouton libelle="Fermer" onPress={fermer} /> : null}
+        <Text style={styles.pastille}>{cadence ? t("{0} images/s", Math.round(cadence)) : t("Caméra…")}</Text>
+        {phase === "cadrage" ? <Bouton libelle={t("Fermer")} onPress={fermer} /> : null}
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? "À vos marques" : metres.length ? "Partez !" : mur ? "Passe !" : "Jongle !"}
+          {phase === "attente" ? t("À vos marques") : metres.length ? t("Partez !") : mur ? t("Passe !") : t("Jongle !")}
         </Text>
       ) : null}
       <View style={styles.bas}>
@@ -232,45 +233,45 @@ function Prise({ joueurId, exercice, fermer, ouvrirTest, son }: Props & { son: b
         {phase === "cadrage" && reglage && plots ? (
           <>
             <Text style={styles.consigne}>
-              {enOrdre(plots) ? "Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite." : `Les plots doivent se suivre : ${metres.join(", ")} m.`}
+              {enOrdre(plots) ? t("Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite.") : t("Les plots doivent se suivre : {0} m.", metres.join(", "))}
             </Text>
             <View style={styles.boutons}>
-              <Bouton libelle="Repères prédéfinis" onPress={() => garder(undefined)} />
-              <Bouton libelle="Inverser le sens" onPress={() => setPlots([...plots].reverse())} />
-              <Bouton genre="principal" libelle="Valider les plots" disabled={!enOrdre(plots)} onPress={() => garder(plots)} />
+              <Bouton libelle={t("Repères prédéfinis")} onPress={() => garder(undefined)} />
+              <Bouton libelle={t("Inverser le sens")} onPress={() => setPlots([...plots].reverse())} />
+              <Bouton genre="principal" libelle={t("Valider les plots")} disabled={!enOrdre(plots)} onPress={() => garder(plots)} />
             </View>
           </>
         ) : phase === "cadrage" ? (
           <>
             <Text style={styles.consigne}>
               {lente
-                ? "Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis."
+                ? t("Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis.")
                 : plots
-                  ? "Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile."
+                  ? t("Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile.")
                   : mur
-                    ? "Place le mur et le ballon posé sur leurs repères, à 3 m l'un de l'autre. Lance quand le ballon est immobile."
+                    ? t("Place le mur et le ballon posé sur leurs repères, à 3 m l'un de l'autre. Lance quand le ballon est immobile.")
                     : !metres.length
-                      ? "Place le joueur de profil dans le cadre, les pieds sur la ligne du bas. Lance quand il a le ballon en mains."
-                      : "Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile."}
-              {son || !metres.length ? "" : " Micro refusé : la réaction ne sera pas mesurée."}
+                      ? t("Place le joueur de profil dans le cadre, les pieds sur la ligne du bas. Lance quand il a le ballon en mains.")
+                      : t("Place chaque plot sur son repère, ou pose les repères toi-même. Lance quand le joueur est immobile.")}
+              {son || !metres.length ? "" : t(" Micro refusé : la réaction ne sera pas mesurée.")}
             </Text>
             <View style={styles.boutons}>
               {metres.length ? (
                 <Bouton
-                  libelle={plots ? "Refaire le calibrage" : "Placer les plots"}
+                  libelle={plots ? t("Refaire le calibrage") : t("Placer les plots")}
                   onPress={() => {
                     if (!plots) setPlots(metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
                     setReglage(true);
                   }}
                 />
               ) : null}
-              {plots || !(metres.length || mur) ? null : <Bouton libelle="Inverser le sens" onPress={() => setVersLaGauche((gauche) => !gauche)} />}
-              <Bouton genre="principal" libelle="Lancer le départ" disabled={!prete} onPress={lancer} />
+              {plots || !(metres.length || mur) ? null : <Bouton libelle={t("Inverser le sens")} onPress={() => setVersLaGauche((gauche) => !gauche)} />}
+              <Bouton genre="principal" libelle={t("Lancer le départ")} disabled={!prete} onPress={lancer} />
             </View>
           </>
         ) : (
           <Bouton
-            libelle={phase === "attente" ? "Annuler" : "Arrêter"}
+            libelle={phase === "attente" ? t("Annuler") : t("Arrêter")}
             disabled={phase === "fin"}
             onPress={() => {
               if (phase === "course") return arreter();
@@ -317,33 +318,39 @@ function Cadre() {
   );
 }
 
-function Relecture(props: { uri: string; passage: Passage; aVoir: string; ouvrirTest: (id: string) => void; refaire: () => void }) {
+function Relecture(props: { uri: string; passage: Passage; aVoir: string; envoye: () => void; refaire: () => void }) {
   const { uri } = props;
-  const { part, erreur, envoyer } = useEnvoi(props.passage, props.ouvrirTest);
+  const { envoyer } = useSuivi();
+  const confiee = useRef(false);
   const lecteur = useVideoPlayer(uri, (l) => {
     l.loop = true;
     l.play();
   });
-  // Refaire, envoyer ou quitter : dans tous les cas, la vidéo de l'enfant ne reste pas sur le téléphone.
-  useEffect(() => () => supprimerFichier(uri), [uri]);
+  // La vidéo de l'enfant ne reste pas sur le téléphone : effacée ici si on refait ou quitte, par le suivi une fois envoyée.
+  useEffect(
+    () => () => {
+      if (!confiee.current) supprimerFichier(uri);
+    },
+    [uri],
+  );
   return (
     <View style={styles.noir}>
       <VideoView player={lecteur} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
       <View style={styles.bas}>
-        {erreur ? <Erreur texte={erreur} /> : null}
-        {part === undefined ? (
-          <>
-            <Text style={styles.consigne}>{`Le joueur et ${props.passage.exercice === "jonglage" ? "le ballon" : props.passage.exercice === "passes" ? "le mur" : "tous les plots"} sont visibles ${props.aVoir} ?`}</Text>
-            <View style={styles.boutons}>
-              <Bouton libelle="Refaire" onPress={props.refaire} />
-              <Bouton genre="principal" libelle="Envoyer" onPress={() => void envoyer(uri)} />
-            </View>
-          </>
-        ) : (
-          <View style={styles.envoi}>
-            <Avancement part={part} />
-          </View>
-        )}
+        <Text style={styles.consigne}>{props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
+        <View style={styles.boutons}>
+          <Bouton libelle={t("Refaire")} onPress={props.refaire} />
+          <Bouton
+            genre="principal"
+            libelle={t("Envoyer")}
+            onPress={() => {
+              if (confiee.current) return;
+              confiee.current = true;
+              envoyer(props.passage, uri);
+              props.envoye();
+            }}
+          />
+        </View>
       </View>
     </View>
   );
@@ -367,7 +374,6 @@ const styles = StyleSheet.create({
   bas: { position: "absolute", bottom: spacing.md, left: spacing.xl, right: spacing.xl, gap: spacing.sm, alignItems: "center" },
   boutons: { flexDirection: "row", gap: spacing.md },
   consigne: { color: colors.ink, fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, overflow: "hidden", backgroundColor: voile },
-  envoi: { width: "100%", maxWidth: 420, padding: spacing.md, borderRadius: radii.md, backgroundColor: voile },
   repere: { position: "absolute", top: "30%", height: "36%", width: 60, marginLeft: -30, alignItems: "center" },
   cadre: { position: "absolute", top: "26%", bottom: "24%", aspectRatio: 0.6, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.orange, borderRadius: radii.sm },
   metres: { color: colors.ink, fontSize: 14, fontWeight: "800", paddingHorizontal: 6, borderRadius: 6, overflow: "hidden", backgroundColor: voile },

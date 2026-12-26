@@ -21,6 +21,7 @@ STEP_S = 1 / 20  # images analysées : 20 par seconde suffisent à suivre un vol
 GRAVITY = 9.81
 BALL_M = 0.21  # entre la taille 4 (U8 à U13) et la taille 5
 GAP_S = 0.45  # sans ballon plus longtemps : tenu, ramassé ou sorti de l'image
+CLEAR = 0.7  # part des images où le ballon est vu en vol : en dessous, des touches manquent souvent
 FLIGHT_COST = 0.066  # en secondes de ballon bien reconnu : évite de couper un vol en morceaux
 
 
@@ -78,6 +79,7 @@ class BallTrack:
     size: tuple[int, int]  # hauteur et largeur de l'image
     fps: float
     end: float
+    seen: float = 1.0  # part des images en vol où le ballon est vu
 
 
 def possible_flights(times: np.ndarray, spots: list[np.ndarray], size: float, pull: float, meter: float,
@@ -195,6 +197,19 @@ def count(contacts: list[Contact]) -> tuple[list[Contact], int]:
     return kicks, best
 
 
+def share_seen(times: np.ndarray, spots: list[np.ndarray], flights: list[Flight]) -> float:
+    """Part des images, du début à la fin des vols, où le ballon est vu à sa place."""
+    spans = [(flight.start, flight.end) for flight in flights]
+    spans += [(a.end, b.start) for a, b in zip(flights, flights[1:], strict=False) if b.start - a.end <= GAP_S]
+    seen = total = 0
+    for time, found in zip(times, spots, strict=True):
+        if any(start <= time <= end for start, end in spans):
+            total += 1
+            seen += any(flight.start - 0.01 <= time <= flight.end + 0.01 and len(found)
+                        and np.hypot(*(found[:, :2] - flight.at(time)).T).min() < 0.25 * flight.size for flight in flights)
+    return seen / total if total else 0.0
+
+
 def _left_the_view(track: BallTrack, start: float, end: float) -> bool:
     """Le ballon est-il sorti de l'image pendant le test ?"""
     height, width = track.size
@@ -218,6 +233,8 @@ def measure_juggling(track: BallTrack) -> JugglingResult:
         alerts.append("Vidéo trop courte : filmer 30 s après la première touche.")
     if _left_the_view(track, start, start + DURATION_S):
         alerts.append("Le ballon est sorti de l'image : des touches peuvent manquer. Filmer d'un peu plus loin.")
+    if track.seen < CLEAR:
+        alerts.append("Ballon mal vu : des touches peuvent manquer. Plus de lumière, ou un ballon plus visible.")
     return JugglingResult(statut="a_verifier" if alerts else "ok", alertes=alerts, touches=len(touches), serie_max=best,
                           depart_video_s=start, images_par_seconde=track.fps)
 
@@ -267,7 +284,8 @@ def track_ball(path: Path) -> BallTrack:
     if not seen:
         raise VideoError("Joueur introuvable : le filmer en entier, à 4 m.")
     flights = find_flights(np.array(times), spots)
-    return BallTrack(flights, find_contacts(flights), size, float(1 / np.median(np.diff(all_times))), all_times[-1])
+    return BallTrack(flights, find_contacts(flights), size, float(1 / np.median(np.diff(all_times))), all_times[-1],
+                     share_seen(np.array(times), spots, flights))
 
 
 def analyse_juggling(path: Path, cones=None, beep_distance_m: float = 0.0, placed=None):

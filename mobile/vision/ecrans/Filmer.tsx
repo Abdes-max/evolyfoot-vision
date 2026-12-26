@@ -6,19 +6,20 @@ import { Trace } from "../Icone";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Bientot, Bouton, Chargement, Erreur, Page, Texte, useDonnees } from "../ui";
 import { Ligne } from "./Joueurs";
+import { t } from "../langue";
 
-const MATCH = { nom: "Filmer un match", mesures: "Toute l'équipe, sans plots", icone: "M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" };
+const MATCH = { nom: t("Filmer un match"), mesures: t("Toute l'équipe, sans plots"), icone: "M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" };
 
 /** Choix de l'exercice. `match` : montre aussi le match, qui ne concerne pas un seul joueur. */
 export function EcranFilmer({ choisir, match }: { choisir: (exercice: string) => void; match?: boolean }) {
   return (
-    <Page titre="Filmer un test" sous="Choisis l'exercice.">
+    <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")}>
       {EXERCICES.map((un) => (
         <Choix key={un.id} {...un} onPress={un.pret ? () => choisir(un.id) : undefined} />
       ))}
       {match ? (
         <>
-          <Text accessibilityRole="header" style={styles.section}>Match</Text>
+          <Text accessibilityRole="header" style={styles.section}>{t("Match")}</Text>
           <Choix {...MATCH} />
         </>
       ) : null}
@@ -49,13 +50,13 @@ export function EcranChoixJoueur(props: { exercice: string; choisir: (joueur: st
   const api = useApi();
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   return (
-    <Page titre={exercice(props.exercice).nom} sous="Quel joueur passe ?" recharger={recharger}>
+    <Page titre={exercice(props.exercice).nom} sous={t("Quel joueur passe ?")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
       {joueurs?.map((joueur) => (
         <Ligne key={joueur.id} titre={joueur.surnom} detail={CATEGORIES[joueur.categorie]} resultat={null} etat="" onPress={() => props.choisir(joueur.id)} />
       ))}
-      {joueurs ? <Bouton libelle="Ajouter un joueur" onPress={props.ajouter} /> : null}
+      {joueurs ? <Bouton libelle={t("Ajouter un joueur")} onPress={props.ajouter} /> : null}
     </Page>
   );
 }

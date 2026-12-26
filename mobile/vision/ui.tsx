@@ -1,6 +1,7 @@
-import type { TestResume } from "./api";
+import type { Confiance, TestResume } from "./api";
+import { VersionContexte } from "./contexte";
 import { useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -15,9 +16,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radii, spacing } from "./theme";
+import { langue, pl, t } from "./langue";
 
-// Écrit à la main plutôt qu'avec Intl : le format français ne dépend pas du moteur JavaScript du téléphone.
-export const nombre = (valeur: number, decimales = 2) => valeur.toFixed(decimales).replace(".", ",");
+// Écrit à la main plutôt qu'avec Intl : le format ne dépend pas du moteur JavaScript du téléphone.
+export const nombre = (valeur: number, decimales = 2) => (langue === "en" ? valeur.toFixed(decimales) : valeur.toFixed(decimales).replace(".", ","));
 /** Une vitesse se lit en km/h ; l'API la donne en m/s. */
 export const enClair = (valeur: number, unite: string): [number, string] => (unite === "m/s" ? [valeur * 3.6, "km/h"] : [valeur, unite]);
 export const kmh = (valeur: number) => nombre(valeur * 3.6, 1);
@@ -25,25 +27,35 @@ export const kmh = (valeur: number) => nombre(valeur * 3.6, 1);
 /** Le chiffre principal d'un test, et son détail ; rien tant que l'analyse n'est pas finie. */
 export type Resume = { valeur: string; unite: string; detail: string };
 export const plotsDeplaces = (nombre: number | null) =>
-  nombre === null ? "plots non contrôlés" : nombre === 0 ? "aucun plot déplacé" : nombre === 1 ? "1 plot déplacé" : `${nombre} plots déplacés`;
+  nombre === null ? t("plots non contrôlés") : nombre === 0 ? t("aucun plot déplacé") : pl(nombre, "{0} plot déplacé", "{0} plots déplacés");
 export function resume(test: TestResume): Resume | null {
-  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: `demi-tour ${nombre(test.demi_tour_s!)} s` };
+  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: t("demi-tour {0} s", nombre(test.demi_tour_s!)) };
   if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
-  if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: test.touches > 1 ? "touches" : "touche", detail: `série de ${test.serie_max}` };
-  if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: test.passes > 1 ? "passes" : "passe", detail: "en 30 s" };
+  if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: pl(test.touches, "touche", "touches"), detail: t("série de {0}", test.serie_max) };
+  if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: pl(test.passes, "passe", "passes"), detail: t("en 30 s") };
   if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
   return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
 }
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** Dans les listes : rien quand le résultat est sûr. */
+export const doute = (confiance: Confiance | null) => (confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
+const MOIS = {
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  es: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+  de: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+}[langue];
 export function date(iso: string): string {
   const jour = new Date(iso);
-  return `${jour.getDate() === 1 ? "1er" : jour.getDate()} ${MOIS[jour.getMonth()]} ${jour.getFullYear()}`;
+  const [quantieme, mois, annee] = [jour.getDate(), MOIS[jour.getMonth()], jour.getFullYear()];
+  if (langue === "es") return `${quantieme} de ${mois} de ${annee}`;
+  return `${quantieme}${langue === "de" ? "." : langue === "fr" && quantieme === 1 ? "er" : ""} ${mois} ${annee}`;
 }
 export const dateCourte = (iso: string) => {
   const jour = new Date(iso);
-  return `${String(jour.getDate()).padStart(2, "0")}/${String(jour.getMonth() + 1).padStart(2, "0")}`;
+  const [quantieme, mois] = [jour.getDate(), jour.getMonth() + 1].map((n) => String(n).padStart(2, "0"));
+  return langue === "de" ? `${quantieme}.${mois}.` : `${quantieme}/${mois}`;
 };
-export const texteErreur = (erreur: unknown) => (erreur instanceof Error ? erreur.message : "Une erreur est survenue. Réessaie.");
+export const texteErreur = (erreur: unknown) => (erreur instanceof Error ? erreur.message : t("Une erreur est survenue. Réessaie."));
 
 /** Charge une donnée à chaque retour sur l'écran, et à la demande. */
 export function useDonnees<T>(charger: () => Promise<T>) {
@@ -68,6 +80,10 @@ export function useDonnees<T>(charger: () => Promise<T>) {
       return () => void tour.current++;
     }, [recharger]),
   );
+  const version = useContext(VersionContexte);
+  useEffect(() => {
+    if (version) void recharger();
+  }, [version, recharger]);
   return { ...etat, recharger };
 }
 
@@ -106,7 +122,7 @@ export function Page({ titre, sous, recharger, children }: { titre: string; sous
 }
 
 export function Chargement() {
-  return <ActivityIndicator accessibilityLabel="Chargement" color={colors.primary} style={{ marginTop: spacing.xl }} />;
+  return <ActivityIndicator accessibilityLabel={t("Chargement")} color={colors.primary} style={{ marginTop: spacing.xl }} />;
 }
 
 export function Carte({ titre, detail, children }: { titre?: string; detail?: string; children: ReactNode }) {
@@ -129,7 +145,7 @@ export function Texte({ children, note }: { children: ReactNode; note?: boolean 
   return <Text style={note ? styles.note : styles.texte}>{children}</Text>;
 }
 
-export const Bientot = () => <Text style={styles.bientot}>Bientôt</Text>;
+export const Bientot = () => <Text style={styles.bientot}>{t("Bientôt")}</Text>;
 
 type Genre = "principal" | "secondaire" | "discret" | "danger";
 export function Bouton({ libelle, genre = "secondaire", occupe, disabled, ...reste }: Omit<PressableProps, "children" | "style"> & { libelle: string; genre?: Genre; occupe?: boolean }) {
@@ -163,16 +179,7 @@ export function Erreur({ texte, reessayer }: { texte: string; reessayer?: () => 
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.erreur}>
       <Text style={styles.texte}>{texte}</Text>
-      {reessayer ? <Bouton libelle="Réessayer" onPress={reessayer} /> : null}
-    </View>
-  );
-}
-
-export function Avancement({ part }: { part: number }) {
-  return (
-    <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
-      <Barre part={part} />
-      <Text style={styles.note}>{part < 1 ? `Envoi : ${nombre(part * 100, 0)} %` : "Lecture de la vidéo…"}</Text>
+      {reessayer ? <Bouton libelle={t("Réessayer")} onPress={reessayer} /> : null}
     </View>
   );
 }
@@ -196,7 +203,7 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
       <Text style={styles.texte}>{erreur ?? confirmation}</Text>
       <Bouton
         genre="danger"
-        libelle="Supprimer"
+        libelle={t("Supprimer")}
         occupe={occupe}
         onPress={async () => {
           setOccupe(true);
@@ -208,7 +215,7 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
           }
         }}
       />
-      <Bouton libelle="Annuler" disabled={occupe} onPress={() => setDemande(false)} />
+      <Bouton libelle={t("Annuler")} disabled={occupe} onPress={() => setDemande(false)} />
     </View>
   );
 }

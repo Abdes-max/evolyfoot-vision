@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import type { TestResume } from "./api";
+import type { Confiance, TestResume } from "./api";
+import { changerLangue, LANGUES, type Langue, langue, pl, REGION, t } from "./langue";
 
 export const nombre = (value: number, digits = 2) =>
-  value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  value.toLocaleString(REGION, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 /** Une vitesse se lit en km/h ; l'API la donne en m/s. */
 export const enClair = (value: number, unit: string): [number, string] => (unit === "m/s" ? [value * 3.6, "km/h"] : [value, unit]);
 export const kmh = (value: number) => nombre(value * 3.6, 1);
@@ -10,17 +11,19 @@ export const kmh = (value: number) => nombre(value * 3.6, 1);
 /** Le chiffre principal d'un test, et son détail ; rien tant que l'analyse n'est pas finie. */
 export type Resume = { valeur: string; unite: string; detail: string };
 export const plotsDeplaces = (nombre: number | null) =>
-  nombre === null ? "plots non contrôlés" : nombre === 0 ? "aucun plot déplacé" : nombre === 1 ? "1 plot déplacé" : `${nombre} plots déplacés`;
+  nombre === null ? t("plots non contrôlés") : nombre === 0 ? t("aucun plot déplacé") : pl(nombre, "{0} plot déplacé", "{0} plots déplacés");
 export function resume(test: TestResume): Resume | null {
-  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: `demi-tour ${nombre(test.demi_tour_s!)} s` };
+  if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: t("demi-tour {0} s", nombre(test.demi_tour_s!)) };
   if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
-  if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: test.touches > 1 ? "touches" : "touche", detail: `série de ${test.serie_max}` };
-  if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: test.passes > 1 ? "passes" : "passe", detail: "en 30 s" };
+  if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: pl(test.touches, "touche", "touches"), detail: t("série de {0}", test.serie_max) };
+  if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: pl(test.passes, "passe", "passes"), detail: t("en 30 s") };
   if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
   return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
 }
-export const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : "Une erreur est survenue. Réessaie.");
+/** Dans les listes : rien quand le résultat est sûr. */
+export const doute = (confiance: Confiance | null) => (confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
+export const date = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "long", year: "numeric" });
+export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : t("Une erreur est survenue. Réessaie."));
 
 /** Charge une donnée, et la recharge à la demande. */
 export function useData<T>(load: () => Promise<T>, key: string) {
@@ -55,7 +58,7 @@ export function Page({ titre, sous, retour, large, children }: { titre: string; 
       <header>
         {retour && (
           <a className="retour" href={retour}>
-            ‹ Retour
+            {t("‹ Retour")}
           </a>
         )}
         <h1>{titre}</h1>
@@ -70,10 +73,24 @@ export function Erreur({ texte, reessayer }: { texte: string; reessayer?: () => 
   return (
     <div className="erreur" role="alert">
       <p>{texte}</p>
-      {reessayer && <button onClick={reessayer}>Réessayer</button>}
+      {reessayer && <button onClick={reessayer}>{t("Réessayer")}</button>}
     </div>
   );
 }
+
+/** Changer de langue recharge la page ; le navigateur prévient s'il reste une vidéo à envoyer. */
+export const ChoixLangue = () => (
+  <label className="langue">
+    {t("Langue")}
+    <select value={langue} onChange={(event) => changerLangue(event.target.value as Langue)}>
+      {Object.entries(LANGUES).map(([code, nom]) => (
+        <option key={code} value={code} lang={code}>
+          {nom}
+        </option>
+      ))}
+    </select>
+  </label>
+);
 
 /** Suppression en deux temps : le premier appui demande confirmation. */
 export function Supprimer({ libelle, confirmation, action }: { libelle: string; confirmation: string; action: () => Promise<void> }) {
@@ -90,9 +107,9 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
       <p>{error ?? confirmation}</p>
       <div className="rangee">
         <button className="danger" onClick={() => action().catch((reason) => setError(texteErreur(reason)))}>
-          Supprimer
+          {t("Supprimer")}
         </button>
-        <button onClick={() => setAsked(false)}>Annuler</button>
+        <button onClick={() => setAsked(false)}>{t("Annuler")}</button>
       </div>
     </div>
   );

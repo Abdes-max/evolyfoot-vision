@@ -296,6 +296,16 @@ def test_mail_needs_a_relay_and_hides_failures(monkeypatch, caplog):
     assert "OSError" in caplog.text and "admin@club.fr" not in caplog.text and "secret" not in caplog.text
 
 
+def test_answers_and_emails_follow_the_language_of_the_visitor(mailed, inbox):
+    german = {"accept-language": "de-DE,de;q=0.9"}
+    login(mailed, "admin@club.fr", PASSWORD)
+    assert mailed.get("/api/joueurs/inconnu", headers=german).json()["detail"] == "Spieler nicht gefunden."
+    assert mailed.get("/api/joueurs/inconnu").json()["detail"] == "Joueur introuvable."
+    mailed.post("/api/mot-de-passe-oublie", json={"email": "admin@club.fr"}, headers={"accept-language": "en"})
+    mail = inbox.messages[-1]
+    assert mail["Subject"].startswith("Reset your password") and "Hello," in mail.get_body(("plain",)).get_content()
+
+
 def test_each_coach_has_a_private_square_photo(admin, coach, tmp_path):
     picture = cv2.imencode(".png", np.full((300, 900, 3), 120, np.uint8))[1].tobytes()
     version = coach.post("/api/compte/photo", content=picture).json()["photo"]

@@ -1,6 +1,6 @@
 # Suivi du projet
 
-État au 25 décembre 2026. À lire en premier pour reprendre le travail ; le détail du produit est dans
+État au 26 décembre 2026. À lire en premier pour reprendre le travail ; le détail du produit est dans
 [`cadrage.md`](cadrage.md), les commandes dans le [`README`](../README.md).
 
 ## Décisions prises
@@ -54,6 +54,16 @@
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
 - E-mails du compte par Brevo : confirmation d'adresse reçue pour de vrai le 25 décembre 2026.
+- Résultat donné dès qu'il est calculé, vidéo annotée ensuite (720p, 30 images/s). File d'attente (`jobs.py`) : toutes les mesures
+  passent avant les vidéos annotées. La vidéo d'origine est effacée une fois la vidéo annotée prête, ou au redémarrage.
+- Confiance de chaque résultat : « sûr », « à vérifier », « à refaire » (`advice.confidence`). « Sûr » veut dire que rien n'a gêné
+  la lecture, pas que la précision est prouvée. Jonglage : alerte si le ballon est vu moins de 70 % du temps, seuil réglé sur des
+  vidéos simulées.
+- Envoi et analyse suivis pendant la navigation (`suivi.tsx`, web et mobile), avec un message à la fin : vert, gris, orange ou rouge
+  selon le résultat. L'application doit rester ouverte pendant l'envoi.
+- Français, anglais, espagnol et allemand : site, application, réponses du serveur, conseils, e-mails et page de confidentialité.
+  Le texte français sert de clé (`textes.json`) ; `tests/test_langue.py` refuse un texte sans traduction. Traductions non relues par
+  des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
 
 ## Pas encore vérifié
 
@@ -70,6 +80,11 @@
 - Tutoriel : son, synchronisation des lèvres et foulée du coureur. Seules des images ont été contrôlées.
 
 ## À faire
+
+- Demande du 26 décembre 2026 : notes sur 100, toile d'araignée et suivi du joueur, dans l'esprit d'EvolyFoot Player. Barème à
+  décider avec l'utilisateur.
+- Matchs, par étapes : courtes séquences avec un joueur suivi et les 4 coins du terrain marqués, puis match entier (carte graphique
+  louée, payante : à décider). Il faut 5 min d'un vrai match filmé de haut, téléphone fixe.
 
 1. Filmer 2 ou 3 sprints d'adultes selon le protocole du cadrage et les déposer dans `videos/`
    (dossier exclu de Git), puis lire la position des plots et lancer l'analyse.

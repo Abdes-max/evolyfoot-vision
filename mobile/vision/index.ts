@@ -7,3 +7,5 @@ export { EcranJoueur } from "./ecrans/Joueur";
 export { EcranJoueurs } from "./ecrans/Joueurs";
 export { EcranPassage } from "./ecrans/Passage";
 export { EcranTest } from "./ecrans/Test";
+export { ChoixLangue } from "./ChoixLangue";
+export { SuiviProvider } from "./suivi";

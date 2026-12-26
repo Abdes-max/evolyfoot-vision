@@ -37,6 +37,18 @@ def blocking_alerts(result: Result) -> list[str]:
     return [alert for alert in result.alertes if "réaction" not in alert and "anticipé" not in alert]
 
 
+# Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
+REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "avoir bougé")
+
+
+def confidence(result: Result) -> str:
+    """« sur » : rien n'a gêné la lecture de la vidéo. « a_verifier » : à contrôler sur la vidéo annotée. « a_refaire »."""
+    doubts = blocking_alerts(result)
+    if not doubts:
+        return "sur"
+    return "a_refaire" if any(sign in doubt for doubt in doubts for sign in REDO) else "a_verifier"
+
+
 class AdviceError(Exception):
     """Conseil impossible ; le message est destiné à l'utilisateur."""
 

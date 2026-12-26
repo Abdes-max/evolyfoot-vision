@@ -1,3 +1,4 @@
+import { t } from "./langue";
 const ICONES = {
   accueil: "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6",
   filmer: "M3 7h12v10H3ZM15 10.5 21 7v10l-6-3.5",
@@ -10,12 +11,12 @@ export function Menu({ page, compte, photo }: { page: string; compte: boolean; p
   const joueurs = ["joueurs", "joueur", "test"].includes(page);
   const reglages = ["compte", "educateurs"].includes(page);
   const entrees = [
-    { nom: "Accueil", lien: "#/", icone: ICONES.accueil, actif: !joueurs && !reglages && page !== "filmer" },
-    { nom: "Filmer", lien: "#/filmer", icone: ICONES.filmer, actif: page === "filmer" },
-    { nom: "Joueurs", lien: "#/joueurs", icone: ICONES.joueurs, actif: joueurs },
+    { nom: t("Accueil"), lien: "#/", icone: ICONES.accueil, actif: !joueurs && !reglages && page !== "filmer" },
+    { nom: t("Filmer"), lien: "#/filmer", icone: ICONES.filmer, actif: page === "filmer" },
+    { nom: t("Joueurs"), lien: "#/joueurs", icone: ICONES.joueurs, actif: joueurs },
   ];
   return (
-    <nav className="menu" aria-label="Menu principal">
+    <nav className="menu" aria-label={t("Menu principal")}>
       <img className="logo" src="/logo.png" alt="" width="44" height="44" />
       {entrees.map(({ nom, lien, icone, actif }) => (
         <a key={nom} href={lien} aria-current={actif ? "page" : undefined}>
@@ -28,7 +29,7 @@ export function Menu({ page, compte, photo }: { page: string; compte: boolean; p
       {compte && (
         <a className="moi" href="#/compte" aria-current={reglages ? "page" : undefined}>
           <Avatar photo={photo} />
-          Compte
+          {t("Compte")}
         </a>
       )}
     </nav>

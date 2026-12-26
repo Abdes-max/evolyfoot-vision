@@ -4,23 +4,24 @@ import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Bouton, Carte, Champ, Chargement, date, Erreur, Page, type Resume, resume, Texte, texteErreur, useDonnees } from "../ui";
+import { t } from "../langue";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
   const api = useApi();
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   const [ajout, setAjout] = useState(false);
   return (
-    <Page titre="Joueurs" sous="Choisis un joueur pour voir ses tests ou en filmer un." recharger={recharger}>
+    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir ses tests ou en filmer un.")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
-      {joueurs?.length === 0 && !ajout ? <Texte>{"Aucun joueur pour l'instant. Ajoute le premier pour commencer."}</Texte> : null}
+      {joueurs?.length === 0 && !ajout ? <Texte>{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
       {joueurs?.map((joueur) => (
         <Ligne
           key={joueur.id}
           titre={joueur.surnom}
-          detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? `, testé le ${date(joueur.dernier_test.cree_le)}` : "")}
+          detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
           resultat={joueur.dernier_test && resume(joueur.dernier_test)}
-          etat="Pas encore testé"
+          etat={t("Pas encore testé")}
           onPress={() => ouvrirJoueur(joueur.id)}
         />
       ))}
@@ -33,12 +34,12 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           }}
         />
       ) : null}
-      {joueurs && !ajout ? <Bouton genre="principal" libelle="Ajouter un joueur" onPress={() => setAjout(true)} /> : null}
+      {joueurs && !ajout ? <Bouton genre="principal" libelle={t("Ajouter un joueur")} onPress={() => setAjout(true)} /> : null}
     </Page>
   );
 }
 
-export function Ligne(props: { titre: string; detail: string; resultat: Resume | null; etat: string; douteux?: boolean; onPress: () => void }) {
+export function Ligne(props: { titre: string; detail: string; resultat: Resume | null; etat: string; doute?: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
@@ -51,7 +52,7 @@ export function Ligne(props: { titre: string; detail: string; resultat: Resume |
         <View style={{ alignItems: "flex-end" }}>
           <Text style={styles.temps}>{props.resultat.valeur} {props.resultat.unite}</Text>
           <Text style={styles.detail}>({props.resultat.detail})</Text>
-          {props.douteux ? <Text style={{ color: colors.warn, fontSize: 13 }}>À vérifier</Text> : null}
+          {props.doute ? <Text style={{ color: colors.warn, fontSize: 13 }}>{props.doute}</Text> : null}
         </View>
       )}
     </Pressable>
@@ -74,18 +75,18 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
     }
   }
   return (
-    <Carte titre="Nouveau joueur">
+    <Carte titre={t("Nouveau joueur")}>
       <Champ
-        libelle="Surnom"
-        aide="Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer."
+        libelle={t("Surnom")}
+        aide={t("Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.")}
         autoFocus
         autoComplete="off"
         maxLength={30}
         onChangeText={setSurnom}
         value={surnom}
       />
-      <View accessibilityLabel="Catégorie" accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-        <Text style={styles.detail}>Catégorie</Text>
+      <View accessibilityLabel={t("Catégorie")} accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+        <Text style={styles.detail}>{t("Catégorie")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {(Object.keys(CATEGORIES) as Categorie[]).map((cle) => (
             <Pressable
@@ -101,8 +102,8 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
         </View>
       </View>
       {erreur ? <Erreur texte={erreur} /> : null}
-      <Bouton genre="principal" libelle="Ajouter" occupe={occupe} disabled={!surnom.trim()} onPress={ajouter} />
-      <Bouton libelle="Annuler" onPress={annuler} />
+      <Bouton genre="principal" libelle={t("Ajouter")} occupe={occupe} disabled={!surnom.trim()} onPress={ajouter} />
+      <Bouton libelle={t("Annuler")} onPress={annuler} />
     </Carte>
   );
 }

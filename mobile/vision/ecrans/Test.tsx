@@ -1,12 +1,14 @@
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import type { Conseil, Mesure, Test } from "../api";
+import type { Confiance, Conseil, Mesure, Test } from "../api";
 import { useApi } from "../contexte";
 import { enumere, exercice, PASSAGES } from "../exercices";
+import { useSuivi } from "../suivi";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Barre, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
+import { pl, t } from "../langue";
 
 export function EcranTest({ id, supprime }: { id: string; supprime: () => void }) {
   const api = useApi();
@@ -14,23 +16,24 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState<string>();
   const image = useMemo(() => api.fichier(id, "image"), [api, id]);
-  const etape = test?.etape;
+  const { suivre } = useSuivi();
+  const attente = test?.etape === "analyse" ? 1500 : test?.video === "preparation" ? 4000 : 0;
   useEffect(() => {
-    if (etape !== "analyse") return;
-    const minuteur = setInterval(recharger, 1500);
+    if (!attente) return;
+    const minuteur = setInterval(recharger, attente);
     return () => clearInterval(minuteur);
-  }, [etape, recharger]);
+  }, [attente, recharger]);
 
-  if (!test) return <Page titre="Test">{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
+  if (!test) return <Page titre={t("Test")}>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
   const { metres } = PASSAGES[test.exercice];
   return (
     <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
-        <Erreur texte={`Analyse refusée. ${test.erreur}\n\n${metres.length ? "Place les plots ci-dessous, ou filme" : "Filme"} un nouveau passage.`} />
+        <Erreur texte={`${t("Analyse refusée.")} ${test.erreur}\n\n${metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}`} />
       ) : null}
       {test.etape === "plots" ? (
-        <Texte note>{"Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes."}</Texte>
+        <Texte note>{t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
       ) : null}
       {refus ? <Erreur texte={refus} /> : null}
       {test.taille_image ? (
@@ -44,6 +47,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
             setRefus(undefined);
             try {
               await api.analyser(id, plots);
+              suivre(id);
               await recharger();
             } catch (raison) {
               setRefus(texteErreur(raison));
@@ -53,19 +57,19 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
         />
       ) : null}
       {test.etape === "analyse" ? (
-        <Carte titre="Analyse en cours">
+        <Carte titre={t("Analyse en cours")}>
           <ActivityIndicator color={colors.primary} />
           <Texte>
-            {metres.length ? "Les plots sont repérés automatiquement. Compte environ 30 secondes." : `Le ballon est suivi image par image. Compte ${test.exercice === "jonglage" ? "3 à 5 minutes" : "environ une minute"}.`}
-            {" Tu peux quitter cette page : le résultat sera dans la liste des tests."}
+            {metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", test.exercice === "jonglage" ? t("2 à 3 minutes") : t("environ une minute"))}
+            {t(" Tu peux naviguer dans l'application : un message te préviendra.")}
           </Texte>
         </Carte>
       ) : null}
       {test.etape === "termine" ? <Resultat test={test} /> : null}
       {test.etape === "analyse" ? null : (
         <Supprimer
-          libelle="Supprimer ce test"
-          confirmation="Supprimer ce test et sa vidéo ? C'est définitif."
+          libelle={t("Supprimer ce test")}
+          confirmation={t("Supprimer ce test et sa vidéo ? C'est définitif.")}
           action={async () => {
             await api.supprimerTest(id);
             supprime();
@@ -76,19 +80,29 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
   );
 }
 
+const CONFIANCE: Record<Confiance, { titre: string; texte: string; couleur: string }> = {
+  sur: { titre: t("Sûr"), texte: t("Rien n'a gêné la lecture de la vidéo."), couleur: colors.success },
+  a_verifier: { titre: t("À vérifier"), texte: t("Contrôle le résultat sur la vidéo annotée."), couleur: colors.warn },
+  a_refaire: { titre: t("À refaire"), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage."), couleur: colors.danger },
+};
+
 function Resultat({ test }: { test: Test }) {
   const mesures = test.mesures!;
   const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
   return (
     <>
+      <View style={[styles.confiance, { borderColor: CONFIANCE[test.confiance!].couleur }]}>
+        <Text style={[styles.fort, { color: CONFIANCE[test.confiance!].couleur }]}>{CONFIANCE[test.confiance!].titre}</Text>
+        <Texte>{CONFIANCE[test.confiance!].texte}</Texte>
+      </View>
       {test.alertes!.length > 0 ? (
         <View style={styles.alerte}>
-          <Text style={styles.fort}>{test.fiable ? "À noter" : "Résultat à vérifier"}</Text>
+          <Text style={styles.fort}>{test.fiable ? t("À noter") : t("Pourquoi")}</Text>
           {test.alertes!.map((alerte) => (
             <Texte key={alerte}>• {alerte}</Texte>
           ))}
           {test.fiable ? null : (
-            <Texte>Ce test ne compte ni dans la progression ni pour le conseil. Mieux vaut refaire le passage.</Texte>
+            <Texte>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</Texte>
           )}
         </View>
       ) : null}
@@ -102,24 +116,30 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} metres={PASSAGES[test.exercice].metres} genre={test.exercice === "passes" ? "passe" : "touche"} />
+      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} />
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id, metres, genre }: { id: string; metres: number[]; genre: string }) {
+function VideoAnnotee({ id, etat, metres, passes }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean }) {
   const api = useApi();
-  const lecteur = useVideoPlayer(useMemo(() => api.fichier(id, "video"), [api, id]), (l) => {
+  const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
   });
   return (
-    <Carte titre="Vidéo annotée">
-      <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
+    <Carte titre={t("Vidéo annotée")}>
+      {etat === "prete" ? (
+        <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
+      ) : (
+        <Texte>{etat === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</Texte>
+      )}
       <Texte note>
         {metres.length
-          ? `Les traits ${enumere(metres)} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.`
-          : `Chaque ${genre} comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.`}
+          ? t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(metres))
+          : passes
+            ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
+            : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
       </Texte>
     </Carte>
   );
@@ -127,7 +147,7 @@ function VideoAnnotee({ id, metres, genre }: { id: string; metres: number[]; gen
 
 function CarteConseil({ conseil }: { conseil: Conseil }) {
   return (
-    <Carte titre="Conseil">
+    <Carte titre={t("Conseil")}>
       <Texte>{conseil.constat}</Texte>
       <Text style={[styles.fort, { color: colors.primary }]}>{conseil.priorite}</Text>
       {conseil.exercices.map((exercice) => (
@@ -136,9 +156,9 @@ function CarteConseil({ conseil }: { conseil: Conseil }) {
           <Texte>{exercice.raison}</Texte>
         </View>
       ))}
-      <Texte>À observer : {conseil.a_observer}</Texte>
-      <Texte>Prochain test : {conseil.prochain_test}</Texte>
-      <Texte note>Proposé par des règles automatiques, à valider par le coach.</Texte>
+      <Texte>{t("À observer : {0}", conseil.a_observer)}</Texte>
+      <Texte>{t("Prochain test : {0}", conseil.prochain_test)}</Texte>
+      <Texte note>{t("Proposé par des règles automatiques, à valider par le coach.")}</Texte>
     </Carte>
   );
 }
@@ -157,34 +177,34 @@ function Course({ mesures }: { mesures: Mesure[] }) {
   if (passes !== null)
     return (
       <View style={styles.course}>
-        <Text style={styles.chrono}>{`${passes} passe${passes > 1 ? "s" : ""}`}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>En 30 s contre le mur</Text>
+        <Text style={styles.chrono}>{pl(passes, "{0} passe", "{0} passes")}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("En 30 s contre le mur")}</Text>
       </View>
     );
   const touches = valeur("touches");
   if (touches !== null)
     return (
       <View style={styles.course}>
-        <Text style={styles.chrono}>{`${touches} touche${touches > 1 ? "s" : ""}`}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>{`En 30 s, plus longue série : ${valeur("serie_max")}`}</Text>
+        <Text style={styles.chrono}>{pl(touches, "{0} touche", "{0} touches")}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("En 30 s, plus longue série : {0}", valeur("serie_max"))}</Text>
       </View>
     );
   if (slalom !== null)
     return (
       <View style={styles.course}>
         <Text style={styles.chrono}>{`${nombre(slalom)} s`}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>{`Slalom, ${plotsDeplaces(valeur("plots_deplaces"))}`}</Text>
+        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("Slalom, {0}", plotsDeplaces(valeur("plots_deplaces")))}</Text>
       </View>
     );
   const passages: [string, number | null][] =
     tour === null
       ? [["0 m", 0], ["5 m", depart ? 5 / depart : null], ["10 m", dix], ["15 m", total]]
-      : [["Départ", 0], ["10 m", dix], ["Retour 10 m", (dix ?? 0) + demiTour], ["Arrivée", tour]];
+      : [[t("Départ"), 0], ["10 m", dix], [t("Retour 10 m"), (dix ?? 0) + demiTour], [t("Arrivée"), tour]];
   return (
     <View style={styles.course}>
       <Text style={styles.chrono}>{tour !== null ? `${nombre(tour)} s` : vitesse === null ? "–" : `${kmh(vitesse)} km/h`}</Text>
       <Text style={{ color: colors.muted, fontSize: 15 }}>
-        {tour !== null ? `Aller-retour (demi-tour en ${nombre(demiTour)} s)` : `Vitesse maximale${total === null ? "" : ` (15 m en ${nombre(total)} s)`}`}
+        {tour !== null ? t("Aller-retour (demi-tour en {0} s)", nombre(demiTour)) : total === null ? t("Vitesse maximale") : t("Vitesse maximale (15 m en {0} s)", nombre(total))}
       </Text>
       <View style={styles.ligne}>
         {passages.map(([nom, temps], i) => (
@@ -200,9 +220,9 @@ function Course({ mesures }: { mesures: Mesure[] }) {
 }
 
 const EVOLUTIONS = {
-  progrès: { texte: "En progrès", couleur: colors.success },
-  recul: { texte: "En recul", couleur: colors.warn },
-  stable: { texte: "Stable", couleur: colors.muted },
+  progrès: { texte: t("En progrès"), couleur: colors.success },
+  recul: { texte: t("En recul"), couleur: colors.warn },
+  stable: { texte: t("Stable"), couleur: colors.muted },
 };
 
 function LigneMesure({ mesure }: { mesure: Mesure }) {
@@ -218,7 +238,7 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
       <View style={styles.rang}>
         <Text style={{ color: colors.ink, fontSize: 15, flex: 1 }}>{mesure.libelle}</Text>
         <Text style={valeur === null ? { color: colors.muted } : styles.valeur}>
-          {valeur === null ? "Non mesurée" : texte(valeur)}
+          {valeur === null ? t("Non mesurée") : texte(valeur)}
         </Text>
       </View>
       {part !== null && valeur !== null ? (
@@ -227,10 +247,10 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
           <View style={styles.rang}>
             <Text style={{ color: evolution ? EVOLUTIONS[evolution].couleur : colors.muted, fontSize: 13.5, flex: 1 }}>
               {evolution ? EVOLUTIONS[evolution].texte : ""}
-              {evolution && evolution !== "stable" && ecart !== null ? ` de ${texte(ecart)}` : ""}
+              {evolution && evolution !== "stable" && ecart !== null ? t(" de {0}", texte(ecart)) : ""}
             </Text>
             <Text style={{ color: colors.muted, fontSize: 13.5 }}>
-              {record ? "Meilleur résultat" : `Record : ${texte(meilleur!)}`}
+              {record ? t("Meilleur résultat") : t("Record : {0}", texte(meilleur!))}
             </Text>
           </View>
         </>
@@ -240,6 +260,7 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
 }
 
 const styles = StyleSheet.create({
+  confiance: { gap: 2, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, backgroundColor: colors.surface },
   alerte: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.warn, backgroundColor: colors.warnSoft },
   fort: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   course: { alignItems: "center", padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.highlight },

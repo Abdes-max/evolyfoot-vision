@@ -11,7 +11,6 @@ import random
 import shutil
 import uuid
 import wave
-from concurrent.futures import ThreadPoolExecutor
 from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Literal
@@ -25,7 +24,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from .advice import CATEGORIES, MEASURES, advise, blocking_alerts, build_request, compare
+from .advice import CATEGORIES, MEASURES, advise, blocking_alerts, build_request, compare, confidence
 from .audio import make_beep
 from .auth import (
     CONFIRMATION,
@@ -43,6 +42,8 @@ from .auth import (
     token_hash,
 )
 from .exercises import CONE_COUNTS, EXERCISES, read_result
+from .jobs import MEASURE, RENDER, Jobs
+from .langue import chosen, translate, translate_advice
 from .mailer import Mailer
 from .render import write_annotated
 from .sprint import ConesNotFound
@@ -67,6 +68,13 @@ def _admin(request: Request) -> dict:
 
 
 Coach = Annotated[dict, Depends(_coach)]
+
+
+def _language(request: Request) -> str:
+    return chosen(request.headers.get("accept-language"))
+
+
+Language = Annotated[str, Depends(_language)]
 Admin = Annotated[dict, Depends(_admin)]
 Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
                   AfterValidator(str.lower)]
@@ -157,6 +165,10 @@ def _reliable(test: dict) -> bool:
     return test["etape"] == "termine" and not blocking_alerts(read_result(test))
 
 
+def _confidence(test: dict) -> str | None:
+    return confidence(read_result(test)) if test["etape"] == "termine" else None
+
+
 def _measures(test: dict, history: list[dict]) -> list[dict]:
     """Valeurs du test, évolution depuis le précédent et part du meilleur résultat du joueur."""
     current = read_result(test)
@@ -183,13 +195,17 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
 def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | None = None) -> FastAPI:
     app, store = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json"), Store(folder)
     store.purge_abandoned()
+    store.purge_unrendered()
     if setup_code:
         if len(setup_code) < MIN_LENGTH:
             raise ValueError(f"code d'installation trop court, {MIN_LENGTH} caractères au moins")
         app.add_middleware(Guard, store=store)
     attempts = Attempts()
-    # Une analyse à la fois : elle occupe déjà plusieurs cœurs.
-    worker = ThreadPoolExecutor(max_workers=1)
+    jobs = Jobs()
+
+    @app.exception_handler(HTTPException)
+    async def refused(request: Request, error: HTTPException) -> JSONResponse:
+        return JSONResponse({"detail": translate(error.detail, _language(request))}, error.status_code, error.headers)
 
     def known_player(player_id: str, coach: dict) -> dict:
         player = store.player(player_id)
@@ -225,9 +241,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         path = store.photo(coach["id"])
         return str(path.stat().st_mtime_ns) if path.exists() else None
 
-    def send_confirmation(coach: dict) -> None:
+    def send_confirmation(coach: dict, language: str) -> None:
         if mailer and (token := new_link(store, coach["id"], CONFIRMATION)):
-            mailer.send(coach["email"], mailer.confirmation(token))
+            mailer.send(coach["email"], mailer.confirmation(token, language))
 
     def before(test: dict) -> list[dict]:
         """Tests plus anciens du joueur, tous exercices confondus."""
@@ -240,31 +256,41 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     def summary(test: dict) -> dict:
         measures = test["mesures"] or {}
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
-                "etape": test["etape"], "fiable": _reliable(test),
+                "etape": test["etape"], "fiable": _reliable(test), "confiance": _confidence(test),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
                                                       "slalom_s", "plots_deplaces", "touches", "serie_max", "passes")}}
 
-    def view(test: dict) -> dict:
-        output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape", "erreur", "conseil")}
+    def video_state(test_id: str) -> str:
+        """Le résultat est donné avant la vidéo annotée, qui demande plus de temps."""
+        place = store.test_folder(test_id)
+        # Dans cet ordre : la vidéo d'origine n'est effacée qu'une fois la vidéo annotée en place.
+        waiting = (place / "video").exists()
+        return "prete" if (place / "annotee.mp4").exists() else "preparation" if waiting else "absente"
+
+    def view(test: dict, language: str) -> dict:
+        output = {key: test[key] for key in ("id", "joueur_id", "exercice", "cree_le", "etape")}
+        output |= {"erreur": test["erreur"] and translate(test["erreur"], language),
+                   "conseil": translate_advice(test["conseil"], language)}
         output["joueur"] = store.player(test["joueur_id"])["surnom"]
         image = store.test_folder(test["id"]) / "image.jpg"
         if test["etape"] in ("plots", "echec") and CONE_COUNTS[test["exercice"]] and image.exists():
             height, width = cv2.imread(str(image)).shape[:2]
             output["taille_image"] = [width, height]
         if test["etape"] == "termine":
-            output |= {"alertes": test["mesures"]["alertes"], "mesures": _measures(test, same_before(test)),
-                       "fiable": _reliable(test)}
+            measures = [row | {key: translate(row[key], language) for key in ("famille", "libelle")}
+                        for row in _measures(test, same_before(test))]
+            output |= {"alertes": [translate(alert, language) for alert in test["mesures"]["alertes"]], "mesures": measures,
+                       "fiable": _reliable(test), "confiance": _confidence(test), "video": video_state(test["id"])}
         return output
 
     def analyse(test_id: str, cones: list[tuple[float, float]] | None, beep_distance: float,
-                placed: list[tuple[float, float]] | None = None) -> None:
+                placed: list[tuple[float, float]] | None = None, language: str = "fr") -> None:
         place = store.test_folder(test_id)
         try:
             if (test := store.test(test_id)) is None:  # supprimé avant l'analyse
                 return
             run = EXERCISES[test["exercice"]][1]
             result, track, calibration = run(place / "video", cones, beep_distance, placed)
-            write_annotated(place / "video", place / "annotee.mp4", track, calibration, result)
             test = store.test(test_id)
             if test is None:  # supprimé pendant l'analyse
                 shutil.rmtree(place, ignore_errors=True)
@@ -277,9 +303,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 done = [e["id"] for other in history if other["conseil"] for e in other["conseil"]["exercices"]]
                 advice = advise(build_request(result, previous, store.player(test["joueur_id"])["categorie"]), done)
             store.finish(test_id, result.to_dict(), advice)
-            # La vidéo brute et son image ne servent plus : on ne garde que la vidéo annotée.
-            for name in ("video", "image.jpg"):
-                (place / name).unlink(missing_ok=True)
+            (place / "image.jpg").unlink(missing_ok=True)
+            jobs.submit(RENDER, annotate, test_id, track, calibration, result, language)
         except ConesNotFound:
             store.ask_cones(test_id)
         except (VideoError, ValueError) as error:
@@ -287,6 +312,23 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         except Exception:
             log.exception("Analyse du test %s", test_id)
             store.fail(test_id, "L'analyse a échoué. Relancer, ou filmer un nouveau passage.")
+
+    def annotate(test_id: str, track, calibration, result, language: str) -> None:
+        place = store.test_folder(test_id)
+        draft = place / "annotee.tmp.mp4"
+        try:
+            if store.test(test_id):
+                write_annotated(place / "video", draft, track, calibration, result, language)
+                draft.replace(place / "annotee.mp4")
+        except Exception:
+            if store.test(test_id):  # sinon, supprimé entre-temps
+                log.exception("Vidéo annotée du test %s", test_id)
+        finally:
+            # La vidéo brute ne sert plus : on ne garde que la vidéo annotée.
+            for path in (place / "video", draft):
+                path.unlink(missing_ok=True)
+            if store.test(test_id) is None:
+                shutil.rmtree(place, ignore_errors=True)
 
     @app.get("/api/sante")
     def health():
@@ -304,14 +346,14 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
 
     if setup_code:
         @app.post("/api/installation", status_code=204)
-        def setup(body: Setup, request: Request):
+        def setup(body: Setup, request: Request, language: Language):
             if store.coaches():
                 _refuse(409, "L'application est déjà installée. Connecte-toi.")
             attempt(request, "installation", lambda: hmac.compare_digest(body.code.strip().encode(), setup_code.encode()))
             coach = store.add_first_admin(body.email, hash_password(body.mot_de_passe))
             if coach is None:
                 _refuse(409, "L'application est déjà installée. Connecte-toi.")
-            send_confirmation(coach)
+            send_confirmation(coach, language)
             return open_session(request, coach)
 
         @app.post("/api/connexion", status_code=204)
@@ -321,13 +363,13 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             return open_session(request, coach, body.rester)
 
         @app.post("/api/mot-de-passe-oublie", status_code=204)
-        def forgotten_password(body: NewCoach):
+        def forgotten_password(body: NewCoach, language: Language):
             """Même réponse que le compte existe ou non, pour ne pas révéler les adresses inscrites."""
             if mailer is None:
                 _refuse(503, "L'envoi d'e-mails n'est pas activé. Demande un nouveau mot de passe à l'administrateur.")
             coach = store.coach_by_email(body.email)
             if coach and (token := new_link(store, coach["id"], RESET)):
-                mailer.send(coach["email"], mailer.password_reset(token))
+                mailer.send(coach["email"], mailer.password_reset(token, language))
 
         @app.post("/api/nouveau-mot-de-passe", status_code=204)
         def reset_from_link(body: PasswordReset, request: Request):
@@ -346,9 +388,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             store.confirm_email(coach["id"])
 
         @app.post("/api/compte/confirmation", status_code=204)
-        def resend_confirmation(coach: Coach):
+        def resend_confirmation(coach: Coach, language: Language):
             if not coach["confirme"]:
-                send_confirmation(coach)
+                send_confirmation(coach, language)
 
         @app.post("/api/compte/photo")
         async def set_photo(request: Request, coach: Coach):
@@ -400,11 +442,11 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             return [coach | {"admin": bool(coach["admin"]), "confirme": bool(coach["confirme"])} for coach in store.coaches()]
 
         @app.post("/api/educateurs", status_code=201)
-        def add_coach(body: NewCoach, _: Admin):
+        def add_coach(body: NewCoach, _: Admin, language: Language):
             """Le mot de passe provisoire n'est donné qu'ici : seule son empreinte est gardée."""
             password = temporary_password()
             coach = store.add_coach(body.email, hash_password(password)) or _refuse(409, "Cette adresse a déjà un compte.")
-            send_confirmation(coach)
+            send_confirmation(coach, language)
             return {"id": coach["id"], "email": coach["email"], "mot_de_passe": password}
 
         def other_coach(coach_id: str, admin: dict) -> dict:
@@ -451,7 +493,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         store.delete_player(player_id)
 
     @app.post("/api/joueurs/{player_id}/tests", status_code=201)
-    async def add_test(player_id: str, request: Request, coach: Coach, exercice: Literal[tuple(EXERCISES)] = "sprint",
+    async def add_test(player_id: str, request: Request, coach: Coach, language: Language,
+                       exercice: Literal[tuple(EXERCISES)] = "sprint",
                        plots: Annotated[list[Share] | None, Query(min_length=8, max_length=10)] = None):
         """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des plots posés sur la caméra,
         dans le sens de course, en part de la largeur et de la hauteur de l'image."""
@@ -481,12 +524,17 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             raise
         # Les plots sont repérés tout seuls ; en cas d'échec, l'éducateur les place à la main.
         await run_in_threadpool(store.start_analysis, test_id)
-        worker.submit(analyse, test_id, None, BEEP_DISTANCE_M, placed)
-        return await run_in_threadpool(lambda: view(store.test(test_id)))
+        jobs.submit(MEASURE, analyse, test_id, None, BEEP_DISTANCE_M, placed, language)
+        return await run_in_threadpool(lambda: view(store.test(test_id), language))
+
+    @app.get("/api/analyses")
+    def list_analyses(coach: Coach) -> list[str]:
+        """Tests en cours d'analyse : les applications annoncent le résultat quand l'un d'eux n'y est plus."""
+        return store.analyses(coach["id"])
 
     @app.get("/api/tests/{test_id}")
-    def get_test(test_id: str, coach: Coach):
-        return view(known_test(test_id, coach))
+    def get_test(test_id: str, coach: Coach, language: Language):
+        return view(known_test(test_id, coach), language)
 
     @app.delete("/api/tests/{test_id}", status_code=204)
     def delete_test(test_id: str, coach: Coach):
@@ -494,7 +542,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         store.delete_test(test_id)
 
     @app.post("/api/tests/{test_id}/analyse", status_code=202)
-    def start_analysis(test_id: str, cones: Cones, coach: Coach):
+    def start_analysis(test_id: str, cones: Cones, coach: Coach, language: Language):
         count = CONE_COUNTS[known_test(test_id, coach)["exercice"]]
         if not count:
             _refuse(422, "Cet exercice se fait sans plots : filme un nouveau passage.")
@@ -502,8 +550,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             _refuse(422, f"Il faut {count} plots pour cet exercice.")
         if not store.start_analysis(test_id):
             raise HTTPException(409, "Ce test est déjà analysé ou en cours d'analyse.")
-        worker.submit(analyse, test_id, cones.plots, cones.distance_bip_m)
-        return view(known_test(test_id, coach))
+        jobs.submit(MEASURE, analyse, test_id, cones.plots, cones.distance_bip_m, None, language)
+        return view(known_test(test_id, coach), language)
 
     def stored_file(test_id: str, coach: dict, name: str, media_type: str) -> FileResponse:
         known_test(test_id, coach)
