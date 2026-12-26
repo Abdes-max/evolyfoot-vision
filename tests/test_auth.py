@@ -67,7 +67,8 @@ def test_setup_creates_one_admin_and_closes(client):
     assert cookie.startswith("__Host-evolyvision=")
     assert all(part in cookie for part in ("HttpOnly", "Secure", "SameSite=strict"))
     assert client.get("/api/session").json() == {"etat": "connecte", "email": "a@club.fr", "admin": True,
-                                                  "a_confirmer": False, "photo": None}
+                                                  "a_confirmer": False, "photo": None,
+                                                  "sauvegarde": {"le": None, "en_retard": False}}
     assert client.get("/api/joueurs").headers["x-frame-options"] == "DENY"
     assert client.post("/api/installation", json=body | {"code": CODE}).status_code == 409
 

@@ -1,5 +1,5 @@
 """Commandes : reperes (pointer les plots), sprint (analyser), conseil (exercices proposés), bip (son de départ),
-serveur (application web)."""
+serveur (application web), restaurer (remettre une sauvegarde)."""
 
 import argparse
 import json
@@ -14,6 +14,7 @@ import numpy as np
 
 from .advice import CATEGORIES, AdviceError, advise, build_request
 from .audio import make_beep
+from .backup import backups, lock, restore
 from .render import write_annotated, write_card
 from .sprint import SprintResult, analyse_sprint
 from .video import VideoError, read_frames
@@ -94,7 +95,18 @@ def _serve(args) -> None:
     setup_code = os.environ.get("EVOLYVISION_MOT_DE_PASSE")
     if not setup_code and args.hote not in ("127.0.0.1", "::1", "localhost"):
         sys.exit("Comptes obligatoires hors de la machine locale : définir EVOLYVISION_MOT_DE_PASSE, le code d'installation.")
-    uvicorn.run(create_app(args.donnees, setup_code, mailer_from_env()), host=args.hote, port=args.port)
+    args.donnees.mkdir(parents=True, exist_ok=True)
+    with lock(args.donnees):
+        uvicorn.run(create_app(args.donnees, setup_code, mailer_from_env()), host=args.hote, port=args.port)
+
+
+def _restore(args) -> None:
+    if not args.sauvegarde:
+        names = [place.name for place in backups(args.donnees)]
+        print("\n".join(names) if names else "Aucune sauvegarde.")
+        return
+    before = restore(args.donnees, args.sauvegarde)
+    print(f"Restauré : {args.sauvegarde}. État précédent gardé : {before.name}. Relancer l'application.")
 
 
 def main() -> None:
@@ -129,13 +141,17 @@ def main() -> None:
     command.add_argument("--hote", default="127.0.0.1", help="adresse d'écoute (publique : EVOLYVISION_MOT_DE_PASSE requis)")
     command.add_argument("--port", type=int, default=8200)
     command.set_defaults(run=_serve)
+    command = commands.add_parser("restaurer", help="lister les sauvegardes, ou en remettre une à la place des données")
+    command.add_argument("sauvegarde", nargs="?", help="nom de la sauvegarde ; sans lui, elles sont listées")
+    command.add_argument("--donnees", type=Path, default=Path("donnees"), help="dossier des joueurs et des tests")
+    command.set_defaults(run=_restore)
     args = parser.parse_args()
     try:
         args.run(args)
     except AdviceError as error:
         sys.exit(str(error))
     except (VideoError, ValueError, OSError) as error:
-        sys.exit(f"Analyse refusée : {error}")
+        sys.exit(f"{'Restauration' if args.run is _restore else 'Analyse'} refusée : {error}")
 
 
 if __name__ == "__main__":

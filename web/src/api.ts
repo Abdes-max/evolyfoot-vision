@@ -70,11 +70,13 @@ export type Test = {
   /** La vidéo annotée se prépare après le résultat ; « absente » : elle n'a pas pu être faite. */
   video?: "preparation" | "prete" | "absente";
 };
+/** Copie de chaque nuit, montrée à l'administrateur seul. `le` : dernière réussie. */
+export type Sauvegarde = { le: string | null; en_retard: boolean };
 /** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. `photo` : version de la photo de profil. */
 export type Session =
   | { etat: "local" | "installation" }
   | { etat: "deconnecte"; emails: boolean }
-  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null };
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null; sauvegarde: Sauvegarde | null };
 export type Educateur = { id: string; email: string; admin: boolean; confirme: boolean; cree_le: string; joueurs: number };
 export type Acces = { id: string; email: string; mot_de_passe: string };
 export type Point = [number, number];

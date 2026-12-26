@@ -14,6 +14,7 @@ import uuid
 import wave
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Literal
@@ -44,6 +45,7 @@ from .auth import (
     temporary_password,
     token_hash,
 )
+from .backup import LATE_DAYS, is_due, last_backup, make_backup, prune
 from .exercises import BY_CATEGORY, CONE_COUNTS, EXERCISES, read_result
 from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
@@ -59,6 +61,7 @@ BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
 FREE_BYTES = 10 * 1024**3  # disque partagé avec les autres sites du serveur : jamais rempli par des vidéos
 CLEANING_S = 3600
+BACKUP_CHECK_S = 300
 PHOTO_MAX_BYTES, PHOTO_SIDE = 15 * 1024 * 1024, 256
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
@@ -226,11 +229,35 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             except Exception:
                 log.exception("Nettoyage des vidéos")
 
+    def save() -> None:
+        if is_due(folder):
+            place = make_backup(folder)
+            # Journal d'uvicorn : le seul visible à ce niveau dans les journaux du serveur.
+            logging.getLogger("uvicorn.error").info("Sauvegarde faite : %s", place.name)
+        prune(folder)
+
+    async def save_every_night() -> None:
+        while True:
+            await asyncio.sleep(BACKUP_CHECK_S)
+            try:
+                await run_in_threadpool(save)
+            except Exception:
+                log.exception("Sauvegarde")
+
+    def backup_state(coach: dict) -> dict | None:
+        """Pour l'administrateur : date de la dernière copie, et retard à signaler."""
+        if not coach["admin"]:
+            return None
+        last = last_backup(folder)
+        since = last or datetime.fromisoformat(coach["cree_le"])
+        return {"le": last.isoformat() if last else None, "en_retard": datetime.now(UTC) - since > timedelta(days=LATE_DAYS)}
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        cleaning = asyncio.create_task(clean())
+        tasks = [asyncio.create_task(clean()), asyncio.create_task(save_every_night())]
         yield
-        cleaning.cancel()
+        for task in tasks:
+            task.cancel()
 
     app = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
                   lifespan=lifespan)
@@ -396,7 +423,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             return {"etat": "local"}
         if coach:
             return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"]),
-                    "a_confirmer": bool(mailer) and not coach["confirme"], "photo": photo_version(coach)}
+                    "a_confirmer": bool(mailer) and not coach["confirme"], "photo": photo_version(coach),
+                    "sauvegarde": backup_state(coach)}
         return {"etat": "deconnecte", "emails": bool(mailer)} if store.coaches() else {"etat": "installation"}
 
     if setup_code:

@@ -445,5 +445,9 @@
   "porte": ["gate", "puerta", "Hütchentor"],
   "plot droit de la porte": ["right cone of the gate", "cono derecho de la puerta", "rechtes Hütchen des Passtors"],
   "plot gauche de la porte": ["left cone of the gate", "cono izquierdo de la puerta", "linkes Hütchen des Passtors"],
-  "pénalités comprises": ["penalties included", "penalizaciones incluidas", "inklusive Strafzeit"]
+  "pénalités comprises": ["penalties included", "penalizaciones incluidas", "inklusive Strafzeit"],
+  "Les sauvegardes ne se font plus depuis le {0}.": ["No backups since {0}.", "No se hacen copias de seguridad desde el {0}.", "Seit dem {0} gibt es keine Sicherungen mehr."],
+  "Aucune sauvegarde n'a encore été faite.": ["No backup has been made yet.", "Todavía no se ha hecho ninguna copia de seguridad.", "Es wurde noch keine Sicherung erstellt."],
+  "Préviens la personne qui gère le serveur.": ["Tell the person who manages the server.", "Avisa a la persona que gestiona el servidor.", "Gib der Person Bescheid, die den Server verwaltet."],
+  "Dernière sauvegarde : {0}.": ["Last backup: {0}.", "Última copia de seguridad: {0}.", "Letzte Sicherung: {0}."]
 }

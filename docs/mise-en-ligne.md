@@ -45,6 +45,8 @@ avec les autres sites du compte Brevo.
 
 ## 3. Caddy (dans le dépôt qui gère le Caddy commun)
 
+En place depuis le 26 décembre 2026 : le bloc survit aux redémarrages de Caddy.
+
     vision.{$EVOLYFOOT_DOMAIN} {
     	encode gzip
     	request_body {
@@ -68,6 +70,24 @@ Une analyse en cours à ce moment-là est interrompue et doit être relancée.
 `docker compose down` dans `/docker/evolyfoot-vision` (les données restent ; `down -v` les efface), puis enlever
 le bloc Caddy et les deux lignes DNS.
 
+## Sauvegardes
+
+Chaque nuit après 2 h UTC, l'application copie sa base, les photos et les vidéos annotées dans `sauvegardes/`, au milieu de
+ses données, et garde 14 jours (`backup.py`). « Mon compte » montre la date de la dernière à l'administrateur, et l'alerte
+après 2 jours sans copie. Ces copies sont sur le même disque : elles réparent une erreur, pas la perte du serveur, couverte
+par la sauvegarde hebdomadaire du VPS chez Hostinger (tous les sites à la fois, 2 dernières gardées).
+
+Remettre une copie (tout Vision revient à cette date, et tout le monde doit se reconnecter) :
+
+    cd /docker/evolyfoot-vision
+    docker compose run --rm app evolyvision restaurer --donnees /donnees          # les copies disponibles
+    docker compose stop app
+    docker compose run --rm app evolyvision restaurer --donnees /donnees NOM
+    docker compose up -d --wait
+
+L'état d'avant est copié lui aussi, son nom s'affiche : il se remet de la même façon. Après une restauration, supprimer de
+nouveau les joueurs et les comptes effacés depuis la date de la copie, surtout à la demande d'un parent.
+
 ## Pas encore en place
 
-Sauvegarde des données et supervision.
+Copie chez un autre hébergeur (restic), à décider avant l'ouverture à de vrais clubs, et supervision.

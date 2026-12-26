@@ -6,7 +6,8 @@ import { useSession } from "../../lib/session";
 import { ChoixLangue, useApi } from "../../vision";
 import { envoyerPhoto, supprimerFichier } from "../../vision/envoi";
 import { colors, fonts, radii } from "../../vision/theme";
-import { Bouton, Carte, Champ, Erreur, Lien, Page, Texte, texteErreur, useDonnees } from "../../vision/ui";
+import type { Sauvegarde } from "../../vision/api";
+import { Bouton, Carte, Champ, date, Erreur, Lien, Page, Texte, texteErreur, useDonnees } from "../../vision/ui";
 import { CONFIDENTIALITE, t } from "../../vision/langue";
 
 const LONGUEUR_MIN = 12;
@@ -103,6 +104,7 @@ export default function Compte() {
         </View>
       </Carte>
       {session?.etat === "connecte" && session.admin ? <Bouton libelle={t("Gérer les éducateurs")} onPress={() => void Linking.openURL(`${api.url}/#/educateurs`)} /> : null}
+      {session?.etat === "connecte" && session.sauvegarde ? <DerniereCopie sauvegarde={session.sauvegarde} /> : null}
       <Carte espace={16} titre={t("Changer de mot de passe")}>
         <Champ libelle={t("Mot de passe actuel")} autoCapitalize="none" autoComplete="current-password" secureTextEntry onChangeText={setActuel} value={actuel} />
         <Champ
@@ -130,6 +132,18 @@ export default function Compte() {
       <Lien libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
     </Page>
   );
+}
+
+/** Pour l'administrateur : date de la dernière copie de nuit, en alerte si elles ne se font plus. */
+function DerniereCopie({ sauvegarde: { le, en_retard } }: { sauvegarde: Sauvegarde }) {
+  if (en_retard)
+    return (
+      <View accessibilityLiveRegion="polite" style={styles.alerte}>
+        <Texte>{le ? t("Les sauvegardes ne se font plus depuis le {0}.", date(le)) : t("Aucune sauvegarde n'a encore été faite.")}</Texte>
+        <Texte note>{t("Préviens la personne qui gère le serveur.")}</Texte>
+      </View>
+    );
+  return le ? <Texte note>{t("Dernière sauvegarde : {0}.", date(le))}</Texte> : null;
 }
 
 const styles = StyleSheet.create({

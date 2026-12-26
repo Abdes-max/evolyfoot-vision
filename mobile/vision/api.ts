@@ -71,11 +71,13 @@ export type Test = {
   /** La vidéo annotée se prépare après le résultat ; « absente » : elle n'a pas pu être faite. */
   video?: "preparation" | "prete" | "absente";
 };
+/** Copie de chaque nuit, montrée à l'administrateur seul. `le` : dernière réussie. */
+export type Sauvegarde = { le: string | null; en_retard: boolean };
 /** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
 export type Session =
   | { etat: "local" | "installation" }
   | { etat: "deconnecte"; emails: boolean }
-  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null };
+  | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null; sauvegarde: Sauvegarde | null };
 export type Point = [number, number];
 /** Un passage filmé. `plots` : posés sur la caméra, dans le sens de course, en part de la largeur et de la hauteur de l'image. */
 export type Passage = { joueurId: string; exercice: string; plots?: Point[] };

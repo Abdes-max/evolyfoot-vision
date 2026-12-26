@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
-import { type Acces, api } from "./api";
+import { type Acces, api, type Sauvegarde } from "./api";
 import { Avatar } from "./Menu";
-import { ChoixLangue, Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
+import { ChoixLangue, date, Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
 import { CONFIDENTIALITE, pl, t } from "./langue";
 
 const LONGUEUR = 12;
@@ -253,11 +253,24 @@ function Photo({ photo, recharger }: { photo: string | null; recharger: () => Pr
   );
 }
 
-export function Compte({ aConfirmer, email, admin, photo, recharger }: {
+/** Pour l'administrateur : date de la dernière copie de nuit, en alerte si elles ne se font plus. */
+function DerniereCopie({ sauvegarde: { le, en_retard } }: { sauvegarde: Sauvegarde }) {
+  if (en_retard)
+    return (
+      <section className="alerte" role="status">
+        <p>{le ? t("Les sauvegardes ne se font plus depuis le {0}.", date(le)) : t("Aucune sauvegarde n'a encore été faite.")}</p>
+        <small>{t("Préviens la personne qui gère le serveur.")}</small>
+      </section>
+    );
+  return le && <small>{t("Dernière sauvegarde : {0}.", date(le))}</small>;
+}
+
+export function Compte({ aConfirmer, email, admin, photo, sauvegarde, recharger }: {
   aConfirmer: boolean;
   email: string;
   admin: boolean;
   photo: string | null;
+  sauvegarde: Sauvegarde | null;
   recharger: () => Promise<void>;
 }) {
   const [actuel, setActuel] = useState("");
@@ -273,6 +286,7 @@ export function Compte({ aConfirmer, email, admin, photo, recharger }: {
           {t("Gérer les éducateurs")}
         </a>
       )}
+      {sauvegarde && <DerniereCopie sauvegarde={sauvegarde} />}
       <Formulaire titre={t("Changer de mot de passe")} bouton={t("Enregistrer")} envoyer={async () => {
         setChange(false);
         await api.changerMotDePasse(actuel, nouveau);

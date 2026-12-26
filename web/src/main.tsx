@@ -60,7 +60,7 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
   }
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {
-    if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} photo={session.photo} recharger={reload} />;
+    if (page === "compte") return <Compte aConfirmer={session.a_confirmer} email={session.email} admin={session.admin} photo={session.photo} sauvegarde={session.sauvegarde} recharger={reload} />;
     if (page === "educateurs" && session.admin) return <Educateurs />;
   }
   if (page === "joueurs") return <Joueurs key={id} ajouter={id === "nouveau"} />;

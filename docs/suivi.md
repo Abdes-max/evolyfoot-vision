@@ -121,9 +121,9 @@
    Filmer aussi un jonglage (téléphone à 4 m) et des passes contre un mur (à 6 m), 30 s à 60 images/s, et comparer à un compte à l'œil.
    Tutoriels : textes prêts pour le slalom ([`tutoriel-slalom.md`](tutoriel-slalom.md)), le jonglage, les passes, le tir et le parcours
    complet ([`tutoriels.md`](tutoriels.md)). À envoyer à Synthesia après un essai de chaque exercice sur le terrain ; crédits épuisés.
-5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
-   redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
-6. Sauvegarder les données de l'application en ligne : choisir où garder les copies.
+5. Adresse `vision` inscrite dans le Caddy commun : fait le 26 décembre 2026, vérifié après un redémarrage.
+6. Sauvegarde de chaque nuit, gardée 14 jours sur le serveur, avec restauration ([`mise-en-ligne.md`](mise-en-ligne.md)). Reste à
+   envoyer une copie chez un autre hébergeur, avant d'ouvrir à de vrais clubs.
 7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
    Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Premier envoi
    reçu des deux côtés, politique de confidentialité (`/confidentialite/`) déclarée dans les deux consoles.
