@@ -11,7 +11,7 @@ import { Barre, Bouton, Carte, Chargement, date, enClair, Erreur, kmh, nombre, P
 import { Plots } from "./Plots";
 import { pl, t } from "../langue";
 
-export function EcranTest({ id, supprime }: { id: string; supprime: () => void }) {
+export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (joueurId: string, exercice: string) => void; supprime: () => void }) {
   const api = useApi();
   const { donnees: test, erreur, recharger } = useDonnees(() => api.test(id));
   const [envoi, setEnvoi] = useState(false);
@@ -67,7 +67,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
           </Texte>
         </Carte>
       ) : null}
-      {test.etape === "termine" ? <Resultat test={test} recharger={recharger} /> : null}
+      {test.etape === "termine" ? <Resultat test={test} refilmer={() => refilmer(test.joueur_id, test.exercice)} recharger={recharger} /> : null}
       {test.etape === "analyse" ? null : (
         <Supprimer
           libelle={t("Supprimer ce test")}
@@ -87,6 +87,7 @@ const CONFIANCE: Record<Confiance, { titre: string; texte: string; couleur: stri
   a_verifier: { titre: t("À vérifier"), texte: t("Contrôle le résultat sur la vidéo annotée."), couleur: colors.warn },
   a_refaire: { titre: t("À refaire"), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage."), couleur: colors.danger },
 };
+const SANS_VIDEO = { titre: t("À vérifier"), texte: t("Mais sans vidéo annotée, ce test ne peut pas être contrôlé et ne comptera pas : filme un nouveau passage."), couleur: colors.warn };
 const VALIDE = { titre: t("Validé par l'éducateur"), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression."), couleur: colors.success };
 
 /** Sous la vidéo annotée : l'éducateur la contrôle, puis décide si un test « à vérifier » compte. */
@@ -120,16 +121,18 @@ function Validation({ test, recharger }: { test: Test; recharger: () => unknown 
   );
 }
 
-function Resultat({ test, recharger }: { test: Test; recharger: () => unknown }) {
+function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => void; recharger: () => unknown }) {
   const mesures = test.mesures!;
   const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
-  const niveau = test.valide ? VALIDE : CONFIANCE[test.confiance!];
+  const sansVideo = !test.fiable && test.video === "absente"; // rien à contrôler : le test ne pourra pas compter
+  const niveau = test.valide ? VALIDE : sansVideo && test.confiance === "a_verifier" ? SANS_VIDEO : CONFIANCE[test.confiance!];
   return (
     <>
       <View style={[styles.confiance, { borderColor: niveau.couleur }]}>
         <Text style={[styles.fort, { color: niveau.couleur }]}>{niveau.titre}</Text>
         <Texte>{niveau.texte}</Texte>
       </View>
+      {sansVideo || test.confiance === "a_refaire" ? <Bouton libelle={t("Filmer un nouveau passage")} onPress={refilmer} /> : null}
       {test.alertes!.length > 0 ? (
         <View style={styles.alerte}>
           <Text style={styles.fort}>{test.fiable ? t("À noter") : t("Pourquoi")}</Text>
@@ -151,7 +154,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"}>
+      <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"}>
         <Validation test={test} recharger={recharger} />
       </VideoAnnotee>
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
@@ -159,7 +162,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
   );
 }
 
-function VideoAnnotee({ id, etat, metres, passes, tirs, parcours, children }: { children: ReactNode; id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
+function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, children }: { children: ReactNode; fiable?: boolean; id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
@@ -169,9 +172,9 @@ function VideoAnnotee({ id, etat, metres, passes, tirs, parcours, children }: { 
       {etat === "prete" ? (
         <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls />
       ) : (
-        <Texte>{etat === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</Texte>
+        <Texte>{etat === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : fiable ? t("Elle n'a pas pu être préparée. Le résultat reste valable.") : t("Elle n'a pas pu être préparée.")}</Texte>
       )}
-      <Texte note>
+      {etat === "prete" ? <Texte note>
         {parcours
           ? t("Le cadre blanc doit suivre le but, et les traits blancs, les 5 plots du slalom. Sinon, supprime ce test et refilme.")
           : tirs
@@ -181,7 +184,7 @@ function VideoAnnotee({ id, etat, metres, passes, tirs, parcours, children }: { 
           : passes
             ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
-      </Texte>
+      </Texte> : null}
       {children}
     </Carte>
   );

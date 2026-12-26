@@ -52,7 +52,7 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
   const [, page, id = "", suite = ""] = hash.split("/");
   if (page === "joueur" && id) {
     if (suite === "filmer") return <Filmer joueurId={id} />;
-    return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} />;
+    return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} onglet={suite} />;
   }
   if (page === "filmer") return id in PASSAGES ? <ChoixJoueur id={id} /> : <Filmer />;
   if (page === "test" && id) return <PageTest key={id} id={id} />;

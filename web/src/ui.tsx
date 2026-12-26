@@ -24,6 +24,22 @@ export function resume(test: TestResume): Resume | null {
 }
 /** Dans les listes : rien quand le résultat est sûr. */
 export const doute = ({ confiance, valide }: { confiance: Confiance | null; valide?: boolean }) => (valide ? t("validé") : confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
+const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
+/** Dans les listes, à droite : le résultat, son détail et s'il faut le contrôler ; sinon, où en est le test. */
+export function Resultat({ test }: { test: TestResume }) {
+  const chiffre = resume(test);
+  const signal = doute(test) && <small className={test.valide ? "progres" : "douteux"}>{doute(test)}</small>;
+  if (!chiffre) return signal || <small>{ETAPES[test.etape]}</small>;
+  return (
+    <span className="resultat">
+      <span className="temps">
+        {chiffre.valeur} <small>{chiffre.unite}</small>
+      </span>
+      <small>{chiffre.detail}</small>
+      {signal}
+    </span>
+  );
+}
 export const date = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "long", year: "numeric" });
 export const texteErreur = (error: unknown) => (error instanceof Error ? error.message : t("Une erreur est survenue. Réessaie."));
 
@@ -50,7 +66,7 @@ export function useData<T>(load: () => Promise<T>, key: string) {
   return { ...state, reload };
 }
 
-export function Page({ titre, sous, retour, large, children }: { titre: string; sous?: string; retour?: string; large?: boolean; children: ReactNode }) {
+export function Page({ titre, sous, retour, large, logo, children }: { titre: string; sous?: string; retour?: string; large?: boolean; logo?: boolean; children: ReactNode }) {
   useEffect(() => {
     document.title = `${titre} · EvolyFoot Vision`;
     window.scrollTo(0, 0);
@@ -63,6 +79,7 @@ export function Page({ titre, sous, retour, large, children }: { titre: string; 
             {t("‹ Retour")}
           </a>
         )}
+        {logo && <img className="enseigne" src="/logo.png" alt="EvolyFoot Vision" width="88" height="88" />}
         <h1>{titre}</h1>
         {sous && <p className="sous">{sous}</p>}
       </header>

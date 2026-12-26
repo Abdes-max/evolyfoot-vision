@@ -40,6 +40,22 @@ export function resume(test: TestResume): Resume | null {
 }
 /** Dans les listes : rien quand le résultat est sûr. */
 export const doute = ({ confiance, valide }: { confiance: Confiance | null; valide?: boolean }) => (valide ? t("validé") : confiance === "a_refaire" ? t("à refaire") : confiance === "a_verifier" ? t("à vérifier") : "");
+const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
+/** Dans les listes, à droite : le résultat, son détail et s'il faut le contrôler ; sinon, où en est le test. */
+export function Resultat({ test }: { test: TestResume }) {
+  const chiffre = resume(test);
+  const signal = doute(test) ? <Text style={[styles.signal, { color: test.valide ? colors.success : colors.warn }]}>{doute(test)}</Text> : null;
+  if (!chiffre) return signal ?? <Text style={styles.note}>{ETAPES[test.etape]}</Text>;
+  return (
+    <View style={styles.resultat}>
+      <Text style={styles.chiffre}>
+        {chiffre.valeur} <Text style={styles.note}>{chiffre.unite}</Text>
+      </Text>
+      <Text style={styles.note}>{chiffre.detail}</Text>
+      {signal}
+    </View>
+  );
+}
 const MOIS = {
   fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -262,6 +278,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   erreur: { gap: spacing.md, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  resultat: { alignItems: "flex-end", maxWidth: "55%" },
+  chiffre: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
+  signal: { fontSize: 13.5, fontWeight: "800" },
   piste: { height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.line },
   barre: { height: 8, borderRadius: 4 },
 });

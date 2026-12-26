@@ -97,7 +97,7 @@ export function Connexion({ emails, reussie }: { emails: boolean; reussie: () =>
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   return (
-    <Page titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+    <Page logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
       <Formulaire bouton={t("Se connecter")} envoyer={async () => {
         await api.connexion(email, motDePasse, rester);
         await reussie();
@@ -114,7 +114,7 @@ export function Connexion({ emails, reussie }: { emails: boolean; reussie: () =>
         {emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}
       </p>
       <ChoixLangue />
-      <p className="note"><a href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a></p>
+      <a className="lien" href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a>
     </Page>
   );
 }
@@ -292,7 +292,7 @@ export function Compte({ aConfirmer, email, admin, photo, recharger }: {
         {t("Se déconnecter")}
       </button>
       <ChoixLangue />
-      <p className="note"><a href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a></p>
+      <a className="lien" href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a>
     </Page>
   );
 }

@@ -42,6 +42,16 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
 
   return (
     <Page titre={trouver(props.exercice).nom}>
+      {refus ? <Erreur texte={refus} /> : null}
+      <Bouton
+        genre="principal"
+        libelle={t("Ouvrir la caméra")}
+        onPress={() => {
+          tutoriel.pause();
+          props.ouvrirCamera();
+        }}
+      />
+      <Bouton libelle={t("Choisir une vidéo déjà filmée")} onPress={choisir} />
       {fichier ? (
         <Carte titre={t("Comment filmer, en 1 minute")}>
           <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
@@ -54,16 +64,6 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
           <Texte key={consigne}>• {consigne}</Texte>
         ))}
       </Carte>
-      {refus ? <Erreur texte={refus} /> : null}
-      <Bouton
-        genre="principal"
-        libelle={t("Ouvrir la caméra")}
-        onPress={() => {
-          tutoriel.pause();
-          props.ouvrirCamera();
-        }}
-      />
-      <Bouton libelle={t("Choisir une vidéo déjà filmée")} onPress={choisir} />
       <Texte note>{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde l'application ouverte jusqu'à la fin de l'envoi.")}</Texte>
       <Texte note>{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</Texte>
     </Page>
@@ -73,7 +73,7 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
 /** Le terrain vu de dessus, à l'échelle : 1 m = 16 unités. */
 function Terrain({ retour }: { retour: boolean }) {
   const x = (m: number) => (retour ? 56 : 24) + m * 16;
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Plots à 0, 5, 10 et 15 m ; téléphone à 14 m, face au milieu")}>
       <Svg viewBox="0 0 330 292" style={{ width: "100%", aspectRatio: 330 / 292, maxHeight: 300 }}>
@@ -113,7 +113,7 @@ const slalom = (x: (m: number) => number) =>
 /** Le slalom vu de dessus : 1 m = 24 unités. Le téléphone est rapproché pour tenir dans le dessin. */
 function TerrainSlalom() {
   const x = (m: number) => 69 + m * 24;
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("5 plots tous les 2 m, aller-retour, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu")}>
       <Svg viewBox="0 0 330 210" style={{ width: "100%", aspectRatio: 330 / 210, maxHeight: 300 }}>
@@ -143,7 +143,7 @@ function TerrainSlalom() {
 
 /** Le jonglage vu de côté : joueur de profil, ballon devant lui, cadre de l'image. */
 function TerrainJonglage() {
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   const trait = { stroke: colors.muted, strokeWidth: 2, fill: "none" };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m")}>
@@ -171,7 +171,7 @@ function TerrainJonglage() {
 
 /** Les passes vues de dessus : 1 m = 34 unités. */
 function TerrainPasses() {
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu")}>
       <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
@@ -205,7 +205,7 @@ function TerrainPasses() {
 
 /** Le tir vu de dessus : le but en haut, le téléphone derrière la ligne, sur le côté. */
 function TerrainParcours() {
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, porte de passe à gauche, slalom de 5 plots derrière la marque de tir ; téléphone 12 m derrière la marque et 3 m sur la gauche")}>
       <Svg viewBox="0 0 330 350" style={{ width: "100%", aspectRatio: 330 / 350, maxHeight: 360 }}>
@@ -243,7 +243,7 @@ function TerrainParcours() {
 }
 
 function TerrainTir() {
-  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
   const pointille = { stroke: colors.muted, strokeWidth: 2, strokeDasharray: "4 4", fill: "none" };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, ligne de tir avec 3 ballons ; téléphone 5 m derrière la ligne et 3 m sur le côté")}>

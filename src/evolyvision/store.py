@@ -142,6 +142,13 @@ class Store:
             for name in ("video", "annotee.tmp.mp4"):
                 (self.test_folder(test["id"]) / name).unlink(missing_ok=True)
 
+    def purge_orphans(self) -> None:
+        """Au démarrage : un envoi coupé par un arrêt du serveur laisse une vidéo sans test."""
+        known = {test["id"] for test in self._read("SELECT id FROM tests")}
+        for place in (self.folder / "tests").glob("*"):
+            if place.name not in known:
+                shutil.rmtree(place, ignore_errors=True)
+
     def coaches(self) -> list[dict]:
         return self._read("SELECT e.id, e.email, e.admin, e.confirme, e.cree_le, COUNT(j.id) AS joueurs FROM educateurs e "
                           "LEFT JOIN joueurs j ON j.educateur_id = e.id GROUP BY e.id ORDER BY e.email")

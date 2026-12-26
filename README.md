@@ -18,6 +18,11 @@ Le jonglage et les passes reconnaissent le ballon avec RF-DETR nano (Roboflow, l
 `EVOLYVISION_MODELE` indique un autre emplacement. L'image Docker le contient déjà. Les tests n'en ont pas besoin.
 Les statistiques d'usage qu'`onnxruntime` envoie par défaut à Microsoft sont coupées (`ORT_DISABLE_TELEMETRY`).
 
+L'image Docker installe les versions figées de `requirements.txt`, avec leurs empreintes. À régénérer après un changement de
+dépendance dans `pyproject.toml`, ou pour une mise à jour de sécurité (`--upgrade`), avec Python 3.12 et `pip-tools` :
+
+    pip-compile --extra app --all-build-deps --allow-unsafe --generate-hashes --strip-extras --no-emit-index-url -o requirements.txt pyproject.toml
+
 ## Application web
 
     cd web && npm ci && npm run build && cd ..   # une fois, puis après chaque changement de web/
@@ -26,7 +31,7 @@ Les statistiques d'usage qu'`onnxruntime` envoie par défaut à Microsoft sont c
 Parcours : joueur, vidéo du sprint, plots repérés tout seuls (ou à toucher s'ils ne sont pas reconnus), puis mesures, vidéo annotée et conseil.
 Données dans `donnees/`, exclu de Git. Quatre langues : tout nouveau texte va dans `textes.json`
 (`web/src/` et `mobile/vision/`, identiques, et `src/evolyvision/`). La vidéo d'origine est supprimée une fois la vidéo annotée prête ; une vidéo
-jamais analysée l'est au bout de 24 h, au démarrage ou à l'envoi suivant.
+jamais analysée l'est au bout de 24 h (nettoyage toutes les heures).
 
 Par défaut, le serveur n'écoute que sur la machine locale, sans mot de passe. Pour écouter ailleurs, il
 exige `EVOLYVISION_MOT_DE_PASSE` (12 caractères au moins), un code qui ne sert qu'à créer le premier compte,

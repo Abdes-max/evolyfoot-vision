@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { api, type Evolution, type JoueurListe } from "./api";
 import { EXERCICES, exercice } from "./exercices";
 import { useRafraichir } from "./suivi";
-import { date, doute, Erreur, kmh, nombre, Page, resume, useData } from "./ui";
+import { date, Erreur, kmh, nombre, Page, Resultat, useData } from "./ui";
 import { pl, REGION, t } from "./langue";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
@@ -165,13 +165,9 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
                     <strong>{joueur.surnom}</strong>
                     <small>
                       <span className="categorie">{exercice(test.exercice).nom}</span> {jour(test.cree_le)}
-                      {doute(test) && <span className="douteux"> {doute(test)}</span>}
                     </small>
                   </span>
-                  <span className="temps">
-                    {resume(test)?.valeur}
-                    <small> {resume(test)?.unite} ({resume(test)?.detail})</small>
-                  </span>
+                  <Resultat test={test} />
                 </a>
               </li>
             ))}

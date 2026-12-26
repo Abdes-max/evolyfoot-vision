@@ -7,10 +7,13 @@ RUN npm run build
 
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements.txt ./
 COPY src/ src/
 COPY --from=web /app/src/evolyvision/static/ src/evolyvision/static/
-RUN pip install --no-cache-dir '.[app]' \
+# Versions et empreintes figées (requirements.txt, voir README) : rien d'autre n'est téléchargé.
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && pip install --no-cache-dir --no-deps --no-build-isolation --no-index . \
+    && pip check \
     && useradd --uid 10001 --no-create-home evolyvision \
     && install -d -o evolyvision -g evolyvision /donnees
 # Reconnaissance du ballon et du joueur : RF-DETR nano, licence Apache 2.0, version et empreinte figées.

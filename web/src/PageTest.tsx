@@ -19,7 +19,7 @@ export function PageTest({ id }: { id: string }) {
   }, [attente, reload]);
 
   if (!test) return <Page titre={t("Test")} retour="#/">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
-  const joueur = `#/joueur/${test.joueur_id}`;
+  const joueur = `#/joueur/${test.joueur_id}/tests`;
   const { metres, reperes } = PASSAGES[test.exercice];
   return (
     <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`} retour={joueur}>
@@ -84,6 +84,7 @@ const CONFIANCE: Record<Confiance, { titre: string; texte: string }> = {
   a_verifier: { titre: t("À vérifier."), texte: t("Contrôle le résultat sur la vidéo annotée.") },
   a_refaire: { titre: t("À refaire."), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage.") },
 };
+const SANS_VIDEO = { titre: t("À vérifier."), texte: t("Mais sans vidéo annotée, ce test ne peut pas être contrôlé et ne comptera pas : filme un nouveau passage.") };
 const VALIDE = { titre: t("Validé par l'éducateur."), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression.") };
 
 /** Sous la vidéo annotée : l'éducateur la contrôle, puis décide si un test « à vérifier » compte. */
@@ -117,12 +118,18 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
   const mesures = test.mesures!;
   const familles = [...new Set(mesures.map((mesure) => mesure.famille))];
   const { conseil } = test;
-  const niveau = test.valide ? VALIDE : CONFIANCE[test.confiance!];
+  const sansVideo = !test.fiable && test.video === "absente"; // rien à contrôler : le test ne pourra pas compter
+  const niveau = test.valide ? VALIDE : sansVideo && test.confiance === "a_verifier" ? SANS_VIDEO : CONFIANCE[test.confiance!];
   return (
     <>
       <p className={`confiance ${test.valide ? "sur" : test.confiance}`} role="status">
         <strong>{niveau.titre}</strong> {niveau.texte}
       </p>
+      {(sansVideo || test.confiance === "a_refaire") && (
+        <a className="bouton" href={`#/joueur/${test.joueur_id}/${test.exercice}`}>
+          {t("Filmer un nouveau passage")}
+        </a>
+      )}
       {test.alertes!.length > 0 && (
         <aside className="alerte">
           <strong>{test.fiable ? t("À noter") : t("Pourquoi")}</strong>
@@ -152,9 +159,9 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
         {test.video === "prete" ? (
           <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
         ) : (
-          <p role="status">{test.video === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</p>
+          <p role="status">{test.video === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : test.fiable ? t("Elle n'a pas pu être préparée. Le résultat reste valable.") : t("Elle n'a pas pu être préparée.")}</p>
         )}
-        <p className="note">
+        {test.video === "prete" && <p className="note">
           {test.exercice === "parcours"
             ? t("Le cadre blanc doit suivre le but, et les traits blancs, les 5 plots du slalom. Sinon, supprime ce test et refilme.")
             : test.tirs
@@ -162,7 +169,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
             : !PASSAGES[test.exercice].metres.length
             ? test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(PASSAGES[test.exercice].metres))}
-        </p>
+        </p>}
         <Validation test={test} recharger={recharger} />
       </section>
       {conseil && (

@@ -327,3 +327,11 @@ def test_photo_needs_a_session_and_a_reasonable_size(client, admin, monkeypatch)
     assert admin.post("/api/compte/photo", content=b"x" * 11).status_code == 413
     admin.cookies.clear()
     assert client.get("/api/compte/photo").status_code == client.post("/api/compte/photo", content=b"x").status_code == 401
+
+
+def test_browsers_are_told_to_stay_on_https(tmp_path):
+    app = server.create_app(tmp_path / "d", CODE)
+    header = "strict-transport-security"
+    assert TestClient(app, base_url="https://test").get("/api/sante").headers[header] == "max-age=31536000"
+    assert header not in TestClient(app, base_url="http://test").get("/api/sante").headers
+    assert TestClient(app, base_url="https://test").get("/redoc").status_code != 200

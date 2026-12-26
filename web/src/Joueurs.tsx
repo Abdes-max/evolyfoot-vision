@@ -2,9 +2,9 @@ import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
 import { EXERCICES, exercice } from "./exercices";
 import { useRafraichir } from "./suivi";
-import { date, doute, Erreur, kmh, nombre, Page, resume, Supprimer, texteErreur, useData } from "./ui";
+import { date, Erreur, kmh, nombre, Page, Resultat, resume, Supprimer, texteErreur, useData } from "./ui";
 import { REGION, t } from "./langue";
-import { FicheProfil } from "./FicheProfil";
+import { EvolutionProfil, FicheProfil } from "./FicheProfil";
 
 export function Joueurs({ ajouter }: { ajouter: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
@@ -26,14 +26,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                     {joueur.dernier_test && t(", testé le {0}", date(joueur.dernier_test.cree_le))}
                   </small>
                 </span>
-                {joueur.dernier_test && resume(joueur.dernier_test) ? (
-                  <span className="temps">
-                    {resume(joueur.dernier_test)?.valeur}
-                    <small> {resume(joueur.dernier_test)?.unite} ({resume(joueur.dernier_test)?.detail})</small>
-                  </span>
-                ) : (
-                  <small>{joueur.dernier_test ? doute(joueur.dernier_test) : t("Pas encore testé")}</small>
-                )}
+                {joueur.dernier_test ? <Resultat test={joueur.dernier_test} /> : <small>{t("Pas encore testé")}</small>}
               </a>
             </li>
           ))}
@@ -93,56 +86,64 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
   );
 }
 
-const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
+const ONGLETS = { "": t("Profil"), evolution: t("Évolution"), tests: t("Tests") };
 
-export function PageJoueur({ id }: { id: string }) {
+/** Trois onglets, dans l'adresse : le retour du navigateur et celui d'un test ramènent au bon. */
+export function PageJoueur({ id, onglet }: { id: string; onglet: string }) {
   const { data: joueur, error, reload } = useData(() => api.joueur(id), id);
   useRafraichir(reload);
   if (!joueur) return <Page titre={t("Joueur")} retour="#/joueurs">{error && <Erreur texte={error} reessayer={reload} />}</Page>;
-  const fiables = EXERCICES.map(({ id }) => joueur.tests.filter((test) => test.fiable && test.exercice === id));
+  const { profil, tests } = joueur;
+  const suivis = EXERCICES.map(({ id }) => tests.filter((test) => test.fiable && test.exercice === id)).filter((faits) => faits.length > 1);
   return (
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/joueurs">
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
         {t("Filmer un test")}
       </a>
-      {joueur.profil && <FicheProfil profil={joueur.profil} tests={joueur.tests} joueurId={id} />}
-      {fiables.map((tests) => tests.length > 1 && <Progression key={tests[0].exercice} tests={tests} />)}
-      {joueur.tests.length === 0 ? (
-        <p className="vide">{t("Aucun test. Le premier servira de point de départ.")}</p>
-      ) : (
-        <section>
-          <h2>{t("Tests")}</h2>
+      <nav className="onglets" aria-label={joueur.surnom}>
+        {Object.entries(ONGLETS).map(([cle, nom]) => (
+          <a key={cle} className="bouton" href={`#/joueur/${id}${cle && `/${cle}`}`} aria-current={cle === onglet ? "page" : undefined}>
+            {nom}
+          </a>
+        ))}
+      </nav>
+      {onglet === "evolution" ? (
+        <>
+          {!suivis.length && !profil?.saisons.some((saison) => saison.note !== null) && <p className="vide">{t("L'évolution apparaîtra ici après les premiers tests réussis.")}</p>}
+          {profil && <EvolutionProfil profil={profil} />}
+          {suivis.map((faits) => <Progression key={faits[0].exercice} tests={faits} />)}
+        </>
+      ) : onglet === "tests" ? (
+        tests.length === 0 ? (
+          <p className="vide">{t("Aucun test. Le premier servira de point de départ.")}</p>
+        ) : (
           <ul className="liste">
-            {[...joueur.tests].reverse().map((test) => (
+            {[...tests].reverse().map((test) => (
               <li key={test.id}>
                 <a href={`#/test/${test.id}`}>
                   <span>
                     <strong>{exercice(test.exercice).nom}</strong>
                     <small>{date(test.cree_le)}</small>
                   </span>
-                  {!resume(test) ? (
-                    <small>{ETAPES[test.etape]}</small>
-                  ) : (
-                    <span className="temps">
-                      {doute(test) && <small className="douteux">{doute(test)} </small>}
-                      {resume(test)!.valeur}
-                      <small> {resume(test)!.unite} ({resume(test)!.detail})</small>
-                    </span>
-                  )}
+                  <Resultat test={test} />
                 </a>
               </li>
             ))}
           </ul>
-        </section>
+        )
+      ) : (
+        <>
+          {profil && <FicheProfil profil={profil} tests={tests} joueurId={id} />}
+          <Supprimer
+            libelle={t("Supprimer ce joueur")}
+            confirmation={t("Supprimer {0}, ses tests et ses vidéos ? C'est définitif.", joueur.surnom)}
+            action={async () => {
+              await api.supprimerJoueur(id);
+              location.hash = "#/joueurs";
+            }}
+          />
+        </>
       )}
-      <Supprimer
-        libelle={t("Supprimer ce joueur")}
-        confirmation={t("Supprimer {0}, ses tests et ses vidéos ? C'est définitif.", joueur.surnom)}
-        action={async () => {
-          await api.supprimerJoueur(id);
-          location.hash = "#/joueurs";
-        }}
-      />
     </Page>
   );
 }

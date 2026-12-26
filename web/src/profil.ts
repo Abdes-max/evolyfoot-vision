@@ -1,7 +1,7 @@
 import type { Axe, Profil } from "./api";
 
 // Fichier identique dans web/src et mobile/vision : la géométrie de la toile et de la courbe.
-export const TOILE = { largeur: 400, hauteur: 290, x: 200, y: 145, rayon: 100 };
+export const TOILE = { largeur: 430, hauteur: 290, x: 215, y: 145, rayon: 100 };
 export const point = (rang: number, total: number, part: number): [number, number] => {
   const angle = (rang / total) * 2 * Math.PI - Math.PI / 2;
   return [TOILE.x + Math.cos(angle) * TOILE.rayon * part, TOILE.y + Math.sin(angle) * TOILE.rayon * part];

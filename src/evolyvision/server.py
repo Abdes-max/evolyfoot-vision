@@ -4,6 +4,7 @@ Sans code d'installation, il n'y a pas de comptes : le serveur ne doit alors éc
 (vérifié dans cli.py). Avec, le code sert une seule fois, à créer le premier compte, qui est administrateur.
 """
 
+import asyncio
 import hmac
 import io
 import logging
@@ -11,6 +12,7 @@ import random
 import shutil
 import uuid
 import wave
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
@@ -55,6 +57,8 @@ from .video import VideoError, read_frames
 # Le bip sonne près du téléphone, à 14 m de la ligne et face au plot 7,5 m : le son met 46 ms à atteindre le départ.
 BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
+FREE_BYTES = 10 * 1024**3  # disque partagé avec les autres sites du serveur : jamais rempli par des vidéos
+CLEANING_S = 3600
 PHOTO_MAX_BYTES, PHOTO_SIDE = 15 * 1024 * 1024, 256
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
@@ -208,9 +212,28 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
 
 
 def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | None = None) -> FastAPI:
-    app, store = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json"), Store(folder)
+    store = Store(folder)
     store.purge_abandoned()
     store.purge_unrendered()
+    store.purge_orphans()
+
+    async def clean() -> None:
+        """La vidéo d'un test sans résultat est effacée après 24 h, même si personne ne se sert de l'application."""
+        while True:
+            await asyncio.sleep(CLEANING_S)
+            try:
+                await run_in_threadpool(store.purge_abandoned)
+            except Exception:
+                log.exception("Nettoyage des vidéos")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        cleaning = asyncio.create_task(clean())
+        yield
+        cleaning.cancel()
+
+    app = FastAPI(title="EvolyFoot Vision", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
+                  lifespan=lifespan)
     if setup_code:
         if len(setup_code) < MIN_LENGTH:
             raise ValueError(f"code d'installation trop court, {MIN_LENGTH} caractères au moins")
@@ -542,6 +565,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             _refuse(422, f"Il faut {CONE_COUNTS[exercice]} plots pour cet exercice."
                     if CONE_COUNTS[exercice] else "Cet exercice se fait sans plots.")
         await run_in_threadpool(store.purge_abandoned)
+        if shutil.disk_usage(folder).free < FREE_BYTES:
+            log.error("Envoi refusé : moins de %d Go libres", FREE_BYTES // 1024**3)
+            _refuse(507, "Le serveur manque de place : réessaie plus tard.")
         test_id = uuid.uuid4().hex
         place = store.test_folder(test_id)
         place.mkdir(parents=True)

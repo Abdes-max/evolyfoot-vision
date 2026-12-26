@@ -12,10 +12,9 @@ const Ecart = ({ valeur }: { valeur: number }) => (
   <Text style={[styles.ecart, { color: valeur > 0 ? colors.success : valeur < 0 ? colors.warn : colors.muted }]}>{signe(valeur)}</Text>
 );
 
-/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. La toile reste visible, vide, avant une première mesure. */
+/** Notes sur 100 du joueur : toile et axe à travailler. La toile reste visible, vide, avant une première mesure. */
 export function FicheProfil({ profil, tests, tester }: { profil: Profil; tests: TestResume[]; tester: (exercice: string) => void }) {
   const { axes, note, priorite } = profil;
-  const saisons = profil.saisons.filter((saison) => saison.note !== null);
   const mesures = axes.filter((axe) => axe.note !== null);
   const finis = tests.filter((test) => test.etape === "termine");
   const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : les tests de ce joueur sont « à vérifier » ou « à refaire ». Ouvre un test « à vérifier », contrôle sa vidéo, puis valide-le pour qu'il compte.") : t("Les notes apparaîtront ici après un premier test réussi.");
@@ -66,6 +65,15 @@ export function FicheProfil({ profil, tests, tester }: { profil: Profil; tests: 
           {priorite.exercices.length ? <Texte note>{t("Exercices : {0}.", priorite.exercices.join(" ; "))}</Texte> : null}
         </Carte>
       ) : null}
+    </>
+  );
+}
+
+/** Courbe des notes et saisons. */
+export function EvolutionProfil({ profil }: { profil: Profil }) {
+  const saisons = profil.saisons.filter((saison) => saison.note !== null);
+  return (
+    <>
       <Evolution profil={profil} />
       {saisons.length ? (
         <Carte titre={t("Saisons")}>
@@ -107,7 +115,7 @@ function Toile({ axes }: { axes: Axe[] }) {
                 y={ly + (ly < TOILE.y - 60 ? -8 : 4)}
                 textAnchor={Math.abs(lx - TOILE.x) < 9 ? "middle" : lx > TOILE.x ? "start" : "end"}
                 fill={axe.note === null ? colors.muted : colors.ink}
-                fontSize={13}
+                fontSize={16.5}
                 fontWeight="600"
               >
                 {axe.libelle}
@@ -145,7 +153,7 @@ function Evolution({ profil }: { profil: Profil }) {
   const points = tracer(profil.courbe, actif.id);
   const premier = points[0];
   const dernier = points.at(-1)!;
-  const texte = { fill: colors.muted, fontSize: 12 };
+  const texte = { fill: colors.muted, fontSize: 14 };
   return (
     <Carte titre={t("Évolution des notes")}>
       <View style={styles.choix}>

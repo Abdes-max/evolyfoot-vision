@@ -1,46 +1,65 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type TestResume } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
-import { colors, spacing } from "../theme";
-import { Barre, Bouton, Carte, Chargement, date, dateCourte, doute, Erreur, kmh, nombre, Page, resume, Supprimer, Texte, useDonnees } from "../ui";
-import { FicheProfil } from "./FicheProfil";
+import { colors, radii, spacing } from "../theme";
+import { Barre, Bouton, Carte, Chargement, date, dateCourte, Erreur, kmh, nombre, Page, resume, Supprimer, Texte, useDonnees } from "../ui";
+import { EvolutionProfil, FicheProfil } from "./FicheProfil";
 import { Ligne } from "./Joueurs";
 import { t } from "../langue";
 
-const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
+const ONGLETS = { profil: t("Profil"), evolution: t("Évolution"), tests: t("Tests") };
 
-export function EcranJoueur(props: { id: string; filmer: () => void; tester: (exercice: string) => void; ouvrirTest: (id: string) => void; supprime: () => void }) {
+export function EcranJoueur(props: { id: string; onglet?: string; changerOnglet: (onglet: string) => void; filmer: () => void; tester: (exercice: string) => void; ouvrirTest: (id: string) => void; supprime: () => void }) {
   const api = useApi();
   const { donnees: joueur, erreur, recharger } = useDonnees(() => api.joueur(props.id));
   if (!joueur) return <Page titre={t("Joueur")}>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
-  const fiables = EXERCICES.map(({ id }) => joueur.tests.filter((test) => test.fiable && test.exercice === id));
+  const { onglet = "profil" } = props;
+  const { profil, tests } = joueur;
+  const suivis = EXERCICES.map(({ id }) => tests.filter((test) => test.fiable && test.exercice === id)).filter((faits) => faits.length > 1);
   return (
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       <Bouton genre="principal" libelle={t("Filmer un test")} onPress={props.filmer} />
-      {joueur.profil ? <FicheProfil profil={joueur.profil} tests={joueur.tests} tester={props.tester} /> : null}
-      {fiables.map((tests) => (tests.length > 1 ? <Progression key={tests[0].exercice} tests={tests} /> : null))}
-      {joueur.tests.length === 0 ? <Texte>{t("Aucun test. Le premier servira de point de départ.")}</Texte> : null}
-      {[...joueur.tests].reverse().map((test) => (
-        <Ligne
-          key={test.id}
-          titre={exercice(test.exercice).nom}
-          detail={date(test.cree_le)}
-          resultat={resume(test)}
-          etat={ETAPES[test.etape]}
-          doute={doute(test)}
-          onPress={() => props.ouvrirTest(test.id)}
-        />
-      ))}
-      <Supprimer
-        libelle={t("Supprimer ce joueur")}
-        confirmation={t("Supprimer {0}, ses tests et ses vidéos ? C'est définitif.", joueur.surnom)}
-        action={async () => {
-          await api.supprimerJoueur(props.id);
-          props.supprime();
-        }}
-      />
+      <View accessibilityRole="tablist" style={styles.onglets}>
+        {Object.entries(ONGLETS).map(([cle, nom]) => (
+          <Pressable
+            key={cle}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: cle === onglet }}
+            onPress={() => props.changerOnglet(cle)}
+            style={[styles.onglet, cle === onglet && styles.actif]}
+          >
+            <Text style={[styles.nom, cle === onglet && { color: colors.primary }]}>{nom}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {onglet === "evolution" ? (
+        <>
+          {suivis.length || profil?.saisons.some((saison) => saison.note !== null) ? null : <Texte>{t("L'évolution apparaîtra ici après les premiers tests réussis.")}</Texte>}
+          {profil ? <EvolutionProfil profil={profil} /> : null}
+          {suivis.map((faits) => <Progression key={faits[0].exercice} tests={faits} />)}
+        </>
+      ) : onglet === "tests" ? (
+        <>
+          {tests.length === 0 ? <Texte>{t("Aucun test. Le premier servira de point de départ.")}</Texte> : null}
+          {[...tests].reverse().map((test) => (
+            <Ligne key={test.id} titre={exercice(test.exercice).nom} detail={date(test.cree_le)} test={test} onPress={() => props.ouvrirTest(test.id)} />
+          ))}
+        </>
+      ) : (
+        <>
+          {profil ? <FicheProfil profil={profil} tests={tests} tester={props.tester} /> : null}
+          <Supprimer
+            libelle={t("Supprimer ce joueur")}
+            confirmation={t("Supprimer {0}, ses tests et ses vidéos ? C'est définitif.", joueur.surnom)}
+            action={async () => {
+              await api.supprimerJoueur(props.id);
+              props.supprime();
+            }}
+          />
+        </>
+      )}
     </Page>
   );
 }
@@ -65,7 +84,7 @@ function Progression({ tests }: { tests: TestResume[] }) {
             <Barre part={part(test)} record={part(test) === 1} />
           </View>
           <Text style={styles.temps}>
-            {resume(test)!.valeur} {resume(test)!.unite} <Text style={styles.jour}>({resume(test)!.detail})</Text>
+            {resume(test)!.valeur} {resume(test)!.unite}{"\n"}<Text style={styles.jour}>({resume(test)!.detail})</Text>
           </Text>
         </View>
       ))}
@@ -77,6 +96,10 @@ function Progression({ tests }: { tests: TestResume[] }) {
 }
 
 const styles = StyleSheet.create({
+  onglets: { flexDirection: "row", gap: spacing.sm },
+  onglet: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  actif: { borderColor: colors.primary },
+  nom: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   rang: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   jour: { color: colors.muted, fontSize: 13.5, minWidth: 40 },
   temps: { color: colors.ink, fontSize: 15, fontWeight: "800", fontVariant: ["tabular-nums"], minWidth: 56, textAlign: "right" },

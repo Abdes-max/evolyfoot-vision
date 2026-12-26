@@ -156,6 +156,40 @@ def test_abandoned_videos_are_purged_and_interrupted_analysis_is_reported(tmp_pa
     assert store.test("a") is None and store.test("b") is not None
 
 
+def test_failed_videos_are_purged_even_when_nobody_uses_the_application(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "CLEANING_S", 0.02)
+    calls = []
+
+    def purge(self):
+        calls.append(self)
+        if len(calls) == 2:
+            raise OSError("une panne ne doit pas arrêter le nettoyage")
+
+    monkeypatch.setattr(Store, "purge_abandoned", purge)
+    with TestClient(server.create_app(tmp_path)):
+        limit = time.monotonic() + 10
+        while len(calls) < 4 and time.monotonic() < limit:
+            time.sleep(0.02)
+    assert len(calls) >= 4
+
+
+def test_an_upload_cut_by_a_crash_is_deleted_at_startup(tmp_path):
+    store = Store(tmp_path)
+    store.add_test("connu", store.add_player("Sam", "u10")["id"])
+    for name in ("connu", "coupe"):
+        store.test_folder(name).mkdir(parents=True)
+        (store.test_folder(name) / "video").write_bytes(b"x")
+    server.create_app(tmp_path)
+    assert store.test_folder("connu").exists() and not store.test_folder("coupe").exists()
+
+
+def test_upload_is_refused_when_the_shared_disk_is_nearly_full(client, player, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "FREE_BYTES", 2**80)
+    response = client.post(f"/api/joueurs/{player['id']}/tests", content=b"x")
+    assert response.status_code == 507 and "place" in response.json()["detail"]
+    assert not list((tmp_path / "donnees" / "tests").glob("*"))
+
+
 @pytest.mark.parametrize("body", [{"surnom": "  ", "categorie": "u12"}, {"surnom": "Sam", "categorie": "u7"}])
 def test_invalid_player_is_refused(client, body):
     assert client.post("/api/joueurs", json=body).status_code == 422

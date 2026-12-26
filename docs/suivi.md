@@ -74,6 +74,10 @@
 - Parcours complet (`circuit.py`), noté entièrement par l'application, passe et tir compris (décision de l'utilisateur, 26 décembre
   2026). Quatre scènes de synthèse : passe et points du tir justes, total à 0,1 s près, limite entre sprint et slalom à 0,2 s
   près ; aucune vraie vidéo analysée. Sa note reste à côté de la toile.
+- Revue de sécurité et d'ergonomie, corrections du 26 décembre 2026. Vidéos des tests sans résultat effacées toutes les heures
+  passé 24 h, versions du serveur figées avec leurs empreintes, envoi refusé sous 10 Go libres (disque partagé). Fiche du joueur en
+  trois onglets (profil, évolution, tests), tests « à refaire » et « à vérifier » signalés dans toutes les listes, choix de la vidéo
+  en haut de l'écran de tournage, textes des schémas agrandis. Contrôlé dans un navigateur, pas sur un vrai téléphone.
 
 ## Pas encore vérifié
 
@@ -112,7 +116,7 @@
    complet ([`tutoriels.md`](tutoriels.md)). À envoyer à Synthesia après un essai de chaque exercice sur le terrain ; crédits épuisés.
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
-6. Sauvegarder les données de l'application en ligne.
+6. Sauvegarder les données de l'application en ligne : choisir où garder les copies.
 7. Ouvrir l'application mobile aux testeurs. Fait le 25 décembre 2026 : application créée dans App Store Connect et dans
    Google Play, identifiant, profil, secrets, droits d'envoi limités aux tests. Premier envoi
    reçu des deux côtés, politique de confidentialité (`/confidentialite/`) déclarée dans les deux consoles.

@@ -32,6 +32,7 @@ SECURITY_HEADERS = {
                                "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; "
                                "form-action 'self'; frame-ancestors 'none'",
 }
+HTTPS_ONLY = {"Strict-Transport-Security": "max-age=31536000"}  # un an, sans engager les autres sous-domaines
 _one_at_a_time = threading.Lock()  # une empreinte prend 32 Mo de mémoire
 
 
@@ -121,7 +122,7 @@ class Guard:
 
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message).update(SECURITY_HEADERS)
+                MutableHeaders(scope=message).update(SECURITY_HEADERS | (HTTPS_ONLY if scope["scheme"] == "https" else {}))
             await send(message)
 
         path = scope["path"]

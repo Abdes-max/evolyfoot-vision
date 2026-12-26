@@ -13,6 +13,27 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
   return (
     <Page titre={trouver(exercice).nom} sous={joueur?.surnom} retour={`#/joueur/${joueurId}/filmer`}>
       {chargement && <Erreur texte={chargement} />}
+      <section className="carte">
+        <h2>{t("Vidéo du passage")}</h2>
+        <p>{t("Passage déjà filmé : choisis la vidéo ici. Sinon, suis d'abord les consignes ci-dessous, avec l'appareil photo du téléphone.")}</p>
+        <label className="bouton principal" aria-disabled={!joueur}>
+          {t("Choisir la vidéo")}
+          <input
+            className="cache"
+            type="file"
+            accept="video/*"
+            disabled={!joueur}
+            onChange={(event) => {
+              const video = event.target.files?.[0];
+              if (!video || !joueur) return;
+              envoyer({ joueurId, joueur: joueur.surnom, exercice, video });
+              location.replace(`#/joueur/${joueurId}/tests`);
+            }}
+          />
+        </label>
+        <p className="note">{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde seulement le site ouvert jusqu'à la fin de l'envoi.")}</p>
+        <p className="note">{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</p>
+      </section>
       {tutoriel && (
         <section className="carte">
           <h2>{t("Comment filmer, en 1 minute")}</h2>
@@ -35,27 +56,6 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
         </ul>
       </section>
       {!reperes && <Bip />}
-      <section className="carte">
-        <h2>{t("Vidéo du passage")}</h2>
-        <p>{t("Filme avec l'appareil photo du téléphone, puis choisis la vidéo ici.")}</p>
-        <label className="bouton principal" aria-disabled={!joueur}>
-          {t("Choisir la vidéo")}
-          <input
-            className="cache"
-            type="file"
-            accept="video/*"
-            disabled={!joueur}
-            onChange={(event) => {
-              const video = event.target.files?.[0];
-              if (!video || !joueur) return;
-              envoyer({ joueurId, joueur: joueur.surnom, exercice, video });
-              location.replace(`#/joueur/${joueurId}`);
-            }}
-          />
-        </label>
-        <p className="note">{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde seulement le site ouvert jusqu'à la fin de l'envoi.")}</p>
-        <p className="note">{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</p>
-      </section>
     </Page>
   );
 }

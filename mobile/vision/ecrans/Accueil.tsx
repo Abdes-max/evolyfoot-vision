@@ -4,7 +4,7 @@ import type { Evolution, JoueurListe } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, doute, Erreur, kmh, Page, resume, Texte, useDonnees } from "../ui";
+import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, Erreur, kmh, Page, Resultat, Texte, useDonnees } from "../ui";
 import { pl, t } from "../langue";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
@@ -113,15 +113,9 @@ function Cartes({ joueurs, filmer, voirJoueurs, ouvrirJoueur, ouvrirTest }: { jo
               <Text style={styles.nom}>{joueur.surnom}</Text>
               <Text style={styles.unite}>
                 <Text style={{ color: colors.primary }}>{exercice(test.exercice).nom}</Text> {dateCourte(test.cree_le)}
-                {doute(test) ? <Text style={{ color: colors.warn }}> {doute(test)}</Text> : null}
               </Text>
             </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={styles.valeur}>
-                {resume(test)?.valeur} <Text style={styles.unite}>{resume(test)?.unite}</Text>
-              </Text>
-              <Text style={styles.unite}>({resume(test)?.detail})</Text>
-            </View>
+            <Resultat test={test} />
           </Rang>
         ))}
       </Carte>

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { CATEGORIES, type Categorie } from "../api";
+import { CATEGORIES, type Categorie, type TestResume } from "../api";
 import { useApi } from "../contexte";
-import { colors, fonts, radii, spacing } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, doute, Erreur, Page, type Resume, resume, Texte, texteErreur, useDonnees } from "../ui";
+import { colors, radii, spacing } from "../theme";
+import { Bouton, Carte, Champ, Chargement, date, Erreur, Page, Resultat, Texte, texteErreur, useDonnees } from "../ui";
 import { t } from "../langue";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
@@ -20,8 +20,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           key={joueur.id}
           titre={joueur.surnom}
           detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
-          resultat={joueur.dernier_test && resume(joueur.dernier_test)}
-          etat={joueur.dernier_test ? doute(joueur.dernier_test) : t("Pas encore testé")}
+          test={joueur.dernier_test}
           onPress={() => ouvrirJoueur(joueur.id)}
         />
       ))}
@@ -39,22 +38,15 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
   );
 }
 
-export function Ligne(props: { titre: string; detail: string; resultat: Resume | null; etat: string; doute?: string; onPress: () => void }) {
+/** Sans `test`, un simple choix ; `null` : joueur jamais testé. */
+export function Ligne(props: { titre: string; detail: string; test?: TestResume | null; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
         <Text style={styles.nom}>{props.titre}</Text>
         <Text style={styles.detail}>{props.detail}</Text>
       </View>
-      {!props.resultat ? (
-        <Text style={styles.detail}>{props.etat}</Text>
-      ) : (
-        <View style={{ alignItems: "flex-end" }}>
-          <Text style={styles.temps}>{props.resultat.valeur} {props.resultat.unite}</Text>
-          <Text style={styles.detail}>({props.resultat.detail})</Text>
-          {props.doute ? <Text style={{ color: colors.warn, fontSize: 13 }}>{props.doute}</Text> : null}
-        </View>
-      )}
+      {props.test ? <Resultat test={props.test} /> : props.test === null ? <Text style={styles.detail}>{t("Pas encore testé")}</Text> : null}
     </Pressable>
   );
 }
@@ -122,7 +114,6 @@ const styles = StyleSheet.create({
   },
   nom: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   detail: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
-  temps: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
   choix: { flexGrow: 1, flexBasis: "40%", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
   choisi: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });

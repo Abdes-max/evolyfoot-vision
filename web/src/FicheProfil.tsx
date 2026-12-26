@@ -7,10 +7,9 @@ import { nombre } from "./ui";
 const jour = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "short" });
 const Ecart = ({ valeur }: { valeur: number }) => <small className={valeur > 0 ? "progres" : valeur < 0 ? "recul" : undefined}>{signe(valeur)}</small>;
 
-/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. La toile reste visible, vide, avant une première mesure. */
+/** Notes sur 100 du joueur : toile et axe à travailler. La toile reste visible, vide, avant une première mesure. */
 export function FicheProfil({ profil, tests, joueurId }: { profil: Profil; tests: TestResume[]; joueurId: string }) {
   const { axes, note, priorite } = profil;
-  const saisons = profil.saisons.filter((saison) => saison.note !== null);
   const mesures = axes.filter((axe) => axe.note !== null);
   const finis = tests.filter((test) => test.etape === "termine");
   const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : les tests de ce joueur sont « à vérifier » ou « à refaire ». Ouvre un test « à vérifier », contrôle sa vidéo, puis valide-le pour qu'il compte.") : t("Les notes apparaîtront ici après un premier test réussi.");
@@ -59,6 +58,15 @@ export function FicheProfil({ profil, tests, joueurId }: { profil: Profil; tests
           {priorite.exercices.length > 0 && <p className="note">{t("Exercices : {0}.", priorite.exercices.join(" ; "))}</p>}
         </section>
       )}
+    </>
+  );
+}
+
+/** Courbe des notes et saisons. */
+export function EvolutionProfil({ profil }: { profil: Profil }) {
+  const saisons = profil.saisons.filter((saison) => saison.note !== null);
+  return (
+    <>
       <Evolution profil={profil} />
       {saisons.length > 0 && (
         <section className="carte">

@@ -54,7 +54,7 @@ export function EcranChoixJoueur(props: { exercice: string; choisir: (joueur: st
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
       {joueurs?.map((joueur) => (
-        <Ligne key={joueur.id} titre={joueur.surnom} detail={CATEGORIES[joueur.categorie]} resultat={null} etat="" onPress={() => props.choisir(joueur.id)} />
+        <Ligne key={joueur.id} titre={joueur.surnom} detail={CATEGORIES[joueur.categorie]} onPress={() => props.choisir(joueur.id)} />
       ))}
       {joueurs ? <Bouton libelle={t("Ajouter un joueur")} onPress={props.ajouter} /> : null}
     </Page>
