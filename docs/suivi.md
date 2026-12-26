@@ -108,7 +108,8 @@
    l'utilisateur).
 4. Filmer un slalom réel, et comparer le temps et les plots déplacés à une lecture à la main.
    Filmer aussi un jonglage (téléphone à 4 m) et des passes contre un mur (à 6 m), 30 s à 60 images/s, et comparer à un compte à l'œil.
-   Tutoriel du slalom : texte prêt ([`tutoriel-slalom.md`](tutoriel-slalom.md)), en attente de crédits Synthesia.
+   Tutoriels : textes prêts pour le slalom ([`tutoriel-slalom.md`](tutoriel-slalom.md)), le jonglage, les passes, le tir et le parcours
+   complet ([`tutoriels.md`](tutoriels.md)). À envoyer à Synthesia après un essai de chaque exercice sur le terrain ; crédits épuisés.
 5. Ajouter le bloc `vision` dans le dépôt qui gère le Caddy commun : il n'est actif que jusqu'au prochain
    redémarrage de Caddy ([`mise-en-ligne.md`](mise-en-ligne.md), étape 3).
 6. Sauvegarder les données de l'application en ligne.
