@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Axe, Profil } from "./api";
 import { pl, REGION, t } from "./langue";
 import { contour, COURBE, hauteur, point, signe, surface, TOILE, tracer } from "./profil";
+import { nombre } from "./ui";
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "short" });
 const Ecart = ({ valeur }: { valeur: number }) => <small className={valeur > 0 ? "progres" : valeur < 0 ? "recul" : undefined}>{signe(valeur)}</small>;
@@ -44,6 +45,7 @@ export function FicheProfil({ profil, joueurId }: { profil: Profil; joueurId: st
             </li>
           ))}
         </ul>
+        {profil.parcours && <p>{t("Parcours complet : {0} / 100, en {1} s.", profil.parcours.note, nombre(profil.parcours.temps_s))} {profil.parcours.precedente !== null && <Ecart valeur={profil.parcours.note - profil.parcours.precedente} />}</p>}
         {profil.pieds && <p>{t("Tir : {0} du pied fort, {1} du pied faible.", profil.pieds.fort, profil.pieds.faible)}</p>}
         <p className="note">{t("Barème provisoire, par catégorie d'âge. Vitesse et accélération : d'après les tests du programme allemand des jeunes talents. Les autres axes sont estimés, en attendant assez de vrais tests.")}</p>
       </section>

@@ -32,6 +32,7 @@ SCALE = {
     "touches": {"u8": (5, 20), "u10": (10, 35), "u12": (20, 50), "u14": (30, 60)},
     "passes": {"u8": (8, 16), "u10": (11, 20), "u12": (14, 24), "u14": (16, 27)},
     "points": {"u8": (3, 6.5), "u10": (3.5, 7), "u12": (4, 7.5), "u14": (4.5, 8)},  # distance et but selon l'âge
+    "parcours_s": {"u8": (19.5, 14.5), "u10": (17, 12.8), "u12": (15.5, 11.5), "u14": (14.2, 10.6)},
     "vitesse_tir_m_s": {"u8": (9.5, 13.5), "u10": (11.5, 16), "u12": (14, 19), "u14": (16.5, 22.5)},
 }
 RECENT = timedelta(days=28)  # le meilleur passage d'une même période compte ; au-delà, c'est une nouvelle période
@@ -83,6 +84,18 @@ def _seasons(rows: list[tuple[datetime, str, str, float]]) -> list[dict]:
     return output[::-1]
 
 
+def _circuit(tests: list[tuple[str, str, object]], category: str) -> dict | None:
+    """Le parcours enchaîne plusieurs qualités : sa note reste à côté de la toile. Meilleur passage de chaque période."""
+    rows = [(datetime.fromisoformat(date), result.parcours_s) for date, exercise, result in tests
+            if exercise == "parcours" and result.parcours_s is not None]
+    if not rows:
+        return None
+    limit = rows[-1][0] - RECENT
+    best, before = (min((time for date, time in rows if (date > limit) == recent), default=None) for recent in (True, False))
+    return {"temps_s": round(best, 2), "note": round(score("parcours_s", best, category)),
+            "precedente": None if before is None else round(score("parcours_s", before, category))}
+
+
 def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
     """`tests` : (date, exercice, résultat) des tests fiables seulement, du plus ancien au plus récent."""
     rows = [(datetime.fromisoformat(date), axis, exercise, note)
@@ -103,6 +116,7 @@ def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
     feet = {foot: next((round(row[3]) for row in reversed(rows) if row[2] == f"tir-{foot}"), None) for foot in ("fort", "faible")}
     return {
         "pieds": feet if None not in feet.values() else None,  # dernier tir de chaque pied
+        "parcours": _circuit(tests, category),
         "note": _overall(now), "note_precedente": _overall(before), "axes_requis": OVERALL_AXES,
         "axes": [{"id": axis, "libelle": label, "exercice": sources[0][0], "note": now[axis], "precedente": before[axis]}
                  for axis, (label, _, sources) in AXES.items()],

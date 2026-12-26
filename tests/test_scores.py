@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from evolyvision.advice import CATEGORIES, QUALITIES
+from evolyvision.circuit import CircuitResult
 from evolyvision.exercises import EXERCISES
 from evolyvision.scores import AXES, SCALE, profile, score
 
@@ -81,3 +82,15 @@ def test_shots_count_precision_first_and_compare_both_feet():
     assert profile([strong], "u10")["pieds"] is None and notes(profile([strong], "u10"))["tir"] == 78
     result = profile([strong, weak], "u10")
     assert result["pieds"] == {"fort": 78, "faible": 50} and notes(result)["tir"] == 64
+
+
+def test_circuit_has_its_own_note_beside_the_axes():
+    def circuit(seconds):
+        return CircuitResult("ok", [], seconds, seconds, 0.0, 3.0, 4.0, 1.0, 1.5, True, 0, [], 2.0, 60.0)
+
+    tests = [("2026-09-01T10:00:00", "parcours", circuit(15.5)), ("2026-12-01T10:00:00", "parcours", circuit(12.0)),
+             ("2026-12-02T10:00:00", "parcours", circuit(11.5)), ("2026-12-03T10:00:00", "parcours", circuit(None))]
+    result = profile(tests, "u12")
+    assert result["parcours"] == {"temps_s": 11.5, "note": 90, "precedente": 50}
+    assert result["note"] is None and all(axis["note"] is None for axis in result["axes"])
+    assert profile([], "u12")["parcours"] is None

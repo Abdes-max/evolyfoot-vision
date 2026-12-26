@@ -7,7 +7,7 @@ export type Joueur = { id: string; surnom: string; categorie: Categorie };
 export type Evolution = "progrès" | "recul" | "stable";
 /** « sur » : rien n'a gêné la lecture de la vidéo. */
 export type Confiance = "sur" | "a_verifier" | "a_refaire";
-export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null; points?: number | null; tirs_cadres?: number | null; vitesse_tir_m_s?: number | null };
+export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null; points?: number | null; tirs_cadres?: number | null; vitesse_tir_m_s?: number | null; parcours_s?: number | null };
 /** Arrivée d'un tir : `x` de -1 (poteau gauche) à 1, `z` de 0 (sol) à 1 (barre) ; au-delà, hors du but. */
 export type Tir = { x: number; z: number; points: number; vitesse_m_s: number };
 /** Notes sur 100, calculées par le serveur. Un axe jamais mesuré vaut `null`. */
@@ -17,6 +17,7 @@ export type Profil = {
   note_precedente: number | null;
   axes_requis: number;
   /** Notes du dernier tir de chaque pied, une fois les deux testés. */
+  parcours?: { temps_s: number; note: number; precedente: number | null } | null;
   pieds?: { fort: number; faible: number } | null;
   axes: Axe[];
   courbe: { date: string; note: number | null; notes: Record<string, number | null> }[];
@@ -31,7 +32,7 @@ export type JoueurListe = JoueurDetail & {
 };
 
 export type Mesure = {
-  cle: "points" | "tirs_cadres" | "vitesse_tir_m_s" | "passes" | "touches" | "serie_max" | "slalom_s" | "plots_deplaces" | "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
+  cle: "parcours_s" | "chrono_s" | "penalites_s" | "etape_sprint_s" | "etape_slalom_s" | "etape_passe_s" | "etape_tir_s" | "points" | "tirs_cadres" | "vitesse_tir_m_s" | "passes" | "touches" | "serie_max" | "slalom_s" | "plots_deplaces" | "temps_total_s" | "demi_tour_s" | "temps_10m_s" | "temps_15m_s" | "vitesse_depart_m_s" | "vitesse_max_m_s" | "reaction_s";
   famille: string;
   libelle: string;
   unite: string;
@@ -61,6 +62,7 @@ export type Test = {
   alertes?: string[];
   mesures?: Mesure[];
   tirs?: Tir[];
+  passe_reussie?: boolean;
   fiable?: boolean;
   confiance?: Confiance;
   /** La vidéo annotée se prépare après le résultat ; « absente » : elle n'a pas pu être faite. */

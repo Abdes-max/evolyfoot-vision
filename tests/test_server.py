@@ -12,6 +12,7 @@ from test_juggling import fake_detect
 from test_wall import Passes
 
 from evolyvision import juggling, server, wall
+from evolyvision.circuit import CircuitResult
 from evolyvision.shot import ShotResult
 from evolyvision.sprint import ConesNotFound, SprintResult
 from evolyvision.store import Store
@@ -305,6 +306,19 @@ def test_shots_wait_for_the_goal_then_use_the_age_of_the_player(client, player, 
     assert {row["cle"]: row["valeur"] for row in test["mesures"]} == {"points": 6, "tirs_cadres": 2, "vitesse_tir_m_s": 15.0}
     axes = {axis["id"]: axis["note"] for axis in client.get(f"/api/joueurs/{player['id']}").json()["profil"]["axes"]}
     assert axes["tir"] == round(0.7 * (50 + 40 * 2 / 3.5) + 0.3 * 58)
+
+
+def test_circuit_shows_its_stages_its_pass_and_its_own_note(client, player, tmp_path):
+    shot = [{"x": 0.9, "z": 0.2, "points": 3, "vitesse_m_s": 15.0}]
+    result = CircuitResult("ok", [], 11.5, 11.5, 0.0, 3.4, 5.0, 1.0, 2.1, True, 0, shot, 3.0, 60.0)
+    store = Store(tmp_path / "donnees")
+    store.add_test("parcours1", player["id"], "parcours")
+    store.finish("parcours1", result.to_dict(), None)
+    test = client.get("/api/tests/parcours1").json()
+    assert test["passe_reussie"] is True and test["tirs"] == shot and test["confiance"] == "sur"
+    assert [row["cle"] for row in test["mesures"]][:3] == ["parcours_s", "chrono_s", "penalites_s"]
+    detail = client.get(f"/api/joueurs/{player['id']}").json()
+    assert detail["tests"][0]["parcours_s"] == 11.5 and detail["profil"]["parcours"]["note"] == 90
 
 
 def test_original_video_does_not_survive_a_restart(tmp_path):

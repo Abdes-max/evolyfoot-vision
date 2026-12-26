@@ -48,7 +48,7 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         </Carte>
       ) : null}
       <Carte titre={t("Avant de filmer")}>
-        {reperes ? <TerrainTir /> : props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
+        {props.exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
         {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
         {[...consignesCommunes(distance), ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
@@ -204,6 +204,44 @@ function TerrainPasses() {
 }
 
 /** Le tir vu de dessus : le but en haut, le téléphone derrière la ligne, sur le côté. */
+function TerrainParcours() {
+  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, porte de passe à gauche, slalom de 5 plots derrière la marque de tir ; téléphone 12 m derrière la marque et 3 m sur la gauche")}>
+      <Svg viewBox="0 0 330 350" style={{ width: "100%", aspectRatio: 330 / 350, maxHeight: 360 }}>
+        <Path d="M133 312 L20 20 H310 Z" fill={colors.primarySoft} />
+        <Path d="M133 14V26H217V14" fill="none" stroke={colors.ink} strokeWidth={4} />
+        <SvgText x={175} y={20} {...texte}>
+          {t("but")}
+        </SvgText>
+        {[[94, 108], [115, 108], [119, 186], [147, 186], [175, 186], [203, 186], [231, 186]].map(([x, y]) => (
+          <Circle key={`${x}-${y}`} cx={x} cy={y} r={4} fill={colors.orange} />
+        ))}
+        <Path d="M108 194H240m-8-5 8 5-8 5M246 184Q230 168 217 186T189 186T161 186T133 186T110 178M107 172L105 90m-5 9 5-9 6 8M175 156L214 36m-9 6 9-6 2 10" stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+        <SvgText x={62} y={112} {...texte}>
+          {t("porte")}
+        </SvgText>
+        <Circle cx={175} cy={160} r={4} fill={colors.primary} />
+        <SvgText x={216} y={160} {...texte}>
+          {t("marque")}
+        </SvgText>
+        <Circle cx={103} cy={194} r={7} fill={colors.primary} />
+        <SvgText x={66} y={199} {...texte}>
+          {t("joueur")}
+        </SvgText>
+        <Path d="M185 206V314" stroke={colors.primary} strokeDasharray="4 4" fill="none" />
+        <SvgText x={206} y={264} {...texte}>
+          12 m
+        </SvgText>
+        <Rect x={117} y={312} width={32} height={8} rx={2} fill={colors.primary} />
+        <SvgText x={133} y={340} {...texte}>
+          {t("téléphone")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
 function TerrainTir() {
   const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
   const pointille = { stroke: colors.muted, strokeWidth: 2, strokeDasharray: "4 4", fill: "none" };

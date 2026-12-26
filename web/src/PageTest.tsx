@@ -33,7 +33,7 @@ export function PageTest({ id }: { id: string }) {
         </div>
       )}
       {test.etape === "plots" && (
-        <p className="note">{reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</p>
+        <p className="note">{reperes && reperes.length > 5 ? t("Place le but, la marque de tir, la porte et les bouts du slalom. Ta position sera reprise pour les vidéos suivantes.") : reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</p>
       )}
       {refus && <Erreur texte={refus} />}
       {(metres.length > 0 || reperes) && (test.etape === "plots" || test.etape === "echec") && (
@@ -61,7 +61,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>{t("Analyse en cours")}</h2>
           <progress />
-          <p>{metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", test.exercice === "jonglage" ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
+          <p>{metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} />}
@@ -105,7 +105,7 @@ function Resultat({ test }: { test: Test }) {
           {!test.fiable && <p>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</p>}
         </aside>
       )}
-      {test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
       {familles.map((famille) => (
         <section className="carte" key={famille}>
           <h2>{famille}</h2>
@@ -126,7 +126,9 @@ function Resultat({ test }: { test: Test }) {
           <p role="status">{test.video === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</p>
         )}
         <p className="note">
-          {test.tirs
+          {test.exercice === "parcours"
+            ? t("Le cadre blanc doit suivre le but, et les traits blancs, les 5 plots du slalom. Sinon, supprime ce test et refilme.")
+            : test.tirs
             ? t("Le cadre blanc doit suivre le but, et chaque trait, un tir. Sinon, supprime ce test et refilme.")
             : !PASSAGES[test.exercice].metres.length
             ? test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
@@ -161,6 +163,38 @@ function Resultat({ test }: { test: Test }) {
 }
 
 /** Le but vu par le tireur, avec l'arrivée de chaque tir : 1 m = 40 unités environ. */
+/** Temps avec pénalités, étapes, passe et tir du parcours complet. */
+function Parcours({ test }: { test: Test }) {
+  const valeur = (cle: Mesure["cle"]) => test.mesures!.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const total = valeur("parcours_s");
+  const etapes: [string, number | null][] = [[t("Sprint"), valeur("etape_sprint_s")], [t("Slalom"), valeur("etape_slalom_s")], [t("Passe"), valeur("etape_passe_s")], [t("Tir"), valeur("etape_tir_s")]];
+  return (
+    <section className="course">
+      <p className="chrono">
+        {total === null ? "–" : nombre(total)}
+        <small> s</small>
+      </p>
+      <p>{total === null ? t("Temps incomplet : la passe ou le tir n'a pas été reconnu.") : t("Chrono {0} s, pénalités {1} s", nombre(valeur("chrono_s")!), nombre(valeur("penalites_s")!, 0))}</p>
+      <ol>
+        {etapes.map(([nom, temps]) => (
+          <li key={nom}>
+            <span className="cone" />
+            <strong>{temps === null ? "–" : nombre(temps)}</strong>
+            <small>{nom}</small>
+          </li>
+        ))}
+      </ol>
+      {test.passe_reussie !== undefined && <p>{test.passe_reussie ? t("Passe réussie, dans la porte") : t("Passe à côté de la porte")}</p>}
+      {test.tirs && (
+        <>
+          <p>{pl(test.tirs[0].points, "Tir : {0} point sur 3", "Tir : {0} points sur 3")}{t(", {0} km/h en moyenne", nombre(test.tirs[0].vitesse_m_s * 3.6, 0))}</p>
+          <But tirs={test.tirs} />
+        </>
+      )}
+    </section>
+  );
+}
+
 function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
   const points = mesures.find((mesure) => mesure.cle === "points")?.valeur ?? 0;
   const cadres = tirs.filter((tir) => tir.points > 0).length;
@@ -172,24 +206,31 @@ function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
         <small> / 9</small>
       </p>
       <p>{pl(cadres, "{0} tir cadré", "{0} tirs cadrés")}{vitesse !== null && t(", {0} km/h en moyenne", nombre(vitesse * 3.6, 0))}</p>
-      <svg className="but" viewBox="0 0 330 150" role="img" aria-label={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
-        {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
-          <line key={x} x1={165 + x * 110} x2={165 + x * 110} y1="50" y2="127" className="zone" />
-        ))}
-        <path d="M55 128V48H275V128" className="poteaux" />
-        <line x1="8" x2="322" y1="128" y2="128" className="sol" />
-        {tirs.map((tir, i) => (
-          <g key={i} transform={`translate(${165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} ${Math.max(14, 128 - tir.z * 80)})`}>
-            <circle r="12" className={tir.points ? "arrivee" : "arrivee dehors"} />
-            <text y="5">{tir.points}</text>
-          </g>
-        ))}
-      </svg>
+      <But tirs={tirs} />
     </section>
   );
 }
 
 /** La course sur sa ligne de plots : le temps de passage à chaque distance. */
+/** Le but et l'arrivée de chaque tir, avec ses points. */
+function But({ tirs }: { tirs: Tir[] }) {
+  return (
+    <svg className="but" viewBox="0 0 330 150" role="img" aria-label={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
+      {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
+        <line key={x} x1={165 + x * 110} x2={165 + x * 110} y1="50" y2="127" className="zone" />
+      ))}
+      <path d="M55 128V48H275V128" className="poteaux" />
+      <line x1="8" x2="322" y1="128" y2="128" className="sol" />
+      {tirs.map((tir, i) => (
+        <g key={i} transform={`translate(${165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} ${Math.max(14, 128 - tir.z * 80)})`}>
+          <circle r="12" className={tir.points ? "arrivee" : "arrivee dehors"} />
+          <text y="5">{tir.points}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");

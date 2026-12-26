@@ -60,6 +60,8 @@ class View:
     distance: float
     corners: np.ndarray
     error_m: float  # désaccord entre les points placés et les mesures attendues
+    slowest: float = SLOWEST
+    aside: float = 1.0  # départs admis de part et d'autre du but, en mètres
 
     def depth(self, points):
         return np.asarray(points, float) @ self.matrix[2, :3] + self.matrix[2, 3]
@@ -68,6 +70,22 @@ class View:
         points = np.asarray(points, float)
         seen = points @ self.matrix[:2, :3].T + self.matrix[:2, 3]
         return seen / self.depth(points)[..., None]
+
+    def ground(self, pixel) -> np.ndarray:
+        """Point du sol (x, y) vu à cet endroit de l'image."""
+        spot = np.linalg.solve(self.matrix[:, [0, 1, 3]], [*pixel, 1.0])
+        return spot[:2] / spot[2]
+
+    def facing(self, left, right, origin, slowest: float) -> "View":
+        """La même caméra, avec un autre but : entre deux points du sol, visé depuis `origin`."""
+        left, right, origin = (np.asarray(point, float) for point in (left, right, origin))
+        middle, along = (left + right) / 2, right - left
+        back = np.array([-along[1], along[0]]) / np.linalg.norm(along)
+        back = back if back @ (origin - middle) > 0 else -back
+        change = np.eye(4)
+        change[:2, 0], change[:2, 1], change[:2, 3] = (back[1], -back[0]), back, middle
+        return replace(self, matrix=self.matrix @ change, goal=(float(np.linalg.norm(along)), 1.0),
+                       distance=float(back @ (origin - middle)), slowest=slowest, aside=4.0)
 
     def place(self, pixels, sizes) -> np.ndarray:
         """Position approximative d'un ballon, d'après son diamètre dans l'image."""
@@ -216,7 +234,7 @@ def _fit(view: View, times: np.ndarray, seen: np.ndarray, start: float, gravity:
                        (1 + REBOUND) * gravity * bounce * heavy * 0.3])
     answer = np.linalg.lstsq(np.vstack(rows), np.concatenate(values), rcond=None)[0]
     place, speed, lift = answer[:3], answer[3:6], float(answer[6]) if bounce > 0 else 0.0
-    if not SLOWEST < -speed[1] < FASTEST or lift < 0 or lift > 12:
+    if not view.slowest < -speed[1] < FASTEST or lift < 0 or lift > 12:
         return None
     # Passage de la ligne : place + vitesse x (t - freinage x t²) = 0.
     reach = -place[1] / speed[1]
@@ -236,12 +254,12 @@ def _gaps(view: View, shot: Shot, times: np.ndarray, seen: np.ndarray) -> np.nda
     return np.where((share > 0.55) & (share < 1.6) & np.isfinite(gap), gap, np.inf)
 
 
-def _follow(view: View, times: np.ndarray, seen: np.ndarray, first: int, second: int) -> Shot | None:
+def _follow(view: View, times: np.ndarray, seen: np.ndarray, first: int, second: int, rolling: bool) -> Shot | None:
     """Trajectoire amorcée par deux ballons vus, puis étendue de proche en proche jusqu'à la ligne de but."""
     start, points = times[first], view.place(seen[[first, second], :2], seen[[first, second], 2])
     lapse = times[second] - start
     speed = (points[1] - points[0]) / lapse
-    if not 0.8 * SLOWEST < -speed[1] < 1.3 * FASTEST or abs(speed[0]) > 0.8 * abs(speed[1])\
+    if not 0.8 * view.slowest < -speed[1] < 1.3 * FASTEST or abs(speed[0]) > 0.8 * abs(speed[1])\
             or not -0.5 < points[0][2] < view.goal[1] + 1:
         return None
     shot = Shot(start, start - points[0][1] / speed[1], points[0], speed, 0.0, 0.0, 0.0, 0.0, 0, np.inf)
@@ -259,8 +277,8 @@ def _follow(view: View, times: np.ndarray, seen: np.ndarray, first: int, second:
         if len(kept) < 4:
             return None
         options, slowing = [], DRAG / 2 * float(np.linalg.norm(shot.speed)) if best else 0.0
-        choices = [(0.0, 0.0), (GRAVITY, 0.0)]
-        if len(kept) >= MIN_SEEN:
+        choices = [(0.0, 0.0)] if rolling else [(0.0, 0.0), (GRAVITY, 0.0)]
+        if len(kept) >= MIN_SEEN and not rolling:
             choices += [(GRAVITY, bounce) for bounce in np.linspace(0.1, 0.95, 9) * (times[kept[-1]] - start)]
             free = _fit(view, times[kept], seen[kept], start, GRAVITY, 0.0, slowing)
             if free and (rise := free.speed[2] ** 2 + 2 * GRAVITY * (free.place[2] - BALL_M / 2)) > 0:
@@ -281,8 +299,8 @@ def _follow(view: View, times: np.ndarray, seen: np.ndarray, first: int, second:
         until += 0.05
 
 
-def find_shots(times: np.ndarray, spots: list[np.ndarray], view: View) -> list[Shot]:
-    """`spots` : pour chaque image, ce qui a bougé (voir `moving_blobs`)."""
+def find_shots(times: np.ndarray, spots: list[np.ndarray], view: View, rolling: bool = False) -> list[Shot]:
+    """`spots` : pour chaque image, ce qui a bougé (voir `moving_blobs`). `rolling` : seulement les ballons au sol."""
     when = np.concatenate([np.full(len(found), time) for time, found in zip(times, spots, strict=True)])
     seen = np.concatenate([*spots, np.empty((0, 3))])
     if not len(seen):
@@ -290,7 +308,7 @@ def find_shots(times: np.ndarray, spots: list[np.ndarray], view: View) -> list[S
     # Le joueur cache souvent le ballon à la frappe : un tir peut n'apparaître qu'en route.
     places = view.place(seen[:, :2], seen[:, 2])
     starts = np.flatnonzero((places[:, 1] > 0.4 * view.distance) & (places[:, 1] < 1.25 * view.distance + 2)
-                            & (np.abs(places[:, 0]) < view.goal[0] / 2 + 1))
+                            & (np.abs(places[:, 0]) < view.goal[0] / 2 + view.aside))
     found, clear = [], []
     for first in starts:
         if any(shot.start + 0.05 < when[first] < shot.end for shot in clear):
@@ -298,9 +316,9 @@ def find_shots(times: np.ndarray, spots: list[np.ndarray], view: View) -> list[S
         later = np.flatnonzero((when > when[first] + 0.045) & (when < when[first] + 0.12))
         pace = (places[later] - places[first]) / (when[later] - when[first])[:, None]
         forward = -pace[:, 1]
-        for second in later[(forward > 0.8 * SLOWEST) & (forward < 1.3 * FASTEST) & (np.abs(pace[:, 0]) < 0.8 * forward)]:
-            shot = _follow(view, when, seen, first, second)
-            if shot is None or shot.error > TOLERANCE_M / 1.5 or not SLOWEST < shot.mean_speed < FASTEST:
+        for second in later[(forward > 0.8 * view.slowest) & (forward < 1.3 * FASTEST) & (np.abs(pace[:, 0]) < 0.8 * forward)]:
+            shot = _follow(view, when, seen, first, second, rolling)
+            if shot is None or shot.error > TOLERANCE_M / 1.5 or not view.slowest < shot.mean_speed < FASTEST:
                 continue
             if shot.at(np.linspace(shot.start, shot.end, 30))[:, 2].min() < -0.3:
                 continue

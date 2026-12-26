@@ -106,6 +106,11 @@ conduite, technique et passe ; puis un septième, le tir. Calcul et barème dans
   but se placent à la main. But de foot à 8 (6 × 2,1 m) à 8, 10 et 12 m en U8-U9, U10-U11 et U12-U13 ; but de foot à 11
   (7,32 × 2,44 m) à 16 m en U14-U15. Distances et points par zone à valider par un éducateur. Une mauvaise distance de tir ne se
   voit presque pas à l'analyse ; un but d'une autre taille, oui. Note : précision 70 %, vitesse 30 %, barème estimé.
+- Parcours complet : un téléphone 12 m derrière la marque de tir, 3 m à gauche, à 1,7 m de haut au moins (2,5 m : profondeur presque
+  deux fois plus précise). Slalom de 5 plots tous les 2 m, 2 m derrière la marque, centré sur le but ; porte de 1,5 m, 6 m devant
+  le premier plot. Sprint sans ballon côté but, slalom retour avec ballon, passe dans la porte, tir d'un second ballon. Chrono du
+  premier mouvement à la frappe du tir ; +1 s par plot déplacé, +2 s si la passe manque la porte, +1 s par point de tir manquant
+  sur 3. Neuf repères placés à la main. Barème estimé.
 - Jonglage : sans plots. Téléphone à 4 m, à hauteur de hanche, joueur de profil et visible en entier, 1 m libre autour.
   Ballon lâché des mains au bip ; 30 s comptées depuis la première touche. Ballon tombé : repris à la main, la série repart
   de zéro. Toute touche compte (pied, cuisse, tête) ; le pied utilisé n'est pas encore reconnu.

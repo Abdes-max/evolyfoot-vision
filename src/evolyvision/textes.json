@@ -171,5 +171,21 @@
   "Aucun tir reconnu : but entier et marque de tir visibles, téléphone fixe derrière le joueur.": ["No shot recognised: whole goal and shooting mark visible, phone fixed behind the player.", "Ningún tiro reconocido: portería entera y marca de tiro visibles, teléfono fijo detrás del jugador.", "Kein Schuss erkannt: ganzes Tor und Schussmarke sichtbar, Handy fest hinter dem Spieler."],
   "Les repères ne correspondent pas aux mesures du but et à la distance de tir.": ["The markers do not match the goal size and the shooting distance.", "Las marcas no corresponden a las medidas de la portería ni a la distancia de tiro.", "Die Markierungen passen nicht zu den Tormaßen und zur Schussentfernung."],
   "Nombre de tirs reconnus : {0} au lieu de {1}.": ["Shots recognised: {0} instead of {1}.", "Tiros reconocidos: {0} en lugar de {1}.", "Erkannte Schüsse: {0} statt {1}."],
-  "Vidéo à {0} images/s : filmer à 60 pour une vitesse fiable.": ["Video at {0} frames/s: film at 60 for a reliable speed.", "Vídeo a {0} imágenes/s: grabar a 60 para una velocidad fiable.", "Video mit {0} Bildern/s: mit 60 filmen, damit das Tempo stimmt."]
+  "Vidéo à {0} images/s : filmer à 60 pour une vitesse fiable.": ["Video at {0} frames/s: film at 60 for a reliable speed.", "Vídeo a {0} imágenes/s: grabar a 60 para una velocidad fiable.", "Video mit {0} Bildern/s: mit 60 filmen, damit das Tempo stimmt."],
+  "Passe non reconnue : au sol, vers la porte, sans personne devant.": ["Pass not recognised: along the ground, towards the gate, with nobody in front.", "Pase no reconocido: raso, hacia la puerta, sin nadie delante.", "Pass nicht erkannt: flach, zum Hütchentor, ohne jemanden davor."],
+  "Tir non reconnu : ballon posé sur la marque, but entier visible.": ["Shot not recognised: ball on the mark, whole goal visible.", "Tiro no reconocido: balón sobre la marca, portería entera visible.", "Schuss nicht erkannt: Ball auf der Marke, ganzes Tor sichtbar."],
+  "Les repères du parcours sont incomplets.": ["The circuit markers are incomplete.", "Las marcas del circuito están incompletas.", "Die Markierungen des Parcours sind unvollständig."],
+  "Les repères du parcours sont mal placés : la porte de passe est trop près du slalom.": ["The circuit markers are misplaced: the passing gate is too close to the slalom.", "Las marcas del circuito están mal colocadas: la puerta de pase está demasiado cerca del eslalon.", "Die Markierungen des Parcours sind falsch gesetzt: Das Passtor ist zu nah am Slalom."],
+  "Les repères du parcours sont mal placés : premier et dernier plots du slalom, à 8 m l'un de l'autre.": ["The circuit markers are misplaced: first and last slalom cones, 8 m apart.", "Las marcas del circuito están mal colocadas: primer y último cono del eslalon, a 8 m uno del otro.", "Die Markierungen des Parcours sind falsch gesetzt: erstes und letztes Slalomhütchen, 8 m voneinander entfernt."],
+  "Temps du parcours, pénalités comprises": ["Circuit time, penalties included", "Tiempo del circuito, penalizaciones incluidas", "Parcourszeit inklusive Strafzeit"],
+  "Chrono du parcours": ["Circuit clock", "Crono del circuito", "Laufzeit des Parcours"],
+  "Pénalités": ["Penalties", "Penalizaciones", "Strafzeit"],
+  "Étape 1, sprint": ["Stage 1, sprint", "Etapa 1, sprint", "Abschnitt 1, Sprint"],
+  "Étape 2, slalom": ["Stage 2, slalom", "Etapa 2, eslalon", "Abschnitt 2, Slalom"],
+  "Étape 3, passe": ["Stage 3, pass", "Etapa 3, pase", "Abschnitt 3, Pass"],
+  "Étape 4, tir": ["Stage 4, shot", "Etapa 4, tiro", "Abschnitt 4, Schuss"],
+  "Refaire chaque étape seule, puis les enchaîner deux par deux.": ["Repeat each stage alone, then link them two by two.", "Repetir cada etapa sola y luego enlazarlas de dos en dos.", "Jeden Abschnitt einzeln wiederholen, dann je zwei verbinden."],
+  "Sprint": ["Sprint", "Sprint", "Sprint"],
+  "Slalom": ["Slalom", "Eslalon", "Slalom"],
+  "Parcours": ["Circuit", "Circuito", "Parcours"]
 }

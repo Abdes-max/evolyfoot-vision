@@ -21,7 +21,7 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
       )}
       <section className="carte">
         <h2>{t("Avant de filmer")}</h2>
-        {reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}
@@ -189,6 +189,29 @@ function TerrainPasses() {
 }
 
 /** Le tir vu de dessus : le but en haut, le téléphone derrière la ligne, sur le côté. */
+function TerrainParcours() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 350" role="img" aria-label={t("But en haut, porte de passe à gauche, slalom de 5 plots derrière la marque de tir ; téléphone 12 m derrière la marque et 3 m sur la gauche")}>
+      <path d="M133 312 L20 20 H310 Z" className="champ" />
+      <path d="M133 14V26H217V14" fill="none" className="ligne" strokeWidth="4" />
+      <text x="175" y="20">{t("but")}</text>
+      {[[94, 108], [115, 108], [119, 186], [147, 186], [175, 186], [203, 186], [231, 186]].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="4" className="plot" />
+      ))}
+      <path d="M108 194H240m-8-5 8 5-8 5M246 184Q230 168 217 186T189 186T161 186T133 186T110 178M107 172L105 90m-5 9 5-9 6 8M175 156L214 36m-9 6 9-6 2 10" fill="none" className="ligne pointille" />
+      <text x="62" y="112">{t("porte")}</text>
+      <circle cx="175" cy="160" r="4" className="telephone" />
+      <text x="216" y="160">{t("marque")}</text>
+      <circle cx="103" cy="194" r="7" className="telephone" />
+      <text x="66" y="199">{t("joueur")}</text>
+      <line x1="185" y1="206" x2="185" y2="314" className="cote" />
+      <text x="206" y="264">12 m</text>
+      <rect x="117" y="312" width="32" height="8" rx="2" className="telephone" />
+      <text x="133" y="340">{t("téléphone")}</text>
+    </svg>
+  );
+}
+
 function TerrainTir() {
   return (
     <svg className="terrain" viewBox="0 0 330 270" role="img" aria-label={t("But en haut, ligne de tir avec 3 ballons ; téléphone 5 m derrière la ligne et 3 m sur le côté")}>

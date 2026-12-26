@@ -69,6 +69,9 @@
 - Slalom passé en aller-retour. Sur 7 passages de synthèse, erreur maximale de 0,06 s.
 - Tir (`shot.py`), 7e axe : 3 exercices de 3 tirs. Sur 15 tirs de synthèse (ballon flou, air, rebonds, joueur devant), arrivée à
   13 cm près et vitesse à 6 % près ; aucun vrai tir analysé.
+- Parcours complet (`circuit.py`), noté entièrement par l'application, passe et tir compris (décision de l'utilisateur, 26 décembre
+  2026). Quatre scènes de synthèse : passe et points du tir justes, total à 0,1 s près, limite entre sprint et slalom à 0,2 s
+  près ; aucune vraie vidéo analysée. Sa note reste à côté de la toile.
 
 ## Pas encore vérifié
 
@@ -89,9 +92,7 @@
 - Notes sur 100 : remplacer le barème provisoire par des repères tirés de vrais tests, et faire valider les estimations par un
   éducateur. Pas encore possible : changer la catégorie d'un joueur d'une saison à l'autre.
 - Tir : vraie vidéo de 5 à 10 tirs (protocole du cadrage) pour vérifier la reconnaissance du ballon devant un vrai filet.
-- Parcours complet en un seul atelier (demande de l'utilisateur, 26 décembre 2026) : sprint, slalom, passe et tir enchaînés. La passe
-  et le tir sont notés par l'application, pas par l'éducateur (sa décision). Piste : un téléphone derrière le parcours, face au but ;
-  la passe doit traverser une porte de 2 plots.
+- Parcours complet : une vraie vidéo filmée selon le protocole du cadrage, puis barème et pénalités à valider par un éducateur.
 - Matchs, par étapes : courtes séquences avec un joueur suivi et les 4 coins du terrain marqués, puis match entier (carte graphique
   louée, payante : à décider). Il faut 5 min d'un vrai match filmé de haut, téléphone fixe.
 

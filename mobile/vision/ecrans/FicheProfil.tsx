@@ -5,7 +5,7 @@ import type { Axe, Profil } from "../api";
 import { pl, t } from "../langue";
 import { contour, COURBE, hauteur, point, signe, surface, TOILE, tracer } from "../profil";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Carte, dateCourte, Texte } from "../ui";
+import { Barre, Carte, dateCourte, nombre, Texte } from "../ui";
 
 const AVANT = "#c4b5fd";
 const Ecart = ({ valeur }: { valeur: number }) => (
@@ -51,6 +51,7 @@ export function FicheProfil({ profil, tester }: { profil: Profil; tester: (exerc
             </View>
           ))}
         </View>
+        {profil.parcours ? <Texte>{t("Parcours complet : {0} / 100, en {1} s.", profil.parcours.note, nombre(profil.parcours.temps_s))}{profil.parcours.precedente === null ? "" : ` (${signe(profil.parcours.note - profil.parcours.precedente)})`}</Texte> : null}
         {profil.pieds ? <Texte>{t("Tir : {0} du pied fort, {1} du pied faible.", profil.pieds.fort, profil.pieds.faible)}</Texte> : null}
         <Texte note>
           {t("Barème provisoire, par catégorie d'âge. Vitesse et accélération : d'après les tests du programme allemand des jeunes talents. Les autres axes sont estimés, en attendant assez de vrais tests.")}

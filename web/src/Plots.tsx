@@ -4,9 +4,11 @@ import { t } from "./langue";
 
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
 let derniers: { cle: string; plots: Point[]; w: number; h: number } | undefined;
-/** Bas gauche, haut gauche, haut droit, bas droit, puis la marque de tir devant le but. */
-export const butEnOrdre = ([bg, hg, hd, bd, marque]: Point[]) =>
-  bg[0] < bd[0] && hg[0] < hd[0] && hg[1] < bg[1] && hd[1] < bd[1] && marque[1] > Math.max(bg[1], bd[1]);
+/** Bas gauche, haut gauche, haut droit, bas droit, puis la marque de tir devant le but. Parcours : puis la porte et les bouts du slalom, plus près. */
+export const butEnOrdre = ([bg, hg, hd, bd, marque, ...parcours]: Point[]) =>
+  bg[0] < bd[0] && hg[0] < hd[0] && hg[1] < bg[1] && hd[1] < bd[1] && marque[1] > Math.max(bg[1], bd[1]) && (!parcours.length || parcoursEnOrdre(parcours));
+const parcoursEnOrdre = ([gauche, droite, premier, dernier]: Point[]) =>
+  gauche[0] < droite[0] && premier[0] < dernier[0] && Math.min(premier[1], dernier[1]) > Math.max(gauche[1], droite[1]);
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
 
 /** Pointage des plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
@@ -56,9 +58,9 @@ export function Plots({ image, metres, reperes, valider, occupe }: { image: stri
   if (cassee) return <p role="alert">{t("L'image de la vidéo ne s'affiche pas. Recharge la page.")}</p>;
   return (
     <section className="carte">
-      <h2>{reperes ? t("Place le but et la marque de tir") : t("Place les {0} plots", metres.length)}</h2>
+      <h2>{reperes ? (reperes.length > 5 ? t("Place les {0} repères", reperes.length) : t("Place le but et la marque de tir")) : t("Place les {0} plots", metres.length)}</h2>
       <p role="status">
-        {suivant === -1 ? (reperes ? t("Vérifie chaque repère dans la loupe, puis lance l'analyse.") : t("Vérifie chaque plot dans la loupe, puis lance l'analyse.")) : reperes ? (suivant < 4 ? t("Touche le coin du but : {0}.", noms[suivant]) : t("Touche la marque de tir, au sol.")) : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
+        {suivant === -1 ? (reperes ? t("Vérifie chaque repère dans la loupe, puis lance l'analyse.") : t("Vérifie chaque plot dans la loupe, puis lance l'analyse.")) : reperes ? (suivant < 4 ? t("Touche le coin du but : {0}.", noms[suivant]) : suivant === 4 ? t("Touche la marque de tir, au sol.") : t("Touche la base du repère : {0}.", noms[suivant])) : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
       </p>
       <div className="cadre" onPointerDown={surImage}>
         <img
@@ -120,7 +122,7 @@ export function Plots({ image, metres, reperes, valider, occupe }: { image: stri
       )}
       {!ordre && (
         <p className="erreur" role="alert">
-          {reperes ? t("Ces repères ne forment pas un but avec la marque devant. Corrige celui qui est mal placé.") : t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))}
+          {reperes ? (reperes.length > 5 ? t("Ces repères ne suivent pas le plan du parcours. Corrige celui qui est mal placé.") : t("Ces repères ne forment pas un but avec la marque devant. Corrige celui qui est mal placé.")) : t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))}
         </p>
       )}
       <button className="principal" disabled={places.length < noms.length || !ordre || occupe} onClick={() => {

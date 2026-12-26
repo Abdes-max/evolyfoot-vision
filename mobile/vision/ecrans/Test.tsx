@@ -34,7 +34,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
         <Erreur texte={`${t("Analyse refusée.")} ${test.erreur}\n\n${reperes ? t("Place les repères ci-dessous, ou filme un nouveau passage.") : metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}`} />
       ) : null}
       {test.etape === "plots" ? (
-        <Texte note>{reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
+        <Texte note>{reperes && reperes.length > 5 ? t("Place le but, la marque de tir, la porte et les bouts du slalom. Ta position sera reprise pour les vidéos suivantes.") : reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
       ) : null}
       {refus ? <Erreur texte={refus} /> : null}
       {test.taille_image ? (
@@ -108,7 +108,7 @@ function Resultat({ test }: { test: Test }) {
           )}
         </View>
       ) : null}
-      {test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
       {familles.map((famille) => (
         <Carte key={famille} titre={famille}>
           {mesures
@@ -118,13 +118,13 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} />
+      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"} />
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id, etat, metres, passes, tirs }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean }) {
+function VideoAnnotee({ id, etat, metres, passes, tirs, parcours }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
@@ -137,7 +137,9 @@ function VideoAnnotee({ id, etat, metres, passes, tirs }: { id: string; etat: Te
         <Texte>{etat === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</Texte>
       )}
       <Texte note>
-        {tirs
+        {parcours
+          ? t("Le cadre blanc doit suivre le but, et les traits blancs, les 5 plots du slalom. Sinon, supprime ce test et refilme.")
+          : tirs
           ? t("Le cadre blanc doit suivre le but, et chaque trait, un tir. Sinon, supprime ce test et refilme.")
           : metres.length
           ? t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(metres))
@@ -150,6 +152,36 @@ function VideoAnnotee({ id, etat, metres, passes, tirs }: { id: string; etat: Te
 }
 
 /** Le but vu par le tireur, avec l'arrivée de chaque tir. */
+/** Temps avec pénalités, étapes, passe et tir du parcours complet. */
+function Parcours({ test }: { test: Test }) {
+  const valeur = (cle: Mesure["cle"]) => test.mesures!.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const total = valeur("parcours_s");
+  const etapes: [string, number | null][] = [[t("Sprint"), valeur("etape_sprint_s")], [t("Slalom"), valeur("etape_slalom_s")], [t("Passe"), valeur("etape_passe_s")], [t("Tir"), valeur("etape_tir_s")]];
+  const gris = { color: colors.muted, fontSize: 15 };
+  return (
+    <View style={styles.course}>
+      <Text style={styles.chrono}>{total === null ? "–" : `${nombre(total)} s`}</Text>
+      <Text style={gris}>{total === null ? t("Temps incomplet : la passe ou le tir n'a pas été reconnu.") : t("Chrono {0} s, pénalités {1} s", nombre(valeur("chrono_s")!), nombre(valeur("penalites_s")!, 0))}</Text>
+      <View style={styles.ligne}>
+        {etapes.map(([nom, temps]) => (
+          <View key={nom} style={{ alignItems: "center", gap: 2 }}>
+            <View style={styles.cone} />
+            <Text style={styles.fort}>{temps === null ? "–" : nombre(temps)}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{nom}</Text>
+          </View>
+        ))}
+      </View>
+      {test.passe_reussie === undefined ? null : <Text style={gris}>{test.passe_reussie ? t("Passe réussie, dans la porte") : t("Passe à côté de la porte")}</Text>}
+      {test.tirs ? (
+        <>
+          <Text style={gris}>{pl(test.tirs[0].points, "Tir : {0} point sur 3", "Tir : {0} points sur 3")}{t(", {0} km/h en moyenne", nombre(test.tirs[0].vitesse_m_s * 3.6, 0))}</Text>
+          <But tirs={test.tirs} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
   const points = mesures.find((mesure) => mesure.cle === "points")?.valeur ?? 0;
   const cadres = tirs.filter((tir) => tir.points > 0).length;
@@ -161,23 +193,30 @@ function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
         {pl(cadres, "{0} tir cadré", "{0} tirs cadrés")}
         {vitesse === null ? "" : t(", {0} km/h en moyenne", nombre(vitesse * 3.6, 0))}
       </Text>
-      <View accessible accessibilityRole="image" accessibilityLabel={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
-        <Svg viewBox="0 0 330 150" style={{ width: "100%", aspectRatio: 330 / 150, maxHeight: 220 }}>
-          {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
-            <Line key={x} x1={165 + x * 110} x2={165 + x * 110} y1={50} y2={127} stroke={colors.muted} strokeDasharray="4 4" />
-          ))}
-          <Path d="M55 128V48H275V128" fill="none" stroke={colors.ink} strokeWidth={5} />
-          <Line x1={8} x2={322} y1={128} y2={128} stroke={colors.muted} />
-          {tirs.map((tir, i) => (
-            <G key={i} x={165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} y={Math.max(14, 128 - tir.z * 80)}>
-              <Circle r={12} fill={tir.points ? colors.success : colors.warn} />
-              <SvgText y={5} fill="#1a0b2e" fontSize={14} fontWeight="700" textAnchor="middle">
-                {tir.points}
-              </SvgText>
-            </G>
-          ))}
-        </Svg>
-      </View>
+      <But tirs={tirs} />
+    </View>
+  );
+}
+
+/** Le but et l'arrivée de chaque tir, avec ses points. */
+function But({ tirs }: { tirs: Tir[] }) {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
+      <Svg viewBox="0 0 330 150" style={{ width: "100%", aspectRatio: 330 / 150, maxHeight: 220 }}>
+        {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
+          <Line key={x} x1={165 + x * 110} x2={165 + x * 110} y1={50} y2={127} stroke={colors.muted} strokeDasharray="4 4" />
+        ))}
+        <Path d="M55 128V48H275V128" fill="none" stroke={colors.ink} strokeWidth={5} />
+        <Line x1={8} x2={322} y1={128} y2={128} stroke={colors.muted} />
+        {tirs.map((tir, i) => (
+          <G key={i} x={165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} y={Math.max(14, 128 - tir.z * 80)}>
+            <Circle r={12} fill={tir.points ? colors.success : colors.warn} />
+            <SvgText y={5} fill="#1a0b2e" fontSize={14} fontWeight="700" textAnchor="middle">
+              {tir.points}
+            </SvgText>
+          </G>
+        ))}
+      </Svg>
     </View>
   );
 }

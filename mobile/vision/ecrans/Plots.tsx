@@ -7,9 +7,11 @@ import { t } from "../langue";
 
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
 let derniers: { cle: string; plots: Point[]; taille: string } | undefined;
-/** Bas gauche, haut gauche, haut droit, bas droit, puis la marque de tir devant le but. */
-export const butEnOrdre = ([bg, hg, hd, bd, marque]: Point[]) =>
-  bg[0] < bd[0] && hg[0] < hd[0] && hg[1] < bg[1] && hd[1] < bd[1] && marque[1] > Math.max(bg[1], bd[1]);
+/** Bas gauche, haut gauche, haut droit, bas droit, puis la marque de tir devant le but. Parcours : puis la porte et les bouts du slalom, plus près. */
+export const butEnOrdre = ([bg, hg, hd, bd, marque, ...parcours]: Point[]) =>
+  bg[0] < bd[0] && hg[0] < hd[0] && hg[1] < bg[1] && hd[1] < bd[1] && marque[1] > Math.max(bg[1], bd[1]) && (!parcours.length || parcoursEnOrdre(parcours));
+const parcoursEnOrdre = ([gauche, droite, premier, dernier]: Point[]) =>
+  gauche[0] < droite[0] && premier[0] < dernier[0] && Math.min(premier[1], dernier[1]) > Math.max(gauche[1], droite[1]);
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
 const LOUPE = 220;
 
@@ -49,11 +51,11 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
 
   if (cassee) return <Erreur texte={t("L'image de la vidéo ne s'affiche pas.")} reessayer={() => setCassee(false)} />;
   return (
-    <Carte titre={reperes ? t("Place le but et la marque de tir") : t("Place les {0} plots", metres.length)}>
+    <Carte titre={reperes ? (reperes.length > 5 ? t("Place les {0} repères", reperes.length) : t("Place le but et la marque de tir")) : t("Place les {0} plots", metres.length)}>
       <Texte>
         {suivant === -1
           ? reperes ? t("Vérifie chaque repère dans la loupe, puis lance l'analyse.") : t("Vérifie chaque plot dans la loupe, puis lance l'analyse.")
-          : reperes ? (suivant < 4 ? t("Touche le coin du but : {0}.", noms[suivant]) : t("Touche la marque de tir, au sol.")) : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
+          : reperes ? (suivant < 4 ? t("Touche le coin du but : {0}.", noms[suivant]) : suivant === 4 ? t("Touche la marque de tir, au sol.") : t("Touche la base du repère : {0}.", noms[suivant])) : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
       </Texte>
       <View
         accessible
@@ -101,7 +103,7 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
           </Texte>
         </>
       ) : null}
-      {ordre ? null : <Erreur texte={reperes ? t("Ces repères ne forment pas un but avec la marque devant. Corrige celui qui est mal placé.") : t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))} />}
+      {ordre ? null : <Erreur texte={reperes ? (reperes.length > 5 ? t("Ces repères ne suivent pas le plan du parcours. Corrige celui qui est mal placé.") : t("Ces repères ne forment pas un but avec la marque devant. Corrige celui qui est mal placé.")) : t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))} />}
       <Bouton
         genre="principal"
         libelle={t("Lancer l'analyse")}

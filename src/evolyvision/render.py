@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from .calibration import LineCalibration
+from .circuit import CircuitTrack
 from .exercises import Result
 from .juggling import DURATION_S, BallTrack, count
 from .langue import translate
@@ -90,10 +91,50 @@ def _write_shots(source: Path, target: Path, track: ShotTrack, result: Result, l
     write_video(target, frames())
 
 
-def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack,
+def _write_circuit(source: Path, target: Path, track: CircuitTrack, result: Result, language: str) -> None:
+    """Le slalom, la porte, le but, le chrono, le temps de chaque étape, la passe et le tir."""
+    start, moment, stages = result.depart_video_s, result.depart_video_s, []
+    for name, lasted in (("Sprint", result.etape_sprint_s), ("Slalom", result.etape_slalom_s),
+                         ("Passe", result.etape_passe_s), ("Tir", result.etape_tir_s)):
+        if lasted is None:
+            break
+        moment += lasted
+        stages.append((moment, f"{translate(name, language)} : {lasted:.2f} s"))
+    cones, gate = np.array(track.line.cones).astype(int), track.gate_pixels.astype(int)
+    balls = [(shot, view, good) for shots, view, good in (
+        (track.passes, track.gate, result.passe_reussie), (track.shots, track.view, any(one["points"] for one in result.tirs)))
+        for shot in shots]
+    stop = max([moment, *(shot.end for shot, _, _ in balls)]) + 2
+
+    def frames():
+        for time, image in thin(read_frames(source), STEP_S):
+            if time > stop:
+                return
+            image = image.copy()
+            cv2.polylines(image, [track.view.corners.astype(int)], True, WHITE, 2, cv2.LINE_AA)
+            for x, y in cones:
+                cv2.line(image, (x, y), (x, y - 40), WHITE, 2, cv2.LINE_AA)
+            passed = bool(track.passes) and time >= track.passes[0].end
+            cv2.line(image, gate[0], gate[1], (GREEN if result.passe_reussie else ORANGE) if passed else WHITE, 3, cv2.LINE_AA)
+            for shot, view, good in balls:
+                if shot.start <= time < shot.end + 1.5:
+                    path = view.to_pixel(shot.at(np.linspace(shot.start, min(time, shot.end), 40)))
+                    cv2.polylines(image, [path.astype(int)], False, GREEN if good else ORANGE, 3, cv2.LINE_AA)
+            _text(image, f"{min(max(0.0, time - start), moment - start):.2f} s", (30, 70), 2)
+            for row, (end, text) in enumerate(stages):
+                if time >= end:
+                    _text(image, text, (30, 125 + 45 * row), 1.1)
+            yield time, _reduced(image)
+
+    write_video(target, frames())
+
+
+def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack,
                     calibration: LineCalibration | None, result: Result, language: str = "fr") -> None:
     if isinstance(track, ShotTrack):
         return _write_shots(source, target, track, result, language)
+    if isinstance(track, CircuitTrack):
+        return _write_circuit(source, target, track, result, language)
     if isinstance(track, BallTrack | WallTrack):
         return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)

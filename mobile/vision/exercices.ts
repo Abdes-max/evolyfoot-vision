@@ -10,6 +10,7 @@ export const EXERCICES = [
   { id: "tir-fort", nom: t("Tir, pied fort"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
   { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
   { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
+  { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 
@@ -86,6 +87,23 @@ export const PASSAGES: Record<string, Reglage> = {
   "tir-fort": tir([ARRETES, t("Le joueur attend 2 s, puis tire les 3 ballons du pied fort.")]),
   "tir-faible": tir([ARRETES, t("Le joueur attend 2 s, puis tire les 3 ballons du pied faible.")]),
   "tir-conduite": tir([t("Le joueur attend 2 s, part 5 m derrière la ligne, ballon au pied, et tire avant de la dépasser. 3 passages, du pied de son choix.")]),
+  parcours: {
+    metres: [],
+    reperes: [t("bas gauche"), t("haut gauche"), t("haut droit"), t("bas droit"), t("marque de tir"), t("plot gauche de la porte"), t("plot droit de la porte"), t("premier plot du slalom"), t("dernier plot du slalom")],
+    distance: t("12 m derrière la marque de tir et 3 m sur la gauche, le plus haut possible (1,7 m au moins)"),
+    avant: 0,
+    apresBip: 32000, // tout le parcours d'un enfant lent
+    visible: t("du début à la fin"),
+    consignes: [
+      LIGNE_TIR,
+      t("Slalom : 5 plots tous les 2 m, 2 m derrière la marque de tir, du premier à gauche au dernier à droite, centrés sur le but."),
+      t("Porte de passe : 2 plots écartés de 1,5 m, 6 m devant le premier plot et juste à sa gauche."),
+      t("Un ballon à droite du dernier plot, un autre sur la marque de tir."),
+      t("Le joueur attend immobile 2 s, 1 m à gauche du premier plot, puis court sans ballon le long des plots, côté but."),
+      t("Il contourne le dernier plot, prend le ballon, revient en slalom, passe au sol dans la porte, puis court tirer le second ballon."),
+      t("Le chrono s'arrête à la frappe du tir. Pénalités : 1 s par plot déplacé, 2 s si la passe manque la porte, 1 s par point de tir manquant sur 3."),
+    ],
+  },
   "aller-retour": {
     metres: [0, 5, 10, 15],
     tutoriel: "tutoriel-aller-retour",

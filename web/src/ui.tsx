@@ -13,6 +13,7 @@ export type Resume = { valeur: string; unite: string; detail: string };
 export const plotsDeplaces = (nombre: number | null) =>
   nombre === null ? t("plots non contrôlés") : nombre === 0 ? t("aucun plot déplacé") : pl(nombre, "{0} plot déplacé", "{0} plots déplacés");
 export function resume(test: TestResume): Resume | null {
+  if (test.parcours_s != null) return { valeur: nombre(test.parcours_s), unite: "s", detail: t("pénalités comprises") };
   if (test.temps_total_s != null) return { valeur: nombre(test.temps_total_s), unite: "s", detail: t("demi-tour {0} s", nombre(test.demi_tour_s!)) };
   if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
   if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: pl(test.touches, "touche", "touches"), detail: t("série de {0}", test.serie_max) };
