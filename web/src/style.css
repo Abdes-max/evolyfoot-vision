@@ -272,3 +272,33 @@ a:hover, button:hover:not(:disabled) { filter: brightness(1.15); }
 
 .langue { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; font-weight: 600; }
 .langue select { min-height: 48px; padding: 0 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--encre); font: inherit; }
+
+/* Notes sur 100 : toile, axes, courbe. */
+.globale { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--discret); }
+.globale strong { color: var(--encre); font: 700 72px/.9 var(--titre); }
+.globale small, .axes small { font-weight: 700; font-size: 15px; }
+.toile, .courbe { display: block; width: 100%; max-width: 480px; margin: 8px auto; }
+.toile { overflow: visible; }
+.toile text, .courbe text { fill: var(--encre); font: 600 13px var(--texte); }
+.toile .vide-toile, .courbe text { fill: var(--discret); }
+.courbe text { font-size: 12px; }
+.courbe .valeur { fill: var(--encre); font: 700 17px var(--titre); }
+.fil-toile { fill: none; stroke: var(--trait); }
+.toile .avant { fill: none; stroke: #c4b5fd; stroke-width: 2; stroke-dasharray: 5 4; }
+.toile .actuel { fill: #ff70b840; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.sommet { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.ligne-courbe { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.legende-toile { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin: 0 0 12px; color: var(--discret); font-size: 14px; }
+.legende-toile span { width: 22px; border-top: 3px solid var(--accent); }
+.legende-toile .trait-avant { margin-left: 10px; border-top: 2px dashed #c4b5fd; }
+.axes li { display: grid; grid-template-columns: 124px 1fr 34px 34px; align-items: center; gap: 10px; min-height: 44px; }
+.axes li + li { border-top: 1px solid var(--trait); }
+.axes strong { font: 700 24px/1 var(--titre); text-align: right; }
+.axes a { grid-column: 2 / -1; justify-self: end; display: grid; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+.choix-axe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.choix-axe button { width: auto; min-height: 44px; padding: 6px 14px; font-size: 15px; }
+.choix-axe [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.saisons li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.saisons li + li { border-top: 1px solid var(--trait); }
+.saisons span > small { display: block; }
+.saisons .temps small { display: inline; }

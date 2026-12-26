@@ -124,14 +124,15 @@ function Terrain({ retour }: { retour: boolean }) {
   );
 }
 
-/** Trajectoire : d'un côté puis de l'autre de chaque plot. */
-const slalom = (x: (m: number) => number) => `M${x(-1)} 50 Q${x(-0.5)} 34 ${x(0)} 34 ${[2, 4, 6, 8].map((m, i) => `S${x(m - 0.7)} ${i % 2 ? 34 : 66} ${x(m)} ${i % 2 ? 34 : 66}`).join(" ")} L${x(9.6)} 50`;
+/** Trajectoire : d'un côté puis de l'autre de chaque plot, à l'aller et au retour. */
+const slalom = (x: (m: number) => number) => `M${x(-1)} 50 Q${x(-0.5)} 34 ${x(0)} 34 ${[2, 4, 6, 8].map((m, i) => `S${x(m - 0.7)} ${i % 2 ? 34 : 66} ${x(m)} ${i % 2 ? 34 : 66}`).join(" ")}` +
+  ` A16 16 0 0 1 ${x(8)} 66 ${[6, 4, 2, 0].map((m, i) => `S${x(m + 0.7)} ${i % 2 ? 66 : 34} ${x(m)} ${i % 2 ? 66 : 34}`).join(" ")} L${x(-2.3)} 66 m6 -5 l-6 5 l6 5`;
 /** Le slalom vu de dessus : 1 m = 24 unités. Le téléphone est rapproché pour tenir dans le dessin. */
 function TerrainSlalom() {
   const x = (m: number) => 69 + m * 24;
   return (
-    <svg className="terrain" viewBox="0 0 330 210" role="img" aria-label={t("5 plots tous les 2 m, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu")}>
-      <path d={`M${x(4)} 176 L${x(-2.5)} 24 H${x(10.5)} Z`} className="champ" />
+    <svg className="terrain" viewBox="0 0 330 210" role="img" aria-label={t("5 plots tous les 2 m, aller-retour, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu")}>
+      <path d={`M${x(4)} 176 L${x(-3.5)} 24 H${x(11.5)} Z`} className="champ" />
       <path d={slalom(x)} fill="none" className="ligne pointille" />
       {[0, 2, 4, 6, 8].map((m) => (
         <g key={m}>
@@ -139,7 +140,7 @@ function TerrainSlalom() {
           <text x={x(m)} y="18">{m} m</text>
         </g>
       ))}
-      <text x={x(-1) - 14} y="80">{t("départ")}</text>
+      <text x={x(-1) - 14} y="90">{t("départ")}</text>
       <line x1={x(4)} y1="84" x2={x(4)} y2="168" className="cote" />
       <text x={x(4) + 24} y="130">14 m</text>
       <rect x={x(4) - 16} y="174" width="32" height="8" rx="2" className="telephone" />

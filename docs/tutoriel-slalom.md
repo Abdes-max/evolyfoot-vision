@@ -21,12 +21,13 @@ Voix, texte exact :
    les deux mètres. Mesurez avec un mètre ruban. »
 3. Vue de dessus, téléphone sur trépied face au plot 4 m, flèche perpendiculaire marquée 14 m : « Posez le téléphone sur un trépied, à
    l'horizontale, face au plot du milieu, à environ quatorze mètres. »
-4. Écran de téléphone avec les cinq plots, un espace « 2 m » avant le premier et « 2 m » après le dernier, 1080p et 60 images/s :
-   « Filmez en mille quatre-vingts p, à soixante images par seconde. Gardez deux mètres visibles de chaque côté des plots. »
+4. Écran de téléphone avec les cinq plots, un espace « 3 m » avant le premier et « 2 m » après le dernier, 1080p et 60 images/s :
+   « Filmez en mille quatre-vingts p, à soixante images par seconde. Gardez trois mètres visibles avant le premier plot, et deux après le dernier. »
 5. Silhouette immobile 1 m avant le plot 0 m, ballon au pied, compteur « 2 s immobile », puis bip : « Le joueur attend immobile, un mètre
    avant le premier plot, ballon au pied. Lancez l'enregistrement, puis le bip. »
-6. Vue de dessus, la trajectoire passe d'un côté puis de l'autre de chaque plot et dépasse le plot 8 m : « Il passe d'un côté, puis de
-   l'autre, et dépasse le dernier plot sans ralentir. Il commence toujours du même côté. »
+6. Vue de dessus, la trajectoire passe d'un côté puis de l'autre de chaque plot, contourne le plot 8 m, revient en slalomant et dépasse
+   le plot 0 m : « Il passe d'un côté, puis de l'autre, contourne le dernier plot, revient en slalomant et dépasse le premier sans
+   ralentir. Il commence toujours du même côté. »
 7. Présentateur, trois points : « 1 seule personne », « Téléphone fixe », « Aucun plot sauté » : « Une seule personne sur le parcours, et
    si le ballon s'échappe, on recommence. C'est prêt ! »
 

@@ -29,3 +29,8 @@ class Jobs:
             except Exception:
                 log.exception("Tâche en échec")
             del task, values  # une analyse retient les positions du joueur
+            self._queue.task_done()
+
+    def wait(self) -> None:
+        """Attend la fin de tout ce qui est confié."""
+        self._queue.join()

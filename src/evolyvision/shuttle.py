@@ -62,12 +62,12 @@ def measure_shuttle(track: Track, calibration: LineCalibration) -> ShuttleResult
         erreur_plots_m=calibration.max_error_m)
 
 
-def _from_start(cones: list[tuple[float, float]], track: Track) -> list[tuple[float, float]]:
-    """Remet le plot de départ en premier : entre l'aller et le retour, le joueur est du côté du demi-tour.
+def from_start(cones: list[tuple[float, float]], track: Track) -> list[tuple[float, float]]:
+    """Aller-retour : remet le plot de départ en premier. Entre l'aller et le retour, le joueur est du côté du demi-tour.
 
     L'aller et le retour sont les deux traversées les plus rapprochées : rejoindre le départ est suivi d'une attente.
     """
-    left, right = cones[1][0], cones[2][0]
+    left, right = cones[1][0], cones[-2][0]
     sides = [(time, x > right) for time, x in zip(track.times, track.torso_x, strict=True) if not left <= x <= right]
     crossings = [(time, side) for (_, before), (time, side) in zip(sides, sides[1:], strict=False) if side != before]
     if len(crossings) < 2:
@@ -79,5 +79,5 @@ def _from_start(cones: list[tuple[float, float]], track: Track) -> list[tuple[fl
 def analyse_shuttle(path: Path, cones: list[tuple[float, float]] | None = None, beep_distance_m: float = 0.0,
                     placed: list[tuple[float, float]] | None = None):
     """Le chrono part au premier mouvement : le bip, s'il y en a un, ne sert qu'à lancer le joueur."""
-    track, calibration = follow(path, cones, _from_start, placed)
+    track, calibration = follow(path, cones, from_start, placed)
     return measure_shuttle(track, calibration), track, calibration

@@ -4,6 +4,7 @@ import { EXERCICES, exercice } from "./exercices";
 import { useRafraichir } from "./suivi";
 import { date, doute, Erreur, kmh, nombre, Page, resume, Supprimer, texteErreur, useData } from "./ui";
 import { REGION, t } from "./langue";
+import { FicheProfil } from "./FicheProfil";
 
 export function Joueurs({ ajouter }: { ajouter: boolean }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
@@ -104,6 +105,7 @@ export function PageJoueur({ id }: { id: string }) {
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
         {t("Filmer un test")}
       </a>
+      {joueur.profil && <FicheProfil profil={joueur.profil} joueurId={id} />}
       {fiables.map((tests) => tests.length > 1 && <Progression key={tests[0].exercice} tests={tests} />)}
       {joueur.tests.length === 0 ? (
         <p className="vide">{t("Aucun test. Le premier servira de point de départ.")}</p>

@@ -38,7 +38,7 @@ def blocking_alerts(result: Result) -> list[str]:
 
 
 # Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
-REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "avoir bougé")
+REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé")
 
 
 def confidence(result: Result) -> str:

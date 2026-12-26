@@ -23,7 +23,8 @@ class ConesNotFound(VideoError):
 @dataclass(frozen=True)
 class SprintResult:
     famille: ClassVar[str] = "Vitesse"
-    familles: ClassVar[dict[str, str]] = {"reaction_s": "Agilité"}  # mesures d'une autre famille
+    familles: ClassVar[dict[str, str]] = {  # mesures d'une autre famille
+        "temps_10m_s": "Accélération", "vitesse_depart_m_s": "Accélération", "reaction_s": "Agilité"}
 
     statut: str  # « ok » ou « a_verifier »
     alertes: list[str]

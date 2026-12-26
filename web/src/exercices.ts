@@ -24,12 +24,12 @@ export const PASSAGES: Record<string, Reglage> = {
   slalom: {
     metres: [0, 2, 4, 6, 8],
     avant: 5.5, // plots au milieu de l'image
-    apresBip: 18000, // 9 m de slalom d'un enfant lent
-    visible: t("du départ jusqu'après le dernier plot"),
+    apresBip: 34000, // 18 m de slalom d'un enfant lent
+    visible: t("du départ jusqu'au retour au premier plot"),
     consignes: [
-      t("Les 5 plots, 2 m avant le premier et 2 m après le dernier sont visibles."),
+      t("Les 5 plots, 3 m avant le premier et 2 m après le dernier sont visibles."),
       t("Le joueur attend immobile 2 s, 1 m avant le premier plot, ballon au pied, et part au bip."),
-      t("Il passe d'un côté puis de l'autre de chaque plot et dépasse le dernier sans ralentir."),
+      t("Il passe d'un côté puis de l'autre de chaque plot, contourne le dernier, revient en slalomant et dépasse le premier sans ralentir."),
       t("Il commence toujours du même côté : c'est nécessaire pour comparer deux tests."),
       t("Si le ballon s'échappe ou si un plot est sauté, refais le passage : l'analyse ne le voit pas."),
     ],

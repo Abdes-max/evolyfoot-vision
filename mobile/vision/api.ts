@@ -8,7 +8,18 @@ export type Evolution = "progrès" | "recul" | "stable";
 /** « sur » : rien n'a gêné la lecture de la vidéo. */
 export type Confiance = "sur" | "a_verifier" | "a_refaire";
 export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null };
-export type JoueurDetail = Joueur & { tests: TestResume[] };
+/** Notes sur 100, calculées par le serveur. Un axe jamais mesuré vaut `null`. */
+export type Axe = { id: string; libelle: string; exercice: string; note: number | null; precedente: number | null };
+export type Profil = {
+  note: number | null;
+  note_precedente: number | null;
+  axes_requis: number;
+  axes: Axe[];
+  courbe: { date: string; note: number | null; notes: Record<string, number | null> }[];
+  saisons: { saison: string; tests: number; note: number | null; ecart: number | null }[];
+  priorite: { axe: string; conseil: string; exercices: string[] } | null;
+};
+export type JoueurDetail = Joueur & { tests: TestResume[]; profil?: Profil };
 /** `evolution` : vitesse maximale du dernier sprint fiable, comparée au précédent. */
 export type JoueurListe = JoueurDetail & {
   dernier_test: TestResume | null;

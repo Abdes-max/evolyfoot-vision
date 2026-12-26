@@ -153,22 +153,24 @@ class Shuttle(Scene):
 
 
 @dataclass
-class Slalom(Scene):
-    """Slalom : le joueur part 1 m avant le premier plot et passe d'un côté puis de l'autre des suivants."""
+class Slalom(Shuttle):
+    """Slalom aller-retour : départ 1 m avant le premier plot, demi-tour derrière le dernier, d'un côté puis de l'autre."""
 
     top_speed: float = 2.5
-    tau: float = 0.5
+    turn: float = 9.6  # depuis le départ : 60 cm après le dernier plot
     marks: tuple = (0, 2, 4, 6, 8)
     center: float = 4.0
-    distance: float = 14.0
-    knocked: int | None = None  # plot déplacé de 40 cm au passage du joueur
+    knocked: int | None = None  # plot déplacé de 40 cm au premier passage du joueur
 
     def position(self, time):
         return super().position(time) - 1
 
+    def split(self, meters: float, back: bool = False) -> float:
+        return super().split(meters + 1, back)
+
     @property
     def finish(self) -> float:
-        return self.split(8) + 0.5  # filmé un peu après le dernier plot
+        return self.split(0, back=True) + 3 / self.top_speed  # filmé 3 m après le premier plot
 
     def write(self, path):
         self._kept = self.visible_cones
@@ -180,13 +182,13 @@ class Slalom(Scene):
 
     def _extras(self, image, time):
         for index, meters in enumerate(self.marks if self._kept else ()):
-            moved = index == self.knocked and self.position(time) > meters
+            moved = index == self.knocked and time > self.start + self.split(meters)
             x, y = self.project(meters + 0.4 * moved)
             cv2.circle(image, (int(x), int(y)), 11, (0, 110, 255), -1)
 
     def _runner(self, image, meters, time):
-        self.lane_offset = float(0.45 * np.cos(np.pi * meters / 2))
-        cv2.circle(image, tuple(int(v) for v in self.project(meters + 0.4, 0.11, self.lane_offset)), 14, (240, 240, 240), -1)
+        way = float(self.position(time + 0.05) - meters) / 0.05 / self.top_speed  # 1 à l'aller, -1 au retour
+        self.lane_offset = float(0.45 * np.cos(np.pi * meters / 2)) * (way if time > self.start + 1 else 1)
         super()._runner(image, meters, time)
 
 

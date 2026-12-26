@@ -47,7 +47,7 @@ sur un téléphone courant. Tactique et mental ne se mesurent pas avec des ateli
 ## Mesures et fiche de résultats
 
 Présentation inspirée de JuniStat : une carte par famille, puis chaque mesure avec sa valeur
-réelle. La barre arrive en V1, la note sur 100 plus tard (voir plus bas).
+réelle. La barre arrive en V1, la note sur 100 est arrivée ensuite (voir plus bas).
 
 | Famille | Mesure | Unité | Exercice | Étape |
 |---|---|---|---|---|
@@ -70,10 +70,14 @@ réelle. La barre arrive en V1, la note sur 100 plus tard (voir plus bas).
 Passe -> Passe. Agilité n'a pas d'équivalent et reste affichée seule. Physique, tactique, mental
 et tir restent évalués par le coach.
 
-**Note de famille (0-100)** : elle exige une référence par âge que nous n'avons pas.
-- Prototype : valeurs réelles seules, sans note ni couleur.
-- V1 : barre par rapport au meilleur résultat du joueur, et écart avec son dernier test.
-- Ensuite : note par âge quand l'échantillon suffit (au moins 100 joueurs par âge, à valider).
+**Notes sur 100** (décision de l'utilisateur, 26 décembre 2026) : six axes mesurés par la vidéo, vitesse, accélération, agilité,
+conduite, technique et passe. Calcul et barème dans `src/evolyvision/scores.py`.
+- Barème provisoire par catégorie. Vitesse et accélération des U12-U13 : 50 et 90 sont les 10 % les plus lents et les plus
+  rapides des jeunes talents allemands U12 (DFB, printemps 2015, à 10 m et 20 m). Autres âges et exercices avec ballon :
+  estimations de Claude. Chronométrage différent (cellules au DFB, premier mouvement ici) : nos temps sont sans doute plus longs.
+- Seuls les tests « sûrs » comptent. Le meilleur passage d'une même période de 28 jours fait la note.
+- Un axe non testé reste vide, jamais 0. Note globale : moyenne, à partir de 4 axes. Saisons d'août à juillet.
+- À remplacer par nos propres repères quand l'échantillon suffit (au moins 100 joueurs par âge, à valider).
   Les valeurs des visuels JuniStat ne servent pas de barème.
 
 ## Protocole de tournage (à valider sur le terrain)
@@ -100,10 +104,11 @@ et tir restent évalués par le coach.
 - Jonglage : sans plots. Téléphone à 4 m, à hauteur de hanche, joueur de profil et visible en entier, 1 m libre autour.
   Ballon lâché des mains au bip ; 30 s comptées depuis la première touche. Ballon tombé : repris à la main, la série repart
   de zéro. Toute touche compte (pied, cuisse, tête) ; le pied utilisé n'est pas encore reconnu.
-- Slalom : cinq plots tous les 2 m (0 à 8 m), aller simple, téléphone à 14 m face au plot du milieu. Départ immobile 2 s, 1 m avant
-  le premier plot, toujours du même côté ; passer d'un côté puis de l'autre et dépasser le dernier plot sans ralentir. Temps du
-  premier mouvement au passage du dernier plot, à 0,15 s près car le joueur passe à côté de la ligne. Un plot qui n'est plus à sa
-  place après le passage compte comme déplacé. Touches et plots sautés ne sont pas détectés. Tracé à ne plus changer.
+- Slalom : cinq plots tous les 2 m (0 à 8 m), aller-retour (demande de l'utilisateur, 26 décembre 2026), téléphone à 14 m face au plot
+  du milieu, 3 m filmés avant le premier plot. Départ immobile 2 s, 1 m avant le premier plot, toujours du même côté ; passer d'un
+  côté puis de l'autre, contourner le dernier plot, revenir en slalomant et dépasser le premier sans ralentir. Temps du premier
+  mouvement au retour au premier plot, à 0,15 s près car le joueur passe à côté de la ligne. Un plot qui n'est plus à sa place après
+  le passage compte comme déplacé. Touches et plots sautés ne sont pas détectés. Un ancien test en aller simple n'est jamais comparé.
 - Départ du sprint au bip, émis près du téléphone et enregistré dans la vidéo. Le chrono part au premier mouvement ; la réaction
   (du bip au premier mouvement) est affichée à part.
 

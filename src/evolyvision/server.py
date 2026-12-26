@@ -46,6 +46,7 @@ from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
 from .mailer import Mailer
 from .render import write_annotated
+from .scores import profile
 from .sprint import ConesNotFound
 from .store import Store
 from .video import VideoError, read_frames
@@ -201,7 +202,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             raise ValueError(f"code d'installation trop court, {MIN_LENGTH} caractères au moins")
         app.add_middleware(Guard, store=store)
     attempts = Attempts()
-    jobs = Jobs()
+    jobs = app.state.jobs = Jobs()
 
     @app.exception_handler(HTTPException)
     async def refused(request: Request, error: HTTPException) -> JSONResponse:
@@ -279,7 +280,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         if test["etape"] == "termine":
             measures = [row | {key: translate(row[key], language) for key in ("famille", "libelle")}
                         for row in _measures(test, same_before(test))]
-            output |= {"alertes": [translate(alert, language) for alert in test["mesures"]["alertes"]], "mesures": measures,
+            output |= {"alertes": [translate(alert, language) for alert in read_result(test).alertes], "mesures": measures,
                        "fiable": _reliable(test), "confiance": _confidence(test), "video": video_state(test["id"])}
         return output
 
@@ -483,9 +484,16 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         return store.add_player(player.surnom, player.categorie, coach["id"])
 
     @app.get("/api/joueurs/{player_id}")
-    def get_player(player_id: str, coach: Coach):
-        player = known_player(player_id, coach)
-        return player | {"tests": [summary(test) for test in store.tests(player_id)]}
+    def get_player(player_id: str, coach: Coach, language: Language):
+        player, tests = known_player(player_id, coach), store.tests(player_id)
+        sure = [(test["cree_le"], test["exercice"], read_result(test)) for test in tests if _reliable(test)]
+        scores = profile(sure, player["categorie"])
+        for axis in scores["axes"]:
+            axis["libelle"] = translate(axis["libelle"], language)
+        if priority := scores["priorite"]:
+            priority |= {"conseil": translate(priority["conseil"], language),
+                         "exercices": [translate(title, language) for title in priority["exercices"]]}
+        return player | {"tests": [summary(test) for test in tests], "profil": scores}
 
     @app.delete("/api/joueurs/{player_id}", status_code=204)
     def delete_player(player_id: str, coach: Coach):

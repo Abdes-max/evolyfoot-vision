@@ -4,12 +4,13 @@ import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, spacing } from "../theme";
 import { Barre, Bouton, Carte, Chargement, date, dateCourte, doute, Erreur, kmh, nombre, Page, resume, Supprimer, Texte, useDonnees } from "../ui";
+import { FicheProfil } from "./FicheProfil";
 import { Ligne } from "./Joueurs";
 import { t } from "../langue";
 
 const ETAPES = { plots: t("Plots à placer"), analyse: t("Analyse en cours"), echec: t("Analyse refusée"), termine: "" };
 
-export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest: (id: string) => void; supprime: () => void }) {
+export function EcranJoueur(props: { id: string; filmer: () => void; tester: (exercice: string) => void; ouvrirTest: (id: string) => void; supprime: () => void }) {
   const api = useApi();
   const { donnees: joueur, erreur, recharger } = useDonnees(() => api.joueur(props.id));
   if (!joueur) return <Page titre={t("Joueur")}>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
@@ -18,6 +19,7 @@ export function EcranJoueur(props: { id: string; filmer: () => void; ouvrirTest:
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       <Bouton genre="principal" libelle={t("Filmer un test")} onPress={props.filmer} />
+      {joueur.profil ? <FicheProfil profil={joueur.profil} tester={props.tester} /> : null}
       {fiables.map((tests) => (tests.length > 1 ? <Progression key={tests[0].exercice} tests={tests} /> : null))}
       {joueur.tests.length === 0 ? <Texte>{t("Aucun test. Le premier servira de point de départ.")}</Texte> : null}
       {[...joueur.tests].reverse().map((test) => (

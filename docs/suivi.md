@@ -64,6 +64,9 @@
 - Français, anglais, espagnol et allemand : site, application, réponses du serveur, conseils, e-mails et page de confidentialité.
   Le texte français sert de clé (`textes.json`) ; `tests/test_langue.py` refuse un texte sans traduction. Traductions non relues par
   des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
+- Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de six axes, note globale, période précédente, axe à
+  travailler, courbe et saisons. Barème provisoire, voir le cadrage.
+- Slalom passé en aller-retour. Sur 7 passages de synthèse, erreur maximale de 0,06 s.
 
 ## Pas encore vérifié
 
@@ -81,8 +84,10 @@
 
 ## À faire
 
-- Demande du 26 décembre 2026 : notes sur 100, toile d'araignée et suivi du joueur, dans l'esprit d'EvolyFoot Player. Barème à
-  décider avec l'utilisateur.
+- Notes sur 100 : remplacer le barème provisoire par des repères tirés de vrais tests, et faire valider les estimations par un
+  éducateur. Pas encore possible : changer la catégorie d'un joueur d'une saison à l'autre.
+- Exercice de tir, proposé et pas encore décidé : 5 ballons, téléphone derrière le joueur, 4 coins du but repérés ; tirs cadrés, zone
+  touchée, vitesse moyenne estimée. Deviendrait le 7e axe.
 - Matchs, par étapes : courtes séquences avec un joueur suivi et les 4 coins du terrain marqués, puis match entier (carte graphique
   louée, payante : à décider). Il faut 5 min d'un vrai match filmé de haut, téléphone fixe.
 

@@ -43,6 +43,7 @@ def result(**changes) -> dict:
 def client(tmp_path):
     with TestClient(server.create_app(tmp_path / "donnees")) as client:
         yield client
+        client.app.state.jobs.wait()  # Python plante s'il se ferme pendant l'écriture d'une vidéo
 
 
 @pytest.fixture
@@ -60,7 +61,7 @@ def test_results_are_given_in_the_language_of_the_application(client, player, tm
     finished(tmp_path / "donnees", player["id"], "a", alertes=["Vidéo à 30 images/s : filmer à 60 pour des temps fiables."])
     test = client.get("/api/tests/a", headers={"accept-language": "es"}).json()
     assert test["alertes"] == ["Vídeo a 30 imágenes/s: graba a 60 para tener tiempos fiables."]
-    assert {"Velocidad", "Agilidad"} == {row["famille"] for row in test["mesures"]}
+    assert {"Velocidad", "Aceleración", "Agilidad"} == {row["famille"] for row in test["mesures"]}
 
 
 def test_full_sprint_from_upload_to_advice(client, player, tmp_path):
@@ -196,8 +197,12 @@ def test_slalom_from_placed_cones_to_result(client, player, tmp_path):
     assert test["etape"] == "termine" and test["exercice"] == "slalom", test
     rows = {row["cle"]: row for row in test["mesures"]}
     assert set(rows) == {"slalom_s", "plots_deplaces"} and rows["plots_deplaces"]["valeur"] is None
-    assert rows["slalom_s"]["valeur"] == pytest.approx(scene.split(8), abs=0.15)
+    assert rows["slalom_s"]["valeur"] == pytest.approx(scene.split(0, back=True), abs=0.15)
     assert client.get("/api/joueurs").json()[0]["dernier_test"]["slalom_s"]
+    profile = client.get(f"/api/joueurs/{player['id']}", headers={"Accept-Language": "de"}).json()["profil"]
+    axes = {axis["id"]: axis for axis in profile["axes"]}
+    assert axes["conduite"]["note"] is not None and axes["conduite"]["libelle"] == "Ballführung" and axes["passe"]["note"] is None
+    assert wait_video(client, f"/api/tests/{test['id']}") == "prete"
 
 
 def test_juggling_needs_no_cones(client, player, tmp_path, monkeypatch):

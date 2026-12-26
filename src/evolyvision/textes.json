@@ -156,5 +156,9 @@
   "{0} touche": ["{0} touch", "{0} toque", "{0} Kontakt"],
   "{0} touches": ["{0} touches", "{0} toques", "{0} Kontakte"],
   "Demi-tour : {0}": ["Turn: {0}", "Giro: {0}", "Wende: {0}"],
-  "Slalom : {0}": ["Slalom: {0}", "Eslalon: {0}", "Slalom: {0}"]
+  "Slalom : {0}": ["Slalom: {0}", "Eslalon: {0}", "Slalom: {0}"],
+  "Accélération": ["Acceleration", "Aceleración", "Beschleunigung"],
+  "Aller : {0}": ["Out: {0}", "Ida: {0}", "Hinweg: {0}"],
+  "Ancien slalom, en aller simple : il ne se compare pas aux nouveaux.": ["Old one-way slalom: it can't be compared with the new ones.", "Eslalon antiguo, solo de ida: no se puede comparar con los nuevos.", "Alter Slalom ohne Rückweg: nicht mit den neuen vergleichbar."],
+  "Demi-tour fait avant le dernier plot : le joueur doit le contourner.": ["Turned before the last cone: the player must go around it.", "Giro antes del último cono: el jugador debe rodearlo.", "Wende vor dem letzten Hütchen: Der Spieler muss es umlaufen."]
 }
