@@ -20,6 +20,7 @@ import { colors, fonts, radii, spacing } from "../theme";
 import { useSuivi } from "../suivi";
 import { Bouton, Erreur, Texte } from "../ui";
 import { Calibrage, enOrdre } from "./Calibrage";
+import { butEnOrdre } from "./Plots";
 import { t } from "../langue";
 
 const CADENCE = 60;
@@ -29,6 +30,8 @@ const MUR = { metres: [0, 3], avant: 2, champ: 7.7 };
 const BIP = require("../../assets/bip.wav");
 
 type Phase = "cadrage" | "attente" | "course" | "fin";
+/** Où apparaissent les repères du but avant d'être déplacés. */
+const BUT: Point[] = [[0.36, 0.5], [0.36, 0.3], [0.64, 0.3], [0.64, 0.5], [0.55, 0.78]];
 /** Plots posés au doigt, gardés jusqu'à la fermeture de l'application : un seul calibrage par séance et par
  * disposition des plots (clé : leurs distances). Rien : repères prédéfinis. */
 const calibrages: Record<string, Point[] | undefined> = {};
@@ -84,12 +87,14 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [versLaGauche, setVersLaGauche] = useState(false);
-  const { metres, avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const { metres, reperes, avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const cle = String(reperes ?? metres); // les trois exercices de tir partagent leur calibrage
+  const valide = reperes ? butEnOrdre : enOrdre;
   const mur = exercice === "passes";
-  const [plots, setPlots] = useState(calibrages[String(metres)]);
+  const [plots, setPlots] = useState(calibrages[cle]);
   const [reglage, setReglage] = useState(false);
   function garder(nouveaux: Point[] | undefined) {
-    calibrages[String(metres)] = nouveaux;
+    calibrages[cle] = nouveaux;
     setPlots(nouveaux);
     setReglage(false);
   }
@@ -211,12 +216,12 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
         onError={() => setErreur(t("La caméra ne répond pas. Ferme cet écran, puis rouvre-le."))}
       />
       {plots ? (
-        <Calibrage plots={plots} metres={metres} deplacer={reglage ? setPlots : undefined} />
+        <Calibrage plots={plots} noms={reperes ?? metres.map((distance) => `${distance} m`)} deplacer={reglage ? setPlots : undefined} />
       ) : metres.length ? (
         <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
       ) : mur ? (
         <Reperes versLaGauche={versLaGauche} avant={MUR.avant} metres={MUR.metres} champ={MUR.champ} noms={[t("Mur"), t("Ballon")]} />
-      ) : (
+      ) : reperes ? null : (
         <Cadre />
       )}
       <View style={styles.haut}>
@@ -225,7 +230,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? t("À vos marques") : metres.length ? t("Partez !") : mur ? t("Passe !") : t("Jongle !")}
+          {phase === "attente" ? t("À vos marques") : metres.length ? t("Partez !") : mur ? t("Passe !") : reperes ? t("Tire !") : t("Jongle !")}
         </Text>
       ) : null}
       <View style={styles.bas}>
@@ -233,12 +238,12 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
         {phase === "cadrage" && reglage && plots ? (
           <>
             <Text style={styles.consigne}>
-              {enOrdre(plots) ? t("Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite.") : t("Les plots doivent se suivre : {0} m.", metres.join(", "))}
+              {reperes ? (valide(plots) ? t("Fais glisser les 4 premières croix sur les coins du but, la dernière sur la marque de tir. Ne bouge plus le téléphone ensuite.") : t("Ces repères ne forment pas un but avec la marque devant.")) : enOrdre(plots) ? t("Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite.") : t("Les plots doivent se suivre : {0} m.", metres.join(", "))}
             </Text>
             <View style={styles.boutons}>
-              <Bouton libelle={t("Repères prédéfinis")} onPress={() => garder(undefined)} />
-              <Bouton libelle={t("Inverser le sens")} onPress={() => setPlots([...plots].reverse())} />
-              <Bouton genre="principal" libelle={t("Valider les plots")} disabled={!enOrdre(plots)} onPress={() => garder(plots)} />
+              <Bouton libelle={reperes ? t("Placer après le film") : t("Repères prédéfinis")} onPress={() => garder(undefined)} />
+              {reperes ? null : <Bouton libelle={t("Inverser le sens")} onPress={() => setPlots([...plots].reverse())} />}
+              <Bouton genre="principal" libelle={reperes ? t("Valider les repères") : t("Valider les plots")} disabled={!valide(plots)} onPress={() => garder(plots)} />
             </View>
           </>
         ) : phase === "cadrage" ? (
@@ -246,6 +251,8 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
             <Text style={styles.consigne}>
               {lente
                 ? t("Ce téléphone ne filme pas à 60 images/s : les temps seront moins précis.")
+                : reperes
+                  ? plots ? t("Les croix sont toujours sur le but et la marque ? Lance quand le joueur est prêt.") : t("Cadre le but entier et la ligne de tir. Place les repères maintenant, ou après le film.")
                 : plots
                   ? t("Les croix sont toujours sur les plots ? Lance quand le joueur est prêt et immobile.")
                   : mur
@@ -256,11 +263,11 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
               {son || !metres.length ? "" : t(" Micro refusé : la réaction ne sera pas mesurée.")}
             </Text>
             <View style={styles.boutons}>
-              {metres.length ? (
+              {metres.length || reperes ? (
                 <Bouton
-                  libelle={plots ? t("Refaire le calibrage") : t("Placer les plots")}
+                  libelle={plots ? t("Refaire le calibrage") : reperes ? t("Placer les repères") : t("Placer les plots")}
                   onPress={() => {
-                    if (!plots) setPlots(metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
+                    if (!plots) setPlots(reperes ? BUT : metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
                     setReglage(true);
                   }}
                 />
@@ -337,7 +344,7 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; envoye
     <View style={styles.noir}>
       <VideoView player={lecteur} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
       <View style={styles.bas}>
-        <Text style={styles.consigne}>{props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
+        <Text style={styles.consigne}>{props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : PASSAGES[props.passage.exercice].reperes ? t("Le but entier et les 3 tirs sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
         <View style={styles.boutons}>
           <Bouton libelle={t("Refaire")} onPress={props.refaire} />
           <Bouton

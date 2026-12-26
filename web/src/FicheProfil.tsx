@@ -44,6 +44,7 @@ export function FicheProfil({ profil, joueurId }: { profil: Profil; joueurId: st
             </li>
           ))}
         </ul>
+        {profil.pieds && <p>{t("Tir : {0} du pied fort, {1} du pied faible.", profil.pieds.fort, profil.pieds.faible)}</p>}
         <p className="note">{t("Barème provisoire, par catégorie d'âge. Vitesse et accélération : d'après les tests du programme allemand des jeunes talents. Les autres axes sont estimés, en attendant assez de vrais tests.")}</p>
       </section>
       {priorite && (

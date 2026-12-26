@@ -125,7 +125,8 @@
     "titre": "Haies latérales, sprint et frappe",
     "travaille": [
       "vitesse",
-      "ballon"
+      "ballon",
+      "tir"
     ],
     "objectif": "Enchaîner un effort de côté, une course et un tir.",
     "consigne": "Franchis les haies de côté, sprinte vers l’avant, reçois la passe et frappe.",
@@ -149,7 +150,8 @@
     "titre": "Circuit complet : saut, latéral, conduite, tir",
     "travaille": [
       "ballon",
-      "appuis"
+      "appuis",
+      "tir"
     ],
     "objectif": "Enchaîner toutes les qualités dans un même passage.",
     "consigne": "Saute les haies, décale-toi en pas chassés, prends le ballon, slalome et marque.",

@@ -160,5 +160,16 @@
   "Accélération": ["Acceleration", "Aceleración", "Beschleunigung"],
   "Aller : {0}": ["Out: {0}", "Ida: {0}", "Hinweg: {0}"],
   "Ancien slalom, en aller simple : il ne se compare pas aux nouveaux.": ["Old one-way slalom: it can't be compared with the new ones.", "Eslalon antiguo, solo de ida: no se puede comparar con los nuevos.", "Alter Slalom ohne Rückweg: nicht mit den neuen vergleichbar."],
-  "Demi-tour fait avant le dernier plot : le joueur doit le contourner.": ["Turned before the last cone: the player must go around it.", "Giro antes del último cono: el jugador debe rodearlo.", "Wende vor dem letzten Hütchen: Der Spieler muss es umlaufen."]
+  "Demi-tour fait avant le dernier plot : le joueur doit le contourner.": ["Turned before the last cone: the player must go around it.", "Giro antes del último cono: el jugador debe rodearlo.", "Wende vor dem letzten Hütchen: Der Spieler muss es umlaufen."],
+  "Tir": ["Shooting", "Tiro", "Schuss"],
+  "le tir": ["shooting", "el tiro", "den Schuss"],
+  "Points sur 9": ["Points out of 9", "Puntos sobre 9", "Punkte von 9"],
+  "Tirs cadrés sur 3": ["Shots on target out of 3", "Tiros a puerta de 3", "Schüsse aufs Tor von 3"],
+  "Vitesse moyenne du tir (estimation)": ["Average shot speed (estimate)", "Velocidad media del tiro (estimación)", "Durchschnittliches Schusstempo (Schätzung)"],
+  "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon.": ["Shoot often, aiming near the posts, with the standing foot beside the ball.", "Tirar a menudo apuntando cerca de los postes, con el pie de apoyo junto al balón.", "Oft schießen und nahe an die Pfosten zielen, Standbein neben dem Ball."],
+  "Les repères du but sont mal placés : 4 coins du but, puis la marque de tir devant.": ["The goal markers are misplaced: 4 corners of the goal, then the shooting mark in front.", "Las marcas de la portería están mal colocadas: 4 esquinas y luego la marca de tiro delante.", "Die Tormarkierungen sind falsch gesetzt: 4 Ecken des Tors, dann die Schussmarke davor."],
+  "Aucun tir reconnu : but entier et marque de tir visibles, téléphone fixe derrière le joueur.": ["No shot recognised: whole goal and shooting mark visible, phone fixed behind the player.", "Ningún tiro reconocido: portería entera y marca de tiro visibles, teléfono fijo detrás del jugador.", "Kein Schuss erkannt: ganzes Tor und Schussmarke sichtbar, Handy fest hinter dem Spieler."],
+  "Les repères ne correspondent pas aux mesures du but et à la distance de tir.": ["The markers do not match the goal size and the shooting distance.", "Las marcas no corresponden a las medidas de la portería ni a la distancia de tiro.", "Die Markierungen passen nicht zu den Tormaßen und zur Schussentfernung."],
+  "Nombre de tirs reconnus : {0} au lieu de {1}.": ["Shots recognised: {0} instead of {1}.", "Tiros reconocidos: {0} en lugar de {1}.", "Erkannte Schüsse: {0} statt {1}."],
+  "Vidéo à {0} images/s : filmer à 60 pour une vitesse fiable.": ["Video at {0} frames/s: film at 60 for a reliable speed.", "Vídeo a {0} imágenes/s: grabar a 60 para una velocidad fiable.", "Video mit {0} Bildern/s: mit 60 filmen, damit das Tempo stimmt."]
 }

@@ -302,3 +302,11 @@ a:hover, button:hover:not(:disabled) { filter: brightness(1.15); }
 .saisons li + li { border-top: 1px solid var(--trait); }
 .saisons span > small { display: block; }
 .saisons .temps small { display: inline; }
+
+.but { display: block; width: 100%; max-width: 420px; margin: 14px auto 0; }
+.but .poteaux { fill: none; stroke: #fff; stroke-width: 5; }
+.but .zone { stroke: #fff; stroke-opacity: .35; stroke-dasharray: 4 4; }
+.but .sol { stroke: #fff; stroke-opacity: .5; }
+.but text { fill: #1a0b2e; font: 700 14px var(--texte); text-anchor: middle; }
+.but .arrivee { fill: #7ee2a8; }
+.but .dehors { fill: #ffb86b; }

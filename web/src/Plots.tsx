@@ -3,13 +3,18 @@ import type { Point } from "./api";
 import { t } from "./langue";
 
 /** Dernier placement de la session : le téléphone n'a en principe pas bougé d'une vidéo à l'autre. */
-let derniers: { plots: Point[]; w: number; h: number } | undefined;
+let derniers: { cle: string; plots: Point[]; w: number; h: number } | undefined;
+/** Bas gauche, haut gauche, haut droit, bas droit, puis la marque de tir devant le but. */
+export const butEnOrdre = ([bg, hg, hd, bd, marque]: Point[]) =>
+  bg[0] < bd[0] && hg[0] < hd[0] && hg[1] < bg[1] && hd[1] < bd[1] && marque[1] > Math.max(bg[1], bd[1]);
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
 
 /** Pointage des plots : un appui sur l'image place le plot, la loupe l'ajuste au pixel près. */
-export function Plots({ image, metres, valider, occupe }: { image: string; metres: number[]; valider: (plots: Point[]) => void; occupe: boolean }) {
+export function Plots({ image, metres, reperes, valider, occupe }: { image: string; metres: number[]; reperes?: string[]; valider: (plots: Point[]) => void; occupe: boolean }) {
+  const noms = reperes ?? metres.map((distance) => `${distance} m`);
+  const cle = String(noms);
   const [taille, setTaille] = useState<{ w: number; h: number }>();
-  const [plots, setPlots] = useState<(Point | null)[]>(() => metres.map(() => null));
+  const [plots, setPlots] = useState<(Point | null)[]>(() => noms.map(() => null));
   const [actif, setActif] = useState(0);
   const [cassee, setCassee] = useState(false);
   const glisse = useRef<{ x: number; y: number; depart: Point }>(undefined);
@@ -45,15 +50,15 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
 
   const point = plots[actif];
   const suivant = plots.indexOf(null);
-  const sens = places.length === metres.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
-  const ordre = places.length < metres.length || places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0);
+  const sens = places.length === noms.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
+  const ordre = places.length < noms.length || (reperes ? butEnOrdre(places) : places.every((plot, i) => i === 0 || (plot[0] - places[i - 1][0]) * sens > 0));
 
   if (cassee) return <p role="alert">{t("L'image de la vidéo ne s'affiche pas. Recharge la page.")}</p>;
   return (
     <section className="carte">
-      <h2>{t("Place les {0} plots", metres.length)}</h2>
+      <h2>{reperes ? t("Place le but et la marque de tir") : t("Place les {0} plots", metres.length)}</h2>
       <p role="status">
-        {suivant === -1 ? t("Vérifie chaque plot dans la loupe, puis lance l'analyse.") : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
+        {suivant === -1 ? (reperes ? t("Vérifie chaque repère dans la loupe, puis lance l'analyse.") : t("Vérifie chaque plot dans la loupe, puis lance l'analyse.")) : reperes ? (suivant < 4 ? t("Touche le coin du but : {0}.", noms[suivant]) : t("Touche la marque de tir, au sol.")) : suivant === 0 ? t("Touche la base du plot 0 m, celui du départ.") : t("Touche la base du plot {0} m, celui d'après.", metres[suivant])}
       </p>
       <div className="cadre" onPointerDown={surImage}>
         <img
@@ -64,7 +69,7 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
           onLoad={(e) => {
             const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
             setTaille({ w, h });
-            if (derniers?.w === w && derniers.h === h && derniers.plots.length === metres.length) setPlots(derniers.plots);
+            if (derniers?.w === w && derniers.h === h && derniers.cle === cle) setPlots(derniers.plots);
           }}
         />
         {taille &&
@@ -72,19 +77,19 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
             (plot, i) =>
               plot && (
                 <span
-                  key={metres[i]}
+                  key={noms[i]}
                   className={i === actif ? "repere actif" : "repere"}
                   style={{ left: `${(plot[0] / taille.w) * 100}%`, top: `${(plot[1] / taille.h) * 100}%` }}
                 >
-                  {metres[i]}
+                  {reperes ? i + 1 : metres[i]}
                 </span>
               ),
           )}
       </div>
-      <div className="onglets" role="group" aria-label={t("Plot à ajuster")}>
-        {metres.map((distance, i) => (
-          <button key={distance} aria-pressed={i === actif} onClick={() => setActif(i)} onKeyDown={(event) => clavier(event, i)}>
-            {distance} m{plots[i] ? " ✓" : ""}
+      <div className="onglets" role="group" aria-label={reperes ? t("Repère à ajuster") : t("Plot à ajuster")}>
+        {noms.map((nom, i) => (
+          <button key={nom} aria-label={nom} aria-pressed={i === actif} onClick={() => setActif(i)} onKeyDown={(event) => clavier(event, i)}>
+            {reperes ? i + 1 : nom}{plots[i] ? " ✓" : ""}
           </button>
         ))}
       </div>
@@ -110,16 +115,16 @@ export function Plots({ image, metres, valider, occupe }: { image: string; metre
           >
             <span className="viseur" />
           </div>
-          <p className="note">{t("Loupe du plot {0} m : fais glisser l'image pour mettre la base du plot sous la croix.", metres[actif])}</p>
+          <p className="note">{reperes ? t("Loupe : fais glisser l'image pour mettre le repère sous la croix.") : t("Loupe du plot {0} m : fais glisser l'image pour mettre la base du plot sous la croix.", metres[actif])}</p>
         </>
       )}
       {!ordre && (
         <p className="erreur" role="alert">
-          {t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))}
+          {reperes ? t("Ces repères ne forment pas un but avec la marque devant. Corrige celui qui est mal placé.") : t("Les plots ne se suivent pas dans l'ordre : {0} m. Corrige celui qui est mal placé.", metres.join(", "))}
         </p>
       )}
-      <button className="principal" disabled={places.length < metres.length || !ordre || occupe} onClick={() => {
-        if (taille) derniers = { plots: places, ...taille };
+      <button className="principal" disabled={places.length < noms.length || !ordre || occupe} onClick={() => {
+        if (taille) derniers = { cle, plots: places, ...taille };
         valider(places);
       }}>
         {t("Lancer l'analyse")}

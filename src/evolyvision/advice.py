@@ -17,6 +17,9 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "points": ("Points sur 9", "", False, 2),
+    "tirs_cadres": ("Tirs cadrés sur 3", "", False, 2),
+    "vitesse_tir_m_s": ("Vitesse moyenne du tir (estimation)", "m/s", False, 0.08),
     "passes": ("Passes en 30 s", "", False, 2),
     "touches": ("Touches en 30 s", "", False, 3),
     "serie_max": ("Plus longue série", "", False, 3),
@@ -38,7 +41,8 @@ def blocking_alerts(result: Result) -> list[str]:
 
 
 # Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
-REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé")
+REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé",
+        "tirs reconnus", "Les repères ne correspondent pas")
 
 
 def confidence(result: Result) -> str:
@@ -105,13 +109,15 @@ QUALITIES = {
     "ballon": (("Temps de l'aller-retour", "Temps du slalom", "Plots déplacés"), "Garder le ballon près du pied en accélérant."),
     "jonglage": (("Touches en 30 s", "Plus longue série"), "Jongler quelques minutes à chaque séance, sans chercher la hauteur."),
     "passe": (("Passes en 30 s",), "Enchaîner contrôle et passe au sol contre un mur, des deux pieds."),
+    "tir": (("Points sur 9", "Tirs cadrés sur 3", "Vitesse moyenne du tir (estimation)"),
+            "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
 VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
 BALL_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
-                  "ballon": "l'enchaînement avec le ballon"}
+                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir"}
 
 
 def _pick(exercises: list[dict], qualities: list[str], done: list[str]) -> list[tuple[dict, str]]:
@@ -139,8 +145,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling, wall = (MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes"))
-    variety = BALL_VARIETY if shuttle or slalom or juggling or wall else VARIETY
+    shuttle, slalom, juggling, wall, shot = (
+        MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points"))
+    variety = BALL_VARIETY if shuttle or slalom or juggling or wall or shot else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
     def describe(names):
@@ -157,6 +164,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
                     else "Travailler la conduite du ballon, par petites touches." if slalom
                     else "Jongler quelques minutes à chaque séance, sans chercher la hauteur." if juggling
                     else "Enchaîner contrôle et passe au sol contre un mur, des deux pieds." if wall
+                    else QUALITIES["tir"][1] if shot
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:

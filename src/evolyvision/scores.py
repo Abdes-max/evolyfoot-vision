@@ -10,14 +10,17 @@ from statistics import mean
 
 from .advice import QUALITIES, load_exercises
 
-# Axe : (libellé, qualité à travailler, mesures qui le notent). Un axe de plus s'ajoute ici : les applications suivent.
+# Axe : (libellé, qualité à travailler, exercices et mesures qui le notent, avec leur poids).
+# Un axe de plus s'ajoute ici : les applications suivent.
 AXES = {
-    "vitesse": ("Vitesse", "vitesse", (("sprint", "vitesse_max_m_s"),)),
-    "acceleration": ("Accélération", "depart", (("sprint", "temps_10m_s"),)),
-    "agilite": ("Agilité", "freinage", (("aller-retour", "demi_tour_s"),)),
-    "conduite": ("Conduite", "ballon", (("slalom", "slalom_s"), ("aller-retour", "temps_total_s"))),
-    "technique": ("Technique", "jonglage", (("jonglage", "touches"),)),
-    "passe": ("Passe", "passe", (("passes", "passes"),)),
+    "vitesse": ("Vitesse", "vitesse", (("sprint", {"vitesse_max_m_s": 1}),)),
+    "acceleration": ("Accélération", "depart", (("sprint", {"temps_10m_s": 1}),)),
+    "agilite": ("Agilité", "freinage", (("aller-retour", {"demi_tour_s": 1}),)),
+    "conduite": ("Conduite", "ballon", (("slalom", {"slalom_s": 1}), ("aller-retour", {"temps_total_s": 1}))),
+    "technique": ("Technique", "jonglage", (("jonglage", {"touches": 1}),)),
+    "passe": ("Passe", "passe", (("passes", {"passes": 1}),)),
+    "tir": ("Tir", "tir", tuple((exercise, {"points": 0.7, "vitesse_tir_m_s": 0.3})
+                                for exercise in ("tir-fort", "tir-faible", "tir-conduite"))),
 }
 # Valeurs qui donnent 50 et 90, par catégorie. Entre les deux et au-delà, la note suit une droite, de 0 à 100.
 SCALE = {
@@ -28,6 +31,8 @@ SCALE = {
     "slalom_s": {"u8": (15.5, 11.8), "u10": (13.8, 10.5), "u12": (12.5, 9.5), "u14": (11.5, 8.7)},
     "touches": {"u8": (5, 20), "u10": (10, 35), "u12": (20, 50), "u14": (30, 60)},
     "passes": {"u8": (8, 16), "u10": (11, 20), "u12": (14, 24), "u14": (16, 27)},
+    "points": {"u8": (3, 6.5), "u10": (3.5, 7), "u12": (4, 7.5), "u14": (4.5, 8)},  # distance et but selon l'âge
+    "vitesse_tir_m_s": {"u8": (9.5, 13.5), "u10": (11.5, 16), "u12": (14, 19), "u14": (16.5, 22.5)},
 }
 RECENT = timedelta(days=28)  # le meilleur passage d'une même période compte ; au-delà, c'est une nouvelle période
 OVERALL_AXES = 4  # axes mesurés avant de donner une note globale
@@ -36,6 +41,13 @@ OVERALL_AXES = 4  # axes mesurés avant de donner une note globale
 def score(measure: str, value: float, category: str) -> float:
     fifty, ninety = SCALE[measure][category]
     return min(100.0, max(0.0, 50 + 40 * (value - fifty) / (ninety - fifty)))
+
+
+def _note(result, weights: dict[str, float], category: str) -> float | None:
+    known = {key: weight for key, weight in weights.items() if getattr(result, key) is not None}
+    if not known:
+        return None
+    return sum(weight * score(key, getattr(result, key), category) for key, weight in known.items()) / sum(known.values())
 
 
 def _overall(notes: dict[str, int | None]) -> int | None:
@@ -73,9 +85,9 @@ def _seasons(rows: list[tuple[datetime, str, str, float]]) -> list[dict]:
 
 def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
     """`tests` : (date, exercice, résultat) des tests fiables seulement, du plus ancien au plus récent."""
-    rows = [(datetime.fromisoformat(date), axis, exercise, score(key, getattr(result, key), category))
-            for date, exercise, result in tests for axis, (_, _, sources) in AXES.items() for source, key in sources
-            if source == exercise and getattr(result, key) is not None]
+    rows = [(datetime.fromisoformat(date), axis, exercise, note)
+            for date, exercise, result in tests for axis, (_, _, sources) in AXES.items() for source, weights in sources
+            if source == exercise and (note := _note(result, weights, category)) is not None]
     now = _at(rows, rows[-1][0]) if rows else dict.fromkeys(AXES)
     before = _at(rows, rows[-1][0] - RECENT) if rows else dict.fromkeys(AXES)
     known = {axis: note for axis, note in now.items() if note is not None}
@@ -88,7 +100,9 @@ def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
         quality = AXES[weakest][1]
         chosen = [exercise["titre"] for exercise in load_exercises(category) if quality in exercise.get("travaille", [])]
         priority = {"axe": weakest, "conseil": QUALITIES[quality][1], "exercices": chosen[:2]}
+    feet = {foot: next((round(row[3]) for row in reversed(rows) if row[2] == f"tir-{foot}"), None) for foot in ("fort", "faible")}
     return {
+        "pieds": feet if None not in feet.values() else None,  # dernier tir de chaque pied
         "note": _overall(now), "note_precedente": _overall(before), "axes_requis": OVERALL_AXES,
         "axes": [{"id": axis, "libelle": label, "exercice": sources[0][0], "note": now[axis], "precedente": before[axis]}
                  for axis, (label, _, sources) in AXES.items()],

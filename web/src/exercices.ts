@@ -1,4 +1,5 @@
 import { t } from "./langue";
+const TIR = "M6 28V8h36v20M24 44a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM28 33l8-15m-6 2 6-2 1 6";
 /** Exercices de la V1 (docs/cadrage.md). `pret` : l'analyse existe ; l'identifiant est celui enregistré avec le test. */
 export const EXERCICES = [
   { id: "sprint", nom: t("Sprint 15 m"), mesures: t("Vitesse maximale, départ, réaction"), pret: true, icone: "M4 40h40M8 34l4-8 4 8ZM32 34l4-8 4 8ZM8 16h22M24 9l7 7-7 7" },
@@ -6,12 +7,33 @@ export const EXERCICES = [
   { id: "aller-retour", nom: t("Aller-retour avec ballon"), mesures: t("Temps total, demi-tour"), pret: true, icone: "M8 14h24a9 9 0 0 1 0 18H10M17 25l-7 7 7 7" },
   { id: "jonglage", nom: t("Jonglage 30 s"), mesures: t("Touches, plus longue série"), pret: true, icone: "M24 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 28v6M14 30v4M34 30v4M10 42h28" },
   { id: "passes", nom: t("Passes contre un mur 30 s"), mesures: t("Passes renvoyées par le mur"), pret: true, icone: "M40 6v36M12 40a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM17 30l17-10M17 14l17 6M22 9l-6 5 5 6" },
+  { id: "tir-fort", nom: t("Tir, pied fort"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
+  { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
+  { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), pret: true, icone: TIR },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 
-/** Ce qui change d'un exercice analysé à l'autre. `metres` : place des plots, vide pour un exercice sans plots.
+/** Ce qui change d'un exercice analysé à l'autre. `metres` : place des plots, vide pour un exercice sans plots. `reperes` : autres points à placer à la main.
  * `distance` : place du téléphone, 14 m face au milieu par défaut. `avant` : mètres à garder dans l'image avant le plot de départ. */
-export type Reglage = { metres: number[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[] };
+export type Reglage = { metres: number[]; reperes?: string[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[] };
+const LIGNE_TIR = t("But de foot à 8 (6 × 2,1 m) : tir à 8 m en U8-U9, 10 m en U10-U11, 12 m en U12-U13. But de foot à 11 (7,32 × 2,44 m) : 16 m en U14-U15.");
+/** Un tir : 3 ballons, le but et la marque de tir placés à la main. */
+const tir = (consignes: string[]): Reglage => ({
+  metres: [],
+  reperes: [t("bas gauche"), t("haut gauche"), t("haut droit"), t("bas droit"), t("marque de tir")],
+  distance: t("5 m derrière la ligne de tir et 3 m sur le côté, à 1,5 m de haut"),
+  avant: 0,
+  apresBip: 32000, // 3 tirs, au rythme d'un enfant
+  visible: t("du début à la fin"),
+  consignes: [
+    LIGNE_TIR,
+    t("Un plot plat sur la ligne de tir, face au milieu du but : c'est la marque de tir. Il reste en place."),
+    ...consignes,
+    t("Le but entier est visible, avec 2 m de chaque côté. Pas de gardien."),
+    t("Points par tir : 1 au centre, 2 sur un côté, 3 près d'un poteau, 0 hors du but."),
+  ],
+});
+const ARRETES = t("3 ballons posés sur la ligne, à 50 cm l'un de l'autre. Il laisse 3 s entre deux tirs.");
 export const PASSAGES: Record<string, Reglage> = {
   sprint: {
     metres: [0, 5, 10, 15],
@@ -61,6 +83,9 @@ export const PASSAGES: Record<string, Reglage> = {
       t("Un seul ballon dans l'image."),
     ],
   },
+  "tir-fort": tir([ARRETES, t("Le joueur attend 2 s, puis tire les 3 ballons du pied fort.")]),
+  "tir-faible": tir([ARRETES, t("Le joueur attend 2 s, puis tire les 3 ballons du pied faible.")]),
+  "tir-conduite": tir([t("Le joueur attend 2 s, part 5 m derrière la ligne, ballon au pied, et tire avant de la dépasser. 3 passages, du pied de son choix.")]),
   "aller-retour": {
     metres: [0, 5, 10, 15],
     tutoriel: "tutoriel-aller-retour",

@@ -4,11 +4,13 @@ import html
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from .calibration import LineCalibration
 from .exercises import Result
 from .juggling import DURATION_S, BallTrack, count
 from .langue import translate
+from .shot import SHOTS, ShotTrack
 from .sprint import SprintResult
 from .stabilise import steady_frames
 from .tracking import Track
@@ -58,8 +60,40 @@ def _write_ball(source: Path, target: Path, track: BallTrack | WallTrack, start:
     write_video(target, frames())
 
 
-def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack, calibration: LineCalibration | None,
-                    result: Result, language: str = "fr") -> None:
+def _write_shots(source: Path, target: Path, track: ShotTrack, result: Result, language: str) -> None:
+    """Le but, la trajectoire de chaque tir et son point d'arrivée avec ses points."""
+    shots = list(zip(track.shots[:SHOTS], result.tirs, strict=True))
+
+    def frames():
+        for time, image in thin(read_frames(source), STEP_S):
+            if time > shots[-1][0].end + 3:
+                return
+            image = image.copy()
+            cv2.polylines(image, [track.view.corners.astype(int)], True, WHITE, 2, cv2.LINE_AA)
+            for shot, rated in shots:
+                if time < shot.start:
+                    continue
+                color = GREEN if rated["points"] else ORANGE
+                path = track.view.to_pixel(shot.at(np.linspace(shot.start, min(time, shot.end), 40)))
+                if time < shot.end + 1.5:
+                    cv2.polylines(image, [path.astype(int)], False, color, 3, cv2.LINE_AA)
+                if time >= shot.end:
+                    x, y = map(int, path[-1])
+                    cv2.circle(image, (x, y), 12, color, 3, cv2.LINE_AA)
+                    _text(image, f"{rated['points']} pt{'s' if rated['points'] > 1 else ''}", (x + 16, y - 12), 1, color)
+            done = [(shot, rated) for shot, rated in shots if shot.end <= time]
+            _text(image, f"{sum(rated['points'] for _, rated in done)} / {3 * SHOTS}", (30, 70), 2)
+            if done:
+                _text(image, f"{done[-1][0].mean_speed * 3.6:.0f} km/h", (30, 125), 1.1)
+            yield time, _reduced(image)
+
+    write_video(target, frames())
+
+
+def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack,
+                    calibration: LineCalibration | None, result: Result, language: str = "fr") -> None:
+    if isinstance(track, ShotTrack):
+        return _write_shots(source, target, track, result, language)
     if isinstance(track, BallTrack | WallTrack):
         return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)

@@ -41,8 +41,8 @@ et savoir quoi travailler ensuite.
 | Jonglage 30 s | Touches, série maximale, pied utilisé | Technique | Moyenne |
 | Passes contre un mur 30 s | Passes réussies, pied utilisé | Passe | Élevée |
 
-Prototype : **sprint 15 m et slalom seulement**. Puissance de tir écartée : ballon trop flou
-sur un téléphone courant. Tactique et mental ne se mesurent pas avec des ateliers.
+Prototype : **sprint 15 m et slalom seulement**. Puissance instantanée du tir écartée : ballon trop flou
+sur un téléphone courant. Tir ajouté ensuite (demande de l'utilisateur, 26 décembre 2026) : précision et vitesse **moyenne**. Tactique et mental ne se mesurent pas avec des ateliers.
 
 ## Mesures et fiche de résultats
 
@@ -67,11 +67,11 @@ réelle. La barre arrive en V1, la note sur 100 est arrivée ensuite (voir plus 
 | Agilité | Coordination, équilibre | à définir | Échelle, saut | Plus tard |
 
 **Lien avec les aspects EvolyFoot** : Vitesse -> Vitesse ; Conduite et Technique -> Technique ;
-Passe -> Passe. Agilité n'a pas d'équivalent et reste affichée seule. Physique, tactique, mental
-et tir restent évalués par le coach.
+Passe -> Passe. Agilité n'a pas d'équivalent et reste affichée seule. Tir -> Tir, pour la précision. Physique, tactique
+et mental restent évalués par le coach.
 
 **Notes sur 100** (décision de l'utilisateur, 26 décembre 2026) : six axes mesurés par la vidéo, vitesse, accélération, agilité,
-conduite, technique et passe. Calcul et barème dans `src/evolyvision/scores.py`.
+conduite, technique et passe ; puis un septième, le tir. Calcul et barème dans `src/evolyvision/scores.py`.
 - Barème provisoire par catégorie. Vitesse et accélération des U12-U13 : 50 et 90 sont les 10 % les plus lents et les plus
   rapides des jeunes talents allemands U12 (DFB, printemps 2015, à 10 m et 20 m). Autres âges et exercices avec ballon :
   estimations de Claude. Chronométrage différent (cellules au DFB, premier mouvement ici) : nos temps sont sans doute plus longs.
@@ -101,6 +101,11 @@ conduite, technique et passe. Calcul et barème dans `src/evolyvision/scores.py`
   l'image et joueur de l'autre. Ballon posé et immobile 2 s sur la ligne : il donne l'échelle et la place du mur. 30 s comptées
   depuis la première passe. Une passe compte quand le mur la renvoie ; la distance du joueur pendant le test n'est pas contrôlée.
   Distance de 3 m à valider par un éducateur ; le pied utilisé n'est pas encore reconnu.
+- Tir : trois exercices de 3 tirs, pied fort, pied faible, après 5 m de conduite. Téléphone 5 m derrière la ligne de tir, 3 m sur le
+  côté (plus près de l'axe, le joueur cache le ballon) et 1,5 m de haut. Les 4 coins du but et une marque au sol face au milieu du
+  but se placent à la main. But de foot à 8 (6 × 2,1 m) à 8, 10 et 12 m en U8-U9, U10-U11 et U12-U13 ; but de foot à 11
+  (7,32 × 2,44 m) à 16 m en U14-U15. Distances et points par zone à valider par un éducateur. Une mauvaise distance de tir ne se
+  voit presque pas à l'analyse ; un but d'une autre taille, oui. Note : précision 70 %, vitesse 30 %, barème estimé.
 - Jonglage : sans plots. Téléphone à 4 m, à hauteur de hanche, joueur de profil et visible en entier, 1 m libre autour.
   Ballon lâché des mains au bip ; 30 s comptées depuis la première touche. Ballon tombé : repris à la main, la série repart
   de zéro. Toute touche compte (pied, cuisse, tête) ; le pied utilisé n'est pas encore reconnu.

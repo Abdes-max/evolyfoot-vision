@@ -10,7 +10,7 @@ export function enOrdre(plots: Point[]) {
 }
 
 /** Les croix posées sur les plots, calées sur le cadre 16:9 réellement filmé. `deplacer` : réglage en cours. */
-export function Calibrage(props: { plots: Point[]; metres: number[]; deplacer?: (plots: Point[]) => void }) {
+export function Calibrage(props: { plots: Point[]; noms: string[]; deplacer?: (plots: Point[]) => void }) {
   const [zone, setZone] = useState({ width: 0, height: 0 });
   const largeur = Math.min(zone.width, (zone.height * 16) / 9);
   const hauteur = (largeur * 9) / 16;
@@ -53,10 +53,10 @@ export function Calibrage(props: { plots: Point[]; metres: number[]; deplacer?: 
           {props.plots.map(([x, y], i) => {
             const couleur = i === actif ? colors.primary : colors.orange;
             return (
-              <View key={props.metres[i]} style={[styles.croix, { left: `${x * 100}%`, top: `${y * 100}%` }]}>
+              <View key={props.noms[i]} style={[styles.croix, { left: `${x * 100}%`, top: `${y * 100}%` }]}>
                 <View style={[styles.trait, { left: 21.5, top: 0, width: 1, height: 44, backgroundColor: couleur }]} />
                 <View style={[styles.trait, { top: 21.5, left: 0, height: 1, width: 44, backgroundColor: couleur }]} />
-                <Text style={[styles.metres, { borderColor: couleur }]}>{props.metres[i]} m</Text>
+                <Text style={[styles.metres, { borderColor: couleur }]}>{props.noms[i]}</Text>
               </View>
             );
           })}
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   metres: {
     position: "absolute",
     bottom: 46,
-    width: 52,
+    width: 92,
     textAlign: "center",
     color: colors.ink,
     fontSize: 14,

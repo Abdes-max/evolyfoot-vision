@@ -12,8 +12,10 @@ from test_juggling import fake_detect
 from test_wall import Passes
 
 from evolyvision import juggling, server, wall
-from evolyvision.sprint import SprintResult
+from evolyvision.shot import ShotResult
+from evolyvision.sprint import ConesNotFound, SprintResult
 from evolyvision.store import Store
+from evolyvision.video import write_video
 
 FAST = Scene(top_speed=7.6)
 
@@ -277,6 +279,32 @@ def test_results_come_before_annotated_videos(client, player, tmp_path, monkeypa
     assert [wait_video(client, url) for url in urls] == ["prete", "absente", "prete"]
     assert order == ["mesure"] * 3 + ["video"] * 3
     assert not list((tmp_path / "donnees" / "tests").glob("*/video"))  # aucune vidéo d'origine ne reste
+
+
+def test_shots_wait_for_the_goal_then_use_the_age_of_the_player(client, player, tmp_path, monkeypatch):
+    seen, tries = {}, [{"x": 0.9, "z": 0.2, "points": 3, "vitesse_m_s": 15.0}] * 2
+    tries.append({"x": 0, "z": 2, "points": 0, "vitesse_m_s": 15.0})
+
+    def measure(path, cones, beep, placed, category):
+        if cones is None:
+            raise ConesNotFound("à placer")
+        seen.update(cones=len(cones), category=category)
+        return ShotResult("ok", [], 6, 2, 15.0, tries, 3.0, 60.0), None, None
+
+    monkeypatch.setitem(server.EXERCISES, "tir-fort", (ShotResult, measure))
+    monkeypatch.setattr(server, "write_annotated", lambda source, target, *_: target.write_bytes(b"x"))
+    write_video(tmp_path / "v.mp4", ((i / 30, np.full((360, 640, 3), 90, np.uint8)) for i in range(5)))
+    sent = client.post(f"/api/joueurs/{player['id']}/tests?exercice=tir-fort", content=(tmp_path / "v.mp4").read_bytes()).json()
+    url = f"/api/tests/{sent['id']}"
+    waiting = finish(client, url)
+    assert waiting["etape"] == "plots" and waiting["taille_image"] == [640, 360]
+    assert client.post(f"{url}/analyse", json={"plots": [[1, 1]] * 4}).status_code == 422
+    assert client.post(f"{url}/analyse", json={"plots": [[1, 1]] * 5}).status_code == 202
+    test = finish(client, url)
+    assert seen == {"cones": 5, "category": "u12"} and test["tirs"] == tries and test["conseil"]
+    assert {row["cle"]: row["valeur"] for row in test["mesures"]} == {"points": 6, "tirs_cadres": 2, "vitesse_tir_m_s": 15.0}
+    axes = {axis["id"]: axis["note"] for axis in client.get(f"/api/joueurs/{player['id']}").json()["profil"]["axes"]}
+    assert axes["tir"] == round(0.7 * (50 + 40 * 2 / 3.5) + 0.3 * 58)
 
 
 def test_original_video_does_not_survive_a_restart(tmp_path):

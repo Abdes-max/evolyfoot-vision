@@ -4,17 +4,20 @@ from dataclasses import replace
 
 from .calibration import CONE_METERS
 from .juggling import JugglingResult, analyse_juggling
+from .shot import ShotResult, analyse_shots
 from .shuttle import ShuttleResult, analyse_shuttle
 from .slalom import SLALOM_METERS, SlalomResult, analyse_slalom
 from .sprint import SprintResult, analyse_sprint
 from .wall import WallResult, analyse_wall
 
-Result = SprintResult | ShuttleResult | SlalomResult | JugglingResult | WallResult
+Result = SprintResult | ShuttleResult | SlalomResult | JugglingResult | WallResult | ShotResult
 EXERCISES = {"sprint": (SprintResult, analyse_sprint), "aller-retour": (ShuttleResult, analyse_shuttle),
              "slalom": (SlalomResult, analyse_slalom), "jonglage": (JugglingResult, analyse_juggling),
-             "passes": (WallResult, analyse_wall)}
+             "passes": (WallResult, analyse_wall), "tir-fort": (ShotResult, analyse_shots),
+             "tir-faible": (ShotResult, analyse_shots), "tir-conduite": (ShotResult, analyse_shots)}
 CONE_COUNTS = {"sprint": len(CONE_METERS), "aller-retour": len(CONE_METERS), "slalom": len(SLALOM_METERS),
-               "jonglage": 0, "passes": 0}
+               "jonglage": 0, "passes": 0, "tir-fort": 5, "tir-faible": 5, "tir-conduite": 5}
+BY_CATEGORY = ("tir-fort", "tir-faible", "tir-conduite")  # le but et la distance dépendent de l'âge
 ONE_WAY = "Ancien slalom, en aller simple : il ne se compare pas aux nouveaux."
 
 

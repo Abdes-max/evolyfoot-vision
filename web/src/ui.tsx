@@ -17,6 +17,7 @@ export function resume(test: TestResume): Resume | null {
   if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
   if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: pl(test.touches, "touche", "touches"), detail: t("série de {0}", test.serie_max) };
   if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: pl(test.passes, "passe", "passes"), detail: t("en 30 s") };
+  if (test.points != null) return { valeur: nombre(test.points, 0), unite: "/ 9", detail: pl(test.tirs_cadres ?? 0, "{0} tir cadré", "{0} tirs cadrés") };
   if (test.vitesse_max_m_s === null || test.temps_15m_s === null) return null;
   return { valeur: kmh(test.vitesse_max_m_s), unite: "km/h", detail: `${nombre(test.temps_15m_s)} s` };
 }

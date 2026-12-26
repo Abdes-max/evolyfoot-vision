@@ -17,7 +17,7 @@ const consignesCommunes = (distance: string) => [
 
 export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; envoye: () => void }) {
   const { url } = useApi();
-  const { metres, consignes, tutoriel: fichier, distance = t("14 m, face au milieu") } = PASSAGES[props.exercice];
+  const { metres, reperes, consignes, tutoriel: fichier, distance = t("14 m, face au milieu") } = PASSAGES[props.exercice];
   const tutoriel = useVideoPlayer(fichier ? `${url}/${fichier}.mp4` : null);
   const { envoyer } = useSuivi();
   const [refus, setRefus] = useState<string>();
@@ -48,7 +48,7 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
         </Carte>
       ) : null}
       <Carte titre={t("Avant de filmer")}>
-        {props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
+        {reperes ? <TerrainTir /> : props.exercice === "passes" ? <TerrainPasses /> : props.exercice === "jonglage" ? <TerrainJonglage /> : props.exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={props.exercice === "aller-retour"} />}
         {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
         {[...consignesCommunes(distance), ...consignes].map((consigne) => (
           <Texte key={consigne}>• {consigne}</Texte>
@@ -196,6 +196,46 @@ function TerrainPasses() {
         </SvgText>
         <Rect x={149} y={232} width={32} height={8} rx={2} fill={colors.primary} />
         <SvgText x={165} y={260} {...texte}>
+          {t("téléphone")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Le tir vu de dessus : le but en haut, le téléphone derrière la ligne, sur le côté. */
+function TerrainTir() {
+  const texte = { fill: colors.ink, fontSize: 12, textAnchor: "middle" as const };
+  const pointille = { stroke: colors.muted, strokeWidth: 2, strokeDasharray: "4 4", fill: "none" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, ligne de tir avec 3 ballons ; téléphone 5 m derrière la ligne et 3 m sur le côté")}>
+      <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
+        <Path d="M255 226 L40 20 H262 Z" fill={colors.primarySoft} />
+        <Path d="M90 14V26H240V14" fill="none" stroke={colors.ink} strokeWidth={4} />
+        <SvgText x={165} y={20} {...texte}>
+          {t("but")}
+        </SvgText>
+        <Path d="M80 138H250" {...pointille} />
+        {[145, 165, 185].map((x) => (
+          <Circle key={x} cx={x} cy={138} r={6} fill={colors.orange} />
+        ))}
+        <Path d="M145 126L102 36m-2 9 2-9 8 5M165 126V38m-5 8 5-8 5 8M185 126L228 36m-8 5 8-5 2 9" {...pointille} />
+        <SvgText x={48} y={142} {...texte}>
+          {t("ligne")}
+        </SvgText>
+        <Circle cx={165} cy={162} r={9} fill={colors.primary} />
+        <SvgText x={120} y={167} {...texte}>
+          {t("joueur")}
+        </SvgText>
+        <Path d="M255 146V218M172 230H236" stroke={colors.primary} strokeDasharray="4 4" fill="none" />
+        <SvgText x={276} y={188} {...texte}>
+          5 m
+        </SvgText>
+        <SvgText x={204} y={222} {...texte}>
+          3 m
+        </SvgText>
+        <Rect x={239} y={226} width={32} height={8} rx={2} fill={colors.primary} />
+        <SvgText x={255} y={254} {...texte}>
           {t("téléphone")}
         </SvgText>
       </Svg>

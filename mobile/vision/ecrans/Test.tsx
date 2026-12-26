@@ -1,7 +1,8 @@
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import type { Confiance, Conseil, Mesure, Test } from "../api";
+import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
+import type { Confiance, Conseil, Mesure, Test, Tir } from "../api";
 import { useApi } from "../contexte";
 import { enumere, exercice, PASSAGES } from "../exercices";
 import { useSuivi } from "../suivi";
@@ -25,15 +26,15 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
   }, [attente, recharger]);
 
   if (!test) return <Page titre={t("Test")}>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
-  const { metres } = PASSAGES[test.exercice];
+  const { metres, reperes } = PASSAGES[test.exercice];
   return (
     <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
-        <Erreur texte={`${t("Analyse refusée.")} ${test.erreur}\n\n${metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}`} />
+        <Erreur texte={`${t("Analyse refusée.")} ${test.erreur}\n\n${reperes ? t("Place les repères ci-dessous, ou filme un nouveau passage.") : metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}`} />
       ) : null}
       {test.etape === "plots" ? (
-        <Texte note>{t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
+        <Texte note>{reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
       ) : null}
       {refus ? <Erreur texte={refus} /> : null}
       {test.taille_image ? (
@@ -41,6 +42,7 @@ export function EcranTest({ id, supprime }: { id: string; supprime: () => void }
           image={image}
           taille={test.taille_image}
           metres={metres}
+          reperes={reperes}
           occupe={envoi}
           valider={async (plots) => {
             setEnvoi(true);
@@ -106,7 +108,7 @@ function Resultat({ test }: { test: Test }) {
           )}
         </View>
       ) : null}
-      <Course mesures={mesures} />
+      {test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
       {familles.map((famille) => (
         <Carte key={famille} titre={famille}>
           {mesures
@@ -116,13 +118,13 @@ function Resultat({ test }: { test: Test }) {
             ))}
         </Carte>
       ))}
-      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} />
+      <VideoAnnotee id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} />
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
 }
 
-function VideoAnnotee({ id, etat, metres, passes }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean }) {
+function VideoAnnotee({ id, etat, metres, passes, tirs }: { id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
@@ -135,13 +137,48 @@ function VideoAnnotee({ id, etat, metres, passes }: { id: string; etat: Test["vi
         <Texte>{etat === "preparation" ? t("En préparation. Elle s'affichera ici toute seule.") : t("Elle n'a pas pu être préparée. Le résultat reste valable.")}</Texte>
       )}
       <Texte note>
-        {metres.length
+        {tirs
+          ? t("Le cadre blanc doit suivre le but, et chaque trait, un tir. Sinon, supprime ce test et refilme.")
+          : metres.length
           ? t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(metres))
           : passes
             ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
       </Texte>
     </Carte>
+  );
+}
+
+/** Le but vu par le tireur, avec l'arrivée de chaque tir. */
+function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
+  const points = mesures.find((mesure) => mesure.cle === "points")?.valeur ?? 0;
+  const cadres = tirs.filter((tir) => tir.points > 0).length;
+  const vitesse = mesures.find((mesure) => mesure.cle === "vitesse_tir_m_s")?.valeur ?? null;
+  return (
+    <View style={styles.course}>
+      <Text style={styles.chrono}>{`${points} / 9`}</Text>
+      <Text style={{ color: colors.muted, fontSize: 15 }}>
+        {pl(cadres, "{0} tir cadré", "{0} tirs cadrés")}
+        {vitesse === null ? "" : t(", {0} km/h en moyenne", nombre(vitesse * 3.6, 0))}
+      </Text>
+      <View accessible accessibilityRole="image" accessibilityLabel={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
+        <Svg viewBox="0 0 330 150" style={{ width: "100%", aspectRatio: 330 / 150, maxHeight: 220 }}>
+          {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
+            <Line key={x} x1={165 + x * 110} x2={165 + x * 110} y1={50} y2={127} stroke={colors.muted} strokeDasharray="4 4" />
+          ))}
+          <Path d="M55 128V48H275V128" fill="none" stroke={colors.ink} strokeWidth={5} />
+          <Line x1={8} x2={322} y1={128} y2={128} stroke={colors.muted} />
+          {tirs.map((tir, i) => (
+            <G key={i} x={165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} y={Math.max(14, 128 - tir.z * 80)}>
+              <Circle r={12} fill={tir.points ? colors.success : colors.warn} />
+              <SvgText y={5} fill="#1a0b2e" fontSize={14} fontWeight="700" textAnchor="middle">
+                {tir.points}
+              </SvgText>
+            </G>
+          ))}
+        </Svg>
+      </View>
+    </View>
   );
 }
 

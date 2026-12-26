@@ -46,16 +46,16 @@ export function EcranJoueur(props: { id: string; filmer: () => void; tester: (ex
 }
 
 /** Ce que suit la progression de chaque exercice. Une vitesse et un nombre doivent monter, un temps descendre. */
-const SUIVIS: Record<string, string> = { sprint: t("Entre parenthèses, le temps à 15 m"), slalom: t("Temps du slalom"), "aller-retour": t("Temps total"), jonglage: t("Touches en 30 s"), passes: t("Passes en 30 s") };
+const SUIVIS: Record<string, string> = { sprint: t("Entre parenthèses, le temps à 15 m"), slalom: t("Temps du slalom"), "aller-retour": t("Temps total"), jonglage: t("Touches en 30 s"), passes: t("Passes en 30 s"), "tir-fort": t("Points sur 9"), "tir-faible": t("Points sur 9"), "tir-conduite": t("Points sur 9") };
 
 /** Derniers tests fiables d'un exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
   const sprint = tests[0].exercice === "sprint";
-  const monte = sprint || ["jonglage", "passes"].includes(tests[0].exercice);
-  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s ?? test.touches ?? test.passes)!);
+  const monte = sprint || ["jonglage", "passes", "tir-fort", "tir-faible", "tir-conduite"].includes(tests[0].exercice);
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.temps_total_s ?? test.slalom_s ?? test.touches ?? test.passes ?? test.points)!);
   const record = monte ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
-  const part = (test: TestResume) => (monte ? valeur(test) / record : record / valeur(test));
+  const part = (test: TestResume) => (monte ? (record ? valeur(test) / record : 0) : record / valeur(test));
   return (
     <Carte titre={sprint ? t("Vitesse maximale") : exercice(tests[0].exercice).nom}>
       {recents.map((test) => (

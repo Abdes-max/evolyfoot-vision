@@ -28,7 +28,7 @@ def notes(result):
 def test_scale_covers_every_measure_category_and_age():
     for _, quality, sources in AXES.values():
         assert quality in QUALITIES
-        for exercise, key in sources:
+        for exercise, key in ((name, key) for name, weights in sources for key in weights):
             assert key in EXERCISES[exercise][0].__dataclass_fields__ and set(SCALE[key]) == set(CATEGORIES)
     for ages in SCALE.values():
         fifties = [ages[age][0] for age in CATEGORIES]
@@ -43,7 +43,8 @@ def test_score_follows_the_scale(value, expected):
 def test_untested_axis_stays_empty_and_overall_waits_for_four_axes():
     assert profile([], "u10")["note"] is None and profile([], "u10")["priorite"] is None
     result = profile(FULL[:2], "u10")
-    assert notes(result) == {"vitesse": 90, "acceleration": 90, "agilite": None, "conduite": None, "technique": 50, "passe": None}
+    assert notes(result) == {"vitesse": 90, "acceleration": 90, "agilite": None, "conduite": None, "technique": 50, "passe": None,
+                             "tir": None}
     assert result["note"] is None
     result = profile(FULL, "u10")
     assert result["note"] == 80 and result["priorite"]["axe"] == "technique" and result["note_precedente"] is None
@@ -71,3 +72,12 @@ def test_seasons_run_from_august_to_july():
     seasons = profile([*FULL, *better], "u10")["saisons"]
     assert [(season["saison"], season["tests"], season["note"], season["ecart"]) for season in seasons] == [
         ("2027-2028", 3, 90, 10), ("2026-2027", 3, 80, None)]
+
+
+def test_shots_count_precision_first_and_compare_both_feet():
+    day = "2026-12-01T10:0{}:00+00:00"
+    strong = one(day.format(0), "tir-fort", points=7, vitesse_tir_m_s=11.5)
+    weak = one(day.format(1), "tir-faible", points=3.5, vitesse_tir_m_s=None)
+    assert profile([strong], "u10")["pieds"] is None and notes(profile([strong], "u10"))["tir"] == 78
+    result = profile([strong, weak], "u10")
+    assert result["pieds"] == {"fort": 78, "faible": 50} and notes(result)["tir"] == 64

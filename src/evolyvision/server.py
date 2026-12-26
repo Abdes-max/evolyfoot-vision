@@ -41,7 +41,7 @@ from .auth import (
     temporary_password,
     token_hash,
 )
-from .exercises import CONE_COUNTS, EXERCISES, read_result
+from .exercises import BY_CATEGORY, CONE_COUNTS, EXERCISES, read_result
 from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
 from .mailer import Mailer
@@ -259,7 +259,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         return {"id": test["id"], "exercice": test["exercice"], "cree_le": test["cree_le"],
                 "etape": test["etape"], "fiable": _reliable(test), "confiance": _confidence(test),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
-                                                      "slalom_s", "plots_deplaces", "touches", "serie_max", "passes")}}
+                                                      "slalom_s", "plots_deplaces", "touches", "serie_max", "passes",
+                                                      "points", "tirs_cadres", "vitesse_tir_m_s")}}
 
     def video_state(test_id: str) -> str:
         """Le résultat est donné avant la vidéo annotée, qui demande plus de temps."""
@@ -282,6 +283,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                         for row in _measures(test, same_before(test))]
             output |= {"alertes": [translate(alert, language) for alert in read_result(test).alertes], "mesures": measures,
                        "fiable": _reliable(test), "confiance": _confidence(test), "video": video_state(test["id"])}
+            if tries := (test["mesures"] or {}).get("tirs"):
+                output["tirs"] = tries
         return output
 
     def analyse(test_id: str, cones: list[tuple[float, float]] | None, beep_distance: float,
@@ -291,7 +294,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             if (test := store.test(test_id)) is None:  # supprimé avant l'analyse
                 return
             run = EXERCISES[test["exercice"]][1]
-            result, track, calibration = run(place / "video", cones, beep_distance, placed)
+            category = store.player(test["joueur_id"])["categorie"]
+            options = {"category": category} if test["exercice"] in BY_CATEGORY else {}
+            result, track, calibration = run(place / "video", cones, beep_distance, placed, **options)
             test = store.test(test_id)
             if test is None:  # supprimé pendant l'analyse
                 shutil.rmtree(place, ignore_errors=True)
@@ -302,7 +307,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 same = [other for other in history if other["exercice"] == test["exercice"]]
                 previous = read_result(same[-1]) if same else None
                 done = [e["id"] for other in history if other["conseil"] for e in other["conseil"]["exercices"]]
-                advice = advise(build_request(result, previous, store.player(test["joueur_id"])["categorie"]), done)
+                advice = advise(build_request(result, previous, category), done)
             store.finish(test_id, result.to_dict(), advice)
             (place / "image.jpg").unlink(missing_ok=True)
             jobs.submit(RENDER, annotate, test_id, track, calibration, result, language)
