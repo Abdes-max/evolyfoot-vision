@@ -44,7 +44,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
         <div>
           <h2>{t("Filme. Mesure. Fais progresser.")}</h2>
           <p>{t("Un téléphone, quelques plots : des mesures pour chaque joueur, et quoi travailler ensuite.")}</p>
-          <a className="bouton principal" href={joueurs.length ? "#/filmer" : "#/joueurs/nouveau"}>
+          <a className="bouton principal" href={joueurs.length ? "#/exercices" : "#/joueurs/nouveau"}>
             {joueurs.length ? t("Filmer un test") : t("Ajouter un premier joueur")}
           </a>
         </div>
@@ -85,7 +85,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
         )}
       </Carte>
 
-      <Carte titre={t("Exercices")} lien="#/filmer" suite={t("Filmer ›")}>
+      <Carte titre={t("Exercices")} lien="#/exercices">
         <ul className="ateliers">
           {EXERCICES.map(({ id, nom, pret }) => {
             const faits = tests.filter(({ test }) => test.exercice === id).length;
@@ -178,13 +178,13 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
   );
 }
 
-function Carte({ titre, detail, lien, suite = t("Voir plus ›"), children }: { titre: string; detail?: string; lien?: string; suite?: string; children: ReactNode }) {
+function Carte({ titre, detail, lien, children }: { titre: string; detail?: string; lien?: string; children: ReactNode }) {
   return (
     <section className="carte">
       <h2>
         {titre}
         {detail && <small>{detail}</small>}
-        {lien && <a href={lien}>{suite}</a>}
+        {lien && <a href={lien}>{t("Voir plus ›")}</a>}
       </h2>
       {children}
     </section>

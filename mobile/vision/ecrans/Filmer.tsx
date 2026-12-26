@@ -18,6 +18,8 @@ export function EcranExercices({ ouvrir }: { ouvrir: (exercice: string) => void 
       {EXERCICES.map((un) => (
         <Choix key={un.id} {...un} onPress={un.pret ? () => ouvrir(un.id) : undefined} />
       ))}
+      <Text accessibilityRole="header" style={styles.section}>{t("Match")}</Text>
+      <Choix {...MATCH} />
     </Page>
   );
 }
@@ -44,19 +46,13 @@ export function EcranExercice(props: { exercice: string; tester: () => void }) {
   );
 }
 
-/** Choix de l'exercice. `match` : montre aussi le match, qui ne concerne pas un seul joueur. */
-export function EcranFilmer({ choisir, match }: { choisir: (exercice: string) => void; match?: boolean }) {
+/** Depuis la fiche d'un joueur : il ne reste que l'exercice à choisir. */
+export function EcranFilmer({ choisir }: { choisir: (exercice: string) => void }) {
   return (
     <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")}>
       {EXERCICES.map((un) => (
         <Choix key={un.id} {...un} onPress={un.pret ? () => choisir(un.id) : undefined} />
       ))}
-      {match ? (
-        <>
-          <Text accessibilityRole="header" style={styles.section}>{t("Match")}</Text>
-          <Choix {...MATCH} />
-        </>
-      ) : null}
     </Page>
   );
 }

@@ -35,6 +35,21 @@ function Liste({ lien }: { lien: (id: string) => string }) {
 export const Exercices = () => (
   <Page titre={t("Exercices")} sous={t("Choisis un exercice pour voir comment il se passe.")} large>
     <Liste lien={(id) => `#/exercices/${id}`} />
+    <section className="exercices">
+      <h2>{t("Match")}</h2>
+      <div className="carte attente">
+        <div>
+          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            <path d="M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" />
+          </svg>
+          <span>
+            <strong>{t("Filmer un match")}</strong>
+            <small>{t("Toute l'équipe, sans plots")}</small>
+          </span>
+          <span className="bientot">{t("Bientôt")}</span>
+        </div>
+      </div>
+    </section>
   </Page>
 );
 
@@ -55,36 +70,19 @@ export function DetailExercice({ id }: { id: string }) {
   );
 }
 
-/** Choix de l'exercice, puis du joueur. Depuis la fiche d'un joueur, seul l'exercice reste à choisir. */
-export function Filmer({ joueurId }: { joueurId?: string }) {
+/** Depuis la fiche d'un joueur : il ne reste que l'exercice à choisir. */
+export function Filmer({ joueurId }: { joueurId: string }) {
   return (
-    <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")} retour={joueurId && `#/joueur/${joueurId}`} large>
-      <Liste lien={(id) => (joueurId ? `#/joueur/${joueurId}/${id}` : `#/filmer/${id}`)} />
-      {!joueurId && (
-        <section className="exercices">
-          <h2>{t("Match")}</h2>
-          <div className="carte attente">
-            <div>
-              <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-                <path d="M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" />
-              </svg>
-              <span>
-                <strong>{t("Filmer un match")}</strong>
-                <small>{t("Toute l'équipe, sans plots")}</small>
-              </span>
-              <span className="bientot">{t("Bientôt")}</span>
-            </div>
-          </div>
-        </section>
-      )}
+    <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")} retour={`#/joueur/${joueurId}`} large>
+      <Liste lien={(id) => `#/joueur/${joueurId}/${id}`} />
     </Page>
   );
 }
 
-export function ChoixJoueur({ id, retour }: { id: string; retour: string }) {
+export function ChoixJoueur({ id }: { id: string }) {
   const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
   return (
-    <Page titre={exercice(id).nom} sous={t("Quel joueur passe ?")} retour={retour}>
+    <Page titre={exercice(id).nom} sous={t("Quel joueur passe ?")} retour={`#/exercices/${id}`}>
       {error && <Erreur texte={error} reessayer={reload} />}
       {joueurs && joueurs.length > 0 && (
         <ul className="liste">

@@ -79,7 +79,7 @@
   trois onglets (profil, évolution, tests), tests « à refaire » et « à vérifier » signalés dans toutes les listes, choix de la vidéo
   en haut de l'écran de tournage, textes des schémas agrandis. Contrôlé dans un navigateur, pas sur un vrai téléphone.
 - Onglet « Exercices », sur le site et dans l'application : liste, détail (ce que l'exercice montre, mesures, tutoriel, schéma,
-  consignes), puis « Tester un joueur ». L'onglet « Filmer » reste le chemin rapide.
+  consignes), puis « Tester un joueur ». Il remplace l'onglet « Filmer » (choix de l'utilisateur, 26 décembre 2026).
 - Tests limités à deux processeurs sur le serveur de développement (demande de l'utilisateur, 26 décembre 2026).
 
 ## Pas encore vérifié
@@ -128,7 +128,7 @@
 
 ## Plus tard
 
-- Filmer un match, demandé par l'utilisateur : annoncé « Bientôt » dans l'écran « Filmer ». Tout reste à construire :
+- Filmer un match, demandé par l'utilisateur : annoncé « Bientôt » dans l'onglet « Exercices ». Tout reste à construire :
   suivre plusieurs joueurs et le ballon, sans plots pour mesurer les distances.
 - Une vidéo tutoriel par exercice d'évaluation, sur le modèle de celle du sprint de 15 m : un coureur
   ou joueur adulte réaliste, et les règles de tournage à l'écran. À faire une fois le protocole de

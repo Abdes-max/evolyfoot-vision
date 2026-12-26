@@ -4,7 +4,7 @@ import { EcranAccueil } from "../../vision";
 export default function Accueil() {
   return (
     <EcranAccueil
-      filmer={() => router.navigate("/filmer")}
+      filmer={() => router.navigate("/exercices")}
       voirJoueurs={() => router.navigate("/joueurs")}
       ouvrirJoueur={(id) => router.push(`/joueur/${id}`)}
       ouvrirTest={(id) => router.push(`/test/${id}`)}

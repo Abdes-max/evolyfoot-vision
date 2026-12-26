@@ -54,10 +54,9 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
     if (suite === "filmer") return <Filmer joueurId={id} />;
     return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} onglet={suite} />;
   }
-  if (page === "filmer") return id in PASSAGES ? <ChoixJoueur id={id} retour="#/filmer" /> : <Filmer />;
   if (page === "exercices") {
     if (!(id in PASSAGES)) return <Exercices />;
-    return suite === "joueur" ? <ChoixJoueur id={id} retour={`#/exercices/${id}`} /> : <DetailExercice key={id} id={id} />;
+    return suite === "joueur" ? <ChoixJoueur id={id} /> : <DetailExercice key={id} id={id} />;
   }
   if (page === "test" && id) return <PageTest key={id} id={id} />;
   if (session.etat === "connecte") {

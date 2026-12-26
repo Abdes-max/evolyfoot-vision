@@ -6,7 +6,7 @@ import { SuiviProvider } from "../vision";
 import { colors, fonts } from "../vision/theme";
 import { t } from "../vision/langue";
 
-const ONGLETS = ["/", "/filmer", "/exercices", "/joueurs", "/compte"];
+const ONGLETS = ["/", "/exercices", "/joueurs", "/compte"];
 
 function Navigation() {
   const { jeton, chargement } = useSession();
