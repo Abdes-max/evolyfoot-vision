@@ -5,19 +5,19 @@ import { type Confiance, HORS_LIGNE, type Passage } from "./api";
 import { useApi, VersionContexte } from "./contexte";
 import { envoyerVideo, supprimerFichier } from "./envoi";
 import { exercice as trouver } from "./exercices";
-import { colors, radii, spacing } from "./theme";
+import { colors, fonts, radii, spacing } from "./theme";
 import { Barre, nombre, texteErreur } from "./ui";
 import { enPhrase, t } from "./langue";
 
 /** Une vidéo confiée au suivi : l'envoi continue quand on change d'écran. */
-type Envoi = { cle: number; passage: Passage; uri: string; part?: number; erreur?: string };
+type Envoi = { cle: number; joueur?: string; passage: Passage; uri: string; part?: number; erreur?: string };
 /** Vert : résultat prêt. Gris : en attente. Orange : à regarder. Rouge : à refaire ou refusé. */
 type Genre = "bon" | "attente" | "attention" | "erreur";
 type Avis = { cle: number; genre: Genre; texte: string; test?: string };
 const FINS: Record<Confiance, [Genre, string]> = { sur: ["bon", t("résultat prêt.")], a_verifier: ["attention", t("résultat à vérifier.")], a_refaire: ["erreur", t("passage à refaire.")] };
 type Suivi = {
   /** Le fichier appartient ensuite au suivi : il l'efface du téléphone une fois envoyé ou abandonné. */
-  envoyer: (passage: Passage, uri: string) => void;
+  envoyer: (passage: Passage, uri: string, joueur?: string) => void;
   /** À appeler quand une analyse vient d'être lancée : son résultat sera annoncé. */
   suivre: (testId: string) => void;
   /** Des vidéos attendent encore leur envoi. */
@@ -156,8 +156,8 @@ export function SuiviProvider({ connecte, testOuvert, ouvrirTest, masque, bas = 
   );
 
   const envoyer = useCallback<Suivi["envoyer"]>(
-    (passage, uri) => {
-      const envoi = { passage, uri, cle: ++compteur };
+    (passage, uri, joueur) => {
+      const envoi = { joueur, passage, uri, cle: ++compteur };
       setEnvois((avant) => [...avant, envoi]);
       lancer(envoi);
     },
@@ -184,6 +184,7 @@ export function SuiviProvider({ connecte, testOuvert, ouvrirTest, masque, bas = 
 
   const enEchec = envois.find(({ erreur }) => erreur);
   const enCours = envois.find(({ part }) => part !== undefined);
+  const nomEnCours = enCours && (enCours.joueur ?? trouver(enCours.passage.exercice).nom);
   const valeur = useMemo(() => ({ envoyer, suivre, occupe: envois.length > 0 }), [envoyer, suivre, envois.length]);
   return (
     <Contexte.Provider value={valeur}>
@@ -207,16 +208,16 @@ export function SuiviProvider({ connecte, testOuvert, ouvrirTest, masque, bas = 
           ) : null}
           {enEchec ? (
             <View accessibilityRole="alert" style={[styles.annonce, styles.erreur, styles.echec]}>
-              <Text style={[styles.texte, { flexBasis: "100%" }]}>{t("{0} : vidéo non envoyée. {1}", trouver(enEchec.passage.exercice).nom, enEchec.erreur)}</Text>
+              <Text style={[styles.texte, { flexBasis: "100%" }]}>{t("{0} : vidéo non envoyée. {1}", enEchec.joueur ?? trouver(enEchec.passage.exercice).nom, enEchec.erreur)}</Text>
               <Lien libelle={t("Réessayer")} onPress={() => reessayer(enEchec)} />
               <Lien libelle={t("Abandonner")} onPress={() => abandonner(enEchec)} />
             </View>
           ) : null}
           {enCours ? (
             <View style={[styles.annonce, styles.attente]}>
-              <View style={{ flex: 1, gap: spacing.xs }}>
+              <View style={{ flex: 1, gap: 6, paddingVertical: 4 }}>
                 <Text style={styles.libelle}>
-                  {enCours.part! < 1 ? t("Envoi de la vidéo : {0} %", nombre(enCours.part! * 100, 0)) : t("Lecture de la vidéo…")}
+                  {enCours.part! < 1 ? t("{0} : envoi {1} %", nomEnCours, nombre(enCours.part! * 100, 0)) : t("{0} : lecture de la vidéo…", nomEnCours)}
                   {envois.length > 1 ? t(", {0} vidéos à envoyer", envois.length) : ""}
                 </Text>
                 <Barre part={enCours.part!} />
@@ -239,15 +240,15 @@ function Lien({ libelle, nom = libelle, onPress }: { libelle: string; nom?: stri
 }
 
 const styles = StyleSheet.create({
-  annonces: { position: "absolute", left: spacing.md, right: spacing.md, gap: spacing.sm, alignItems: "center", pointerEvents: "box-none" },
-  annonce: { width: "100%", maxWidth: 520, flexDirection: "row", alignItems: "center", paddingLeft: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, borderWidth: 1 },
+  annonces: { position: "absolute", left: 12, right: 12, gap: spacing.sm, alignItems: "center", pointerEvents: "box-none" },
+  annonce: { width: "100%", maxWidth: 520, flexDirection: "row", alignItems: "center", gap: 6, padding: 6, paddingLeft: 16, borderRadius: radii.md, borderWidth: 1, boxShadow: "0 6px 24px #000000aa" },
   bon: { borderColor: colors.success, backgroundColor: "#0c2a1a" },
   attente: { borderColor: "#7d7a86", backgroundColor: "#2a2931" },
   attention: { borderColor: colors.orange, backgroundColor: "#3a200c" },
   erreur: { borderColor: colors.danger, backgroundColor: "#451019" },
   echec: { flexWrap: "wrap" },
-  texte: { flex: 1, color: colors.ink, fontSize: 15, lineHeight: 21, paddingVertical: spacing.xs },
-  libelle: { color: colors.ink, fontSize: 15, lineHeight: 21 },
-  lien: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  action: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  texte: { flex: 1, color: colors.ink, fontFamily: fonts.text, fontSize: 16, lineHeight: 23 },
+  libelle: { color: colors.ink, fontFamily: fonts.text, fontSize: 16, lineHeight: 23 },
+  lien: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  action: { color: colors.ink, fontFamily: fonts.bold, fontSize: 16 },
 });

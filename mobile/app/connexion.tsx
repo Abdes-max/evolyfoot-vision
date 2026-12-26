@@ -1,36 +1,29 @@
-import { useState } from "react";
-import { Image, Linking, StyleSheet, Switch, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
+import { Linking, Pressable, StyleSheet, type TextInput, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useSession } from "../lib/session";
 import { ChoixLangue, useApi } from "../vision";
-import { colors, fonts, spacing } from "../vision/theme";
-import { Bouton, Champ, Erreur, Page, texteErreur } from "../vision/ui";
+import { colors } from "../vision/theme";
+import { Bouton, Carte, Champ, Erreur, Lien, Page, Texte, texteErreur, useDonnees } from "../vision/ui";
 import { CONFIDENTIALITE, t } from "../vision/langue";
 
 export default function Connexion() {
   const api = useApi();
   const { ouvrir } = useSession();
-  const haut = useSafeAreaInsets().top;
+  const { donnees: session } = useDonnees(api.session);
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState<string>();
   const [occupe, setOccupe] = useState(false);
   const [rester, setRester] = useState(true);
-  const [info, setInfo] = useState<string>();
-
-  async function oublie() {
-    setErreur(undefined);
-    setInfo(undefined);
-    if (!email.trim()) return setErreur(t("Écris d'abord ton adresse e-mail ci-dessus."));
-    try {
-      await api.motDePasseOublie(email);
-      setInfo(t("Si un compte existe pour cette adresse, un lien vient de partir. Il est valable 1 heure."));
-    } catch (raison) {
-      setErreur(texteErreur(raison));
-    }
-  }
+  const champEmail = useRef<TextInput>(null);
+  const champMotDePasse = useRef<TextInput>(null);
+  const emails = session?.etat !== "deconnecte" || session.emails;
 
   async function connecter() {
+    if (!email.trim()) return champEmail.current?.focus();
+    if (!motDePasse) return champMotDePasse.current?.focus();
     setErreur(undefined);
     setOccupe(true);
     try {
@@ -47,14 +40,11 @@ export default function Connexion() {
   }
 
   return (
-    <View style={{ flex: 1, paddingTop: haut + spacing.xl, backgroundColor: colors.paper }}>
-      <View style={styles.marque}>
-        <Image source={require("../assets/auth-logo.png")} style={styles.logo} />
-        <Text style={styles.nom}>EvolyFoot Vision</Text>
-      </View>
-      <Page titre={t("Connexion")} sous={t("Filme tes joueurs, mesure et suis leurs progrès.")}>
+    <Page logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+      <Carte espace={16}>
         <Champ
-          libelle={t("Adresse e-mail")}
+          ref={champEmail}
+          libelle={t("E-mail")}
           autoCapitalize="none"
           autoComplete="email"
           autoCorrect={false}
@@ -64,6 +54,7 @@ export default function Connexion() {
           value={email}
         />
         <Champ
+          ref={champMotDePasse}
           libelle={t("Mot de passe")}
           autoCapitalize="none"
           autoComplete="current-password"
@@ -74,37 +65,31 @@ export default function Connexion() {
           textContentType="password"
           value={motDePasse}
         />
-        <View style={styles.rester}>
-          <Text style={styles.libelle}>{t("Rester connecté")}</Text>
-          <Switch
-            accessibilityLabel={t("Rester connecté")}
-            onValueChange={setRester}
-            thumbColor={colors.ink}
-            trackColor={{ true: colors.action, false: colors.line }}
-            value={rester}
-          />
-        </View>
-        {info ? (
-          <Text accessibilityLiveRegion="polite" style={styles.libelle}>
-            {info}
-          </Text>
-        ) : null}
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rester }} onPress={() => setRester(!rester)} style={styles.rester}>
+          <View style={[styles.case, rester && styles.cochee]}>
+            {rester ? (
+              <Svg width={14} height={14} viewBox="0 0 14 14">
+                <Path d="M2 7.5 5.5 11 12 3" fill="none" stroke={colors.paper} strokeWidth={2.5} />
+              </Svg>
+            ) : null}
+          </View>
+          <Texte>{t("Rester connecté")}</Texte>
+        </Pressable>
         {erreur ? <Erreur texte={erreur} /> : null}
-        <Bouton genre="principal" libelle={t("Se connecter")} occupe={occupe} disabled={!email.trim() || !motDePasse} onPress={connecter} />
-        <Bouton genre="discret" libelle={t("Mot de passe oublié ?")} onPress={oublie} />
-        <Text style={styles.aide}>{t("Ton compte est créé par l'administrateur.")}</Text>
-        <ChoixLangue />
-        <Bouton genre="discret" libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
-      </Page>
-    </View>
+        <Bouton genre="principal" libelle={t("Se connecter")} occupe={occupe} onPress={connecter} />
+      </Carte>
+      {emails ? <Bouton genre="lien" libelle={t("Mot de passe oublié ?")} onPress={() => router.push("/mot-de-passe-oublie")} /> : null}
+      <View style={{ marginTop: 10 }}>
+        <Texte note>{emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}</Texte>
+      </View>
+      <ChoixLangue />
+      <Lien libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  marque: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.md },
-  logo: { width: 48, height: 48, borderRadius: 12 },
-  nom: { color: colors.ink, fontFamily: fonts.display, fontSize: 24 },
-  rester: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
-  libelle: { color: colors.ink, fontSize: 15, lineHeight: 22 },
-  aide: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
+  rester: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 4 },
+  case: { width: 20, height: 20, alignItems: "center", justifyContent: "center", borderRadius: 3, borderWidth: 1.5, borderColor: colors.muted },
+  cochee: { borderColor: colors.primary, backgroundColor: colors.primary },
 });

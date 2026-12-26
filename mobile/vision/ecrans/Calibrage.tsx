@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { PanResponder, StyleSheet, Text, View } from "react-native";
 import type { Point } from "../api";
-import { colors } from "../theme";
+import { colors, fonts } from "../theme";
 
 /** Les plots se suivent d'un côté à l'autre de l'image. */
 export function enOrdre(plots: Point[]) {
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.ink,
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fonts.bold,
     borderRadius: 6,
     borderWidth: 1,
     overflow: "hidden",

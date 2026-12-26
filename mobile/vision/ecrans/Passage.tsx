@@ -5,15 +5,10 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useApi } from "../contexte";
 import { enumere, exercice as trouver, PASSAGES } from "../exercices";
-import { colors, radii, spacing } from "../theme";
+import { colors, fonts, radii } from "../theme";
 import { useSuivi } from "../suivi";
-import { Bouton, Carte, Erreur, Page, Texte } from "../ui";
+import { Bouton, Carte, Erreur, Page, Puces, Texte, useDonnees } from "../ui";
 import { t } from "../langue";
-
-const consignesCommunes = (distance: string) => [
-  t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance),
-  t("Personne d'autre dans l'image."),
-];
 
 export function useTutoriel(exercice: string) {
   const { url } = useApi();
@@ -33,10 +28,15 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
       ) : null}
       <Carte titre={t("Avant de filmer")}>
         {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
-        {metres.length ? <Texte>{`• ${t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}`}</Texte> : null}
-        {[...consignesCommunes(distance), ...consignes].map((consigne) => (
-          <Texte key={consigne}>• {consigne}</Texte>
-        ))}
+        <Puces
+          textes={[
+            ...(metres.length ? [t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))] : []),
+            t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance),
+            t("1080p à 60 images/s."),
+            ...consignes,
+            t("Personne d'autre dans l'image."),
+          ]}
+        />
       </Carte>
     </>
   );
@@ -45,6 +45,8 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
 export function EcranPassage(props: { joueurId: string; exercice: string; ouvrirCamera: () => void; envoye: () => void }) {
   const tutoriel = useTutoriel(props.exercice);
   const { envoyer } = useSuivi();
+  const api = useApi();
+  const { donnees: joueur, erreur } = useDonnees(() => api.joueur(props.joueurId));
   const [refus, setRefus] = useState<string>();
 
   async function choisir() {
@@ -58,7 +60,7 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
       });
       if (!assets?.[0]) return;
       // Le sélecteur en fait une copie, que le suivi efface une fois envoyée.
-      envoyer({ joueurId: props.joueurId, exercice: props.exercice }, assets[0].uri);
+      envoyer({ joueurId: props.joueurId, exercice: props.exercice }, assets[0].uri, joueur?.surnom);
       props.envoye();
     } catch {
       setRefus(t("Cette vidéo n'a pas pu être ouverte. Choisis-en une autre."));
@@ -66,37 +68,41 @@ export function EcranPassage(props: { joueurId: string; exercice: string; ouvrir
   }
 
   return (
-    <Page titre={trouver(props.exercice).nom}>
-      {refus ? <Erreur texte={refus} /> : null}
-      <Bouton
-        genre="principal"
-        libelle={t("Ouvrir la caméra")}
-        onPress={() => {
-          tutoriel.pause();
-          props.ouvrirCamera();
-        }}
-      />
-      <Bouton libelle={t("Choisir une vidéo déjà filmée")} onPress={choisir} />
+    <Page titre={trouver(props.exercice).nom} sous={joueur?.surnom} retour>
+      {(refus ?? erreur) ? <Erreur texte={(refus ?? erreur)!} /> : null}
+      <Carte titre={t("Vidéo du passage")}>
+        <Bouton
+          genre="principal"
+          libelle={t("Ouvrir la caméra")}
+          onPress={() => {
+            tutoriel.pause();
+            props.ouvrirCamera();
+          }}
+        />
+        <Bouton libelle={t("Choisir la vidéo")} onPress={choisir} />
+        <Texte note>{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde l'application ouverte jusqu'à la fin de l'envoi.")}</Texte>
+        <Texte note>{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</Texte>
+      </Carte>
       <Preparation exercice={props.exercice} tutoriel={tutoriel} />
-      <Texte note>{t("L'envoi et l'analyse continuent pendant que tu navigues. Garde l'application ouverte jusqu'à la fin de l'envoi.")}</Texte>
-      <Texte note>{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</Texte>
     </Page>
   );
 }
 
+const terrain = (hauteur: number) => ({ width: "100%", maxWidth: 330, alignSelf: "center", aspectRatio: 330 / hauteur, marginBottom: 4 }) as const;
+
 /** Le terrain vu de dessus, à l'échelle : 1 m = 16 unités. */
 function Terrain({ retour }: { retour: boolean }) {
   const x = (m: number) => (retour ? 56 : 24) + m * 16;
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Plots à 0, 5, 10 et 15 m ; téléphone à 14 m, face au milieu")}>
-      <Svg viewBox="0 0 330 292" style={{ width: "100%", aspectRatio: 330 / 292, maxHeight: 300 }}>
-        <Path d={`M${x(7.5)} 258 L${x(retour ? -3 : -1)} 34 H${x(retour ? 16 : 18)} Z`} fill={colors.primarySoft} />
-        <Line x1={x(0)} y1={34} x2={x(15)} y2={34} stroke={colors.muted} strokeWidth={2} />
+      <Svg viewBox="0 0 330 292" style={terrain(292)}>
+        <Path d={`M${x(7.5)} 258 L${x(retour ? -3 : -1)} 34 H${x(retour ? 16 : 18)} Z`} fill={colors.grass} />
+        <Line x1={x(0)} y1={34} x2={x(15)} y2={34} stroke={colors.ink} strokeWidth={1.5} />
         <Path
           d={retour ? `M${x(15)} 34 h8 v16 H${x(-2)} m7 -5 l-7 5 l7 5` : `M${x(15)} 34 H${x(18)}`}
-          stroke={colors.muted}
-          strokeWidth={2}
+          stroke={colors.ink}
+          strokeWidth={1.5}
           strokeDasharray="4 4"
           fill="none"
         />
@@ -106,11 +112,11 @@ function Terrain({ retour }: { retour: boolean }) {
             <SvgText x={x(m)} y={18} {...texte}>{`${m} m`}</SvgText>
           </G>
         ))}
-        <Line x1={x(7.5)} y1={58} x2={x(7.5)} y2={248} stroke={colors.primary} strokeDasharray="4 4" />
+        <Line x1={x(7.5)} y1={58} x2={x(7.5)} y2={248} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgText x={x(7.5) + 24} y={152} {...texte}>
           14 m
         </SvgText>
-        <Rect x={x(7.5) - 16} y={256} width={32} height={8} rx={2} fill={colors.primary} />
+        <Rect x={x(7.5) - 16} y={256} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={x(7.5)} y={284} {...texte}>
           {t("téléphone")}
         </SvgText>
@@ -127,12 +133,12 @@ const slalom = (x: (m: number) => number) =>
 /** Le slalom vu de dessus : 1 m = 24 unités. Le téléphone est rapproché pour tenir dans le dessin. */
 function TerrainSlalom() {
   const x = (m: number) => 69 + m * 24;
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("5 plots tous les 2 m, aller-retour, départ 1 m avant le premier ; téléphone à 14 m, face au plot du milieu")}>
-      <Svg viewBox="0 0 330 210" style={{ width: "100%", aspectRatio: 330 / 210, maxHeight: 300 }}>
-        <Path d={`M${x(4)} 176 L${x(-3.5)} 24 H${x(11.5)} Z`} fill={colors.primarySoft} />
-        <Path d={slalom(x)} stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+      <Svg viewBox="0 0 330 210" style={terrain(210)}>
+        <Path d={`M${x(4)} 176 L${x(-3.5)} 24 H${x(11.5)} Z`} fill={colors.grass} />
+        <Path d={slalom(x)} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
         {[0, 2, 4, 6, 8].map((m) => (
           <G key={m}>
             <Circle cx={x(m)} cy={50} r={6} fill={colors.orange} />
@@ -142,11 +148,11 @@ function TerrainSlalom() {
         <SvgText x={x(-1) - 14} y={90} {...texte}>
           {t("départ")}
         </SvgText>
-        <Line x1={x(4)} y1={84} x2={x(4)} y2={168} stroke={colors.primary} strokeDasharray="4 4" />
+        <Line x1={x(4)} y1={84} x2={x(4)} y2={168} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgText x={x(4) + 24} y={130} {...texte}>
           14 m
         </SvgText>
-        <Rect x={x(4) - 16} y={174} width={32} height={8} rx={2} fill={colors.primary} />
+        <Rect x={x(4) - 16} y={174} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={x(4)} y={202} {...texte}>
           {t("téléphone")}
         </SvgText>
@@ -157,18 +163,18 @@ function TerrainSlalom() {
 
 /** Le jonglage vu de côté : joueur de profil, ballon devant lui, cadre de l'image. */
 function TerrainJonglage() {
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
-  const trait = { stroke: colors.muted, strokeWidth: 2, fill: "none" };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
+  const trait = { stroke: colors.ink, strokeWidth: 1.5, fill: "none" };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Joueur de profil au milieu de l'image, 1 m libre au-dessus et de chaque côté ; téléphone à 4 m")}>
-      <Svg viewBox="0 0 330 200" style={{ width: "100%", aspectRatio: 330 / 200, maxHeight: 300 }}>
-        <Rect x={45} y={10} width={240} height={135} rx={6} fill={colors.primarySoft} />
-        <Line x1={45} y1={132} x2={285} y2={132} stroke={colors.muted} strokeWidth={2} />
-        <Circle cx={155} cy={62} r={8} fill={colors.primary} />
-        <Path d="M155 72v28M155 100l-5 30M155 100l14 8 8 14M155 80l12 12M155 80l-10 13" {...trait} strokeLinecap="round" strokeWidth={5} />
+      <Svg viewBox="0 0 330 200" style={terrain(200)}>
+        <Rect x={45} y={10} width={240} height={135} rx={6} fill={colors.grass} />
+        <Line x1={45} y1={132} x2={285} y2={132} stroke={colors.ink} strokeWidth={1.5} />
+        <Circle cx={155} cy={62} r={8} fill={colors.ink} />
+        <Path d="M155 72v28M155 100l-5 30M155 100l14 8 8 14M155 80l12 12M155 80l-10 13" {...trait} strokeLinecap="round" strokeWidth={1.5} />
         <Circle cx={186} cy={104} r={7} fill={colors.orange} />
         <Path d="M186 92V66m-5 6 5-6 5 6" {...trait} />
-        <Line x1={155} y1={16} x2={155} y2={48} stroke={colors.primary} strokeDasharray="4 4" />
+        <Line x1={155} y1={16} x2={155} y2={48} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgText x={176} y={38} {...texte}>
           1 m
         </SvgText>
@@ -185,30 +191,30 @@ function TerrainJonglage() {
 
 /** Les passes vues de dessus : 1 m = 34 unités. */
 function TerrainPasses() {
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Ballon sur une ligne à 3 m du mur, joueur derrière ; téléphone de côté, à 6 m, face au milieu")}>
-      <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
-        <Path d="M165 232 L34 20 H296 Z" fill={colors.primarySoft} />
+      <Svg viewBox="0 0 330 270" style={terrain(270)}>
+        <Path d="M165 232 L34 20 H296 Z" fill={colors.grass} />
         <Rect x={104} y={14} width={10} height={70} fill={colors.ink} />
         <SvgText x={82} y={54} {...texte}>
           {t("mur")}
         </SvgText>
-        <Line x1={216} y1={20} x2={216} y2={80} stroke={colors.muted} strokeWidth={2} />
-        <Path d="M206 44H120m7-5-7 5 7 5M120 58h86m-7-5 7 5-7 5" stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+        <Line x1={216} y1={20} x2={216} y2={80} stroke={colors.ink} strokeWidth={1.5} />
+        <Path d="M206 44H120m7-5-7 5 7 5M120 58h86m-7-5 7 5-7 5" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
         <Circle cx={216} cy={50} r={6} fill={colors.orange} />
-        <Circle cx={240} cy={50} r={9} fill={colors.primary} />
+        <Circle cx={240} cy={50} r={9} fill={colors.ink} />
         <SvgText x={275} y={54} {...texte}>
           {t("joueur")}
         </SvgText>
         <SvgText x={165} y={100} {...texte}>
           3 m
         </SvgText>
-        <Line x1={165} y1={110} x2={165} y2={222} stroke={colors.primary} strokeDasharray="4 4" />
+        <Line x1={165} y1={110} x2={165} y2={222} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgText x={185} y={170} {...texte}>
           6 m
         </SvgText>
-        <Rect x={149} y={232} width={32} height={8} rx={2} fill={colors.primary} />
+        <Rect x={149} y={232} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={165} y={260} {...texte}>
           {t("téléphone")}
         </SvgText>
@@ -217,37 +223,37 @@ function TerrainPasses() {
   );
 }
 
-/** Le tir vu de dessus : le but en haut, le téléphone derrière la ligne, sur le côté. */
+/** Le parcours complet vu de dessus. */
 function TerrainParcours() {
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, porte de passe à gauche, slalom de 5 plots derrière la marque de tir ; téléphone 12 m derrière la marque et 3 m sur la gauche")}>
-      <Svg viewBox="0 0 330 350" style={{ width: "100%", aspectRatio: 330 / 350, maxHeight: 360 }}>
-        <Path d="M133 312 L20 20 H310 Z" fill={colors.primarySoft} />
-        <Path d="M133 14V26H217V14" fill="none" stroke={colors.ink} strokeWidth={4} />
+      <Svg viewBox="0 0 330 350" style={terrain(350)}>
+        <Path d="M133 312 L20 20 H310 Z" fill={colors.grass} />
+        <Path d="M133 14V26H217V14" fill="none" stroke={colors.ink} strokeWidth={1.5} />
         <SvgText x={175} y={20} {...texte}>
           {t("but")}
         </SvgText>
         {[[94, 108], [115, 108], [119, 186], [147, 186], [175, 186], [203, 186], [231, 186]].map(([x, y]) => (
           <Circle key={`${x}-${y}`} cx={x} cy={y} r={4} fill={colors.orange} />
         ))}
-        <Path d="M108 194H240m-8-5 8 5-8 5M246 184Q230 168 217 186T189 186T161 186T133 186T110 178M107 172L105 90m-5 9 5-9 6 8M175 156L214 36m-9 6 9-6 2 10" stroke={colors.muted} strokeWidth={2} strokeDasharray="4 4" fill="none" />
+        <Path d="M108 194H240m-8-5 8 5-8 5M246 184Q230 168 217 186T189 186T161 186T133 186T110 178M107 172L105 90m-5 9 5-9 6 8M175 156L214 36m-9 6 9-6 2 10" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
         <SvgText x={62} y={112} {...texte}>
           {t("porte")}
         </SvgText>
-        <Circle cx={175} cy={160} r={4} fill={colors.primary} />
+        <Circle cx={175} cy={160} r={4} fill={colors.ink} />
         <SvgText x={216} y={160} {...texte}>
           {t("marque")}
         </SvgText>
-        <Circle cx={103} cy={194} r={7} fill={colors.primary} />
+        <Circle cx={103} cy={194} r={7} fill={colors.ink} />
         <SvgText x={66} y={199} {...texte}>
           {t("joueur")}
         </SvgText>
-        <Path d="M185 206V314" stroke={colors.primary} strokeDasharray="4 4" fill="none" />
+        <Path d="M185 206V314" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
         <SvgText x={206} y={264} {...texte}>
           12 m
         </SvgText>
-        <Rect x={117} y={312} width={32} height={8} rx={2} fill={colors.primary} />
+        <Rect x={117} y={312} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={133} y={340} {...texte}>
           {t("téléphone")}
         </SvgText>
@@ -257,13 +263,13 @@ function TerrainParcours() {
 }
 
 function TerrainTir() {
-  const texte = { fill: colors.ink, fontSize: 14.5, textAnchor: "middle" as const };
-  const pointille = { stroke: colors.muted, strokeWidth: 2, strokeDasharray: "4 4", fill: "none" };
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
+  const pointille = { stroke: colors.ink, strokeWidth: 1.5, strokeDasharray: "4 4", fill: "none" };
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("But en haut, ligne de tir avec 3 ballons ; téléphone 5 m derrière la ligne et 3 m sur le côté")}>
-      <Svg viewBox="0 0 330 270" style={{ width: "100%", aspectRatio: 330 / 270, maxHeight: 300 }}>
-        <Path d="M255 226 L40 20 H262 Z" fill={colors.primarySoft} />
-        <Path d="M90 14V26H240V14" fill="none" stroke={colors.ink} strokeWidth={4} />
+      <Svg viewBox="0 0 330 270" style={terrain(270)}>
+        <Path d="M255 226 L40 20 H262 Z" fill={colors.grass} />
+        <Path d="M90 14V26H240V14" fill="none" stroke={colors.ink} strokeWidth={1.5} />
         <SvgText x={165} y={20} {...texte}>
           {t("but")}
         </SvgText>
@@ -275,18 +281,18 @@ function TerrainTir() {
         <SvgText x={48} y={142} {...texte}>
           {t("ligne")}
         </SvgText>
-        <Circle cx={165} cy={162} r={9} fill={colors.primary} />
+        <Circle cx={165} cy={162} r={9} fill={colors.ink} />
         <SvgText x={120} y={167} {...texte}>
           {t("joueur")}
         </SvgText>
-        <Path d="M255 146V218M172 230H236" stroke={colors.primary} strokeDasharray="4 4" fill="none" />
+        <Path d="M255 146V218M172 230H236" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
         <SvgText x={276} y={188} {...texte}>
           5 m
         </SvgText>
         <SvgText x={204} y={222} {...texte}>
           3 m
         </SvgText>
-        <Rect x={239} y={226} width={32} height={8} rx={2} fill={colors.primary} />
+        <Rect x={239} y={226} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={255} y={254} {...texte}>
           {t("téléphone")}
         </SvgText>
@@ -296,5 +302,5 @@ function TerrainTir() {
 }
 
 const styles = StyleSheet.create({
-  video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#000", marginBottom: spacing.xs },
+  video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#000" },
 });

@@ -17,8 +17,9 @@ import type { Passage, Point } from "../api";
 import { supprimerFichier } from "../envoi";
 import { PASSAGES } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
+import { useApi } from "../contexte";
 import { useSuivi } from "../suivi";
-import { Bouton, Erreur, Texte } from "../ui";
+import { Bouton, Erreur, Texte, useDonnees } from "../ui";
 import { Calibrage, enOrdre } from "./Calibrage";
 import { butEnOrdre } from "./Plots";
 import { t } from "../langue";
@@ -64,7 +65,7 @@ export function EcranCamera(props: Props) {
             setDemande(true);
           }}
         />
-        <Bouton libelle={t("Fermer")} onPress={props.fermer} />
+        <Bouton plein libelle={t("Fermer")} onPress={props.fermer} />
       </Centre>
     );
   }
@@ -72,7 +73,7 @@ export function EcranCamera(props: Props) {
     return (
       <Centre>
         <Texte>{t("Tourne le téléphone à l'horizontale.")}</Texte>
-        <Bouton libelle={t("Fermer")} onPress={props.fermer} />
+        <Bouton plein libelle={t("Fermer")} onPress={props.fermer} />
       </Centre>
     );
   return <Prise {...props} son={micro.hasPermission} />;
@@ -199,7 +200,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
     return (
       <Centre>
         <Texte>{t("Aucune caméra arrière trouvée sur ce téléphone.")}</Texte>
-        <Bouton libelle={t("Fermer")} onPress={fermer} />
+        <Bouton plein libelle={t("Fermer")} onPress={fermer} />
       </Centre>
     );
   const lente = cadence !== undefined && cadence < CADENCE - 5;
@@ -229,7 +230,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
       )}
       <View style={styles.haut}>
         <Text style={styles.pastille}>{cadence ? t("{0} images/s", Math.round(cadence)) : t("Caméra…")}</Text>
-        {phase === "cadrage" ? <Bouton libelle={t("Fermer")} onPress={fermer} /> : null}
+        {phase === "cadrage" ? <Bouton plein libelle={t("Fermer")} onPress={fermer} /> : null}
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
@@ -244,8 +245,8 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
               {parcours ? (valide(plots) ? t("1 à 4 : coins du but, du bas gauche au bas droit. 5 : marque de tir. 6 et 7 : porte. 8 et 9 : premier et dernier plots du slalom. Ne bouge plus le téléphone ensuite.") : t("Ces repères ne suivent pas le plan du parcours.")) : reperes ? (valide(plots) ? t("Fais glisser les 4 premières croix sur les coins du but, la dernière sur la marque de tir. Ne bouge plus le téléphone ensuite.") : t("Ces repères ne forment pas un but avec la marque devant.")) : enOrdre(plots) ? t("Fais glisser chaque croix sur la base de son plot. Ne bouge plus le téléphone ensuite.") : t("Les plots doivent se suivre : {0} m.", metres.join(", "))}
             </Text>
             <View style={styles.boutons}>
-              <Bouton libelle={reperes ? t("Placer après le film") : t("Repères prédéfinis")} onPress={() => garder(undefined)} />
-              {reperes ? null : <Bouton libelle={t("Inverser le sens")} onPress={() => setPlots([...plots].reverse())} />}
+              <Bouton plein libelle={reperes ? t("Placer après le film") : t("Repères prédéfinis")} onPress={() => garder(undefined)} />
+              {reperes ? null : <Bouton plein libelle={t("Inverser le sens")} onPress={() => setPlots([...plots].reverse())} />}
               <Bouton genre="principal" libelle={reperes ? t("Valider les repères") : t("Valider les plots")} disabled={!valide(plots)} onPress={() => garder(plots)} />
             </View>
           </>
@@ -268,6 +269,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
             <View style={styles.boutons}>
               {metres.length || reperes ? (
                 <Bouton
+                  plein
                   libelle={plots ? t("Refaire le calibrage") : reperes ? t("Placer les repères") : t("Placer les plots")}
                   onPress={() => {
                     if (!plots) setPlots(reperes ? (parcours ? PARCOURS : BUT) : metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
@@ -275,12 +277,13 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
                   }}
                 />
               ) : null}
-              {plots || !(metres.length || mur) ? null : <Bouton libelle={t("Inverser le sens")} onPress={() => setVersLaGauche((gauche) => !gauche)} />}
+              {plots || !(metres.length || mur) ? null : <Bouton plein libelle={t("Inverser le sens")} onPress={() => setVersLaGauche((gauche) => !gauche)} />}
               <Bouton genre="principal" libelle={t("Lancer le départ")} disabled={!prete} onPress={lancer} />
             </View>
           </>
         ) : (
           <Bouton
+            plein
             libelle={phase === "attente" ? t("Annuler") : t("Arrêter")}
             disabled={phase === "fin"}
             onPress={() => {
@@ -331,6 +334,8 @@ function Cadre() {
 function Relecture(props: { uri: string; passage: Passage; aVoir: string; envoye: () => void; refaire: () => void }) {
   const { uri } = props;
   const { envoyer } = useSuivi();
+  const api = useApi();
+  const { donnees: joueur } = useDonnees(() => api.joueur(props.passage.joueurId)); // son nom, pour le message d'envoi
   const confiee = useRef(false);
   const lecteur = useVideoPlayer(uri, (l) => {
     l.loop = true;
@@ -349,14 +354,14 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; envoye
       <View style={styles.bas}>
         <Text style={styles.consigne}>{props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : props.passage.exercice === "parcours" ? t("Le but entier, la porte et le slalom sont visibles {0} ?", props.aVoir) : PASSAGES[props.passage.exercice].reperes ? t("Le but entier et les 3 tirs sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
         <View style={styles.boutons}>
-          <Bouton libelle={t("Refaire")} onPress={props.refaire} />
+          <Bouton plein libelle={t("Refaire")} onPress={props.refaire} />
           <Bouton
             genre="principal"
             libelle={t("Envoyer")}
             onPress={() => {
               if (confiee.current) return;
               confiee.current = true;
-              envoyer(props.passage, uri);
+              envoyer(props.passage, uri, joueur?.surnom);
               props.envoye();
             }}
           />
@@ -379,13 +384,13 @@ const styles = StyleSheet.create({
   noir: { flex: 1, backgroundColor: "#000" },
   milieu: { alignItems: "center", justifyContent: "center" },
   haut: { position: "absolute", top: spacing.md, left: spacing.xl, right: spacing.xl, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  pastille: { color: colors.ink, fontSize: 14, fontWeight: "800", paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, overflow: "hidden", backgroundColor: voile },
+  pastille: { color: colors.ink, fontSize: 14, fontFamily: fonts.bold, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, overflow: "hidden", backgroundColor: voile },
   annonce: { position: "absolute", top: spacing.lg, alignSelf: "center", color: colors.ink, fontFamily: fonts.display, fontSize: 52, textTransform: "uppercase" },
   bas: { position: "absolute", bottom: spacing.md, left: spacing.xl, right: spacing.xl, gap: spacing.sm, alignItems: "center" },
   boutons: { flexDirection: "row", gap: spacing.md },
-  consigne: { color: colors.ink, fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, overflow: "hidden", backgroundColor: voile },
+  consigne: { color: colors.ink, fontFamily: fonts.text, fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, overflow: "hidden", backgroundColor: voile },
   repere: { position: "absolute", top: "30%", height: "36%", width: 60, marginLeft: -30, alignItems: "center" },
   cadre: { position: "absolute", top: "26%", bottom: "24%", aspectRatio: 0.6, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.orange, borderRadius: radii.sm },
-  metres: { color: colors.ink, fontSize: 14, fontWeight: "800", paddingHorizontal: 6, borderRadius: 6, overflow: "hidden", backgroundColor: voile },
+  metres: { color: colors.ink, fontSize: 14, fontFamily: fonts.bold, paddingHorizontal: 6, borderRadius: 6, overflow: "hidden", backgroundColor: voile },
   trait: { flex: 1, width: 2, backgroundColor: colors.orange },
 });

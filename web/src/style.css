@@ -1,4 +1,5 @@
-/* Nuit violette du logo Vision, accent magenta ; l'orange reste celui des plots. Sombre partout, contrastes de 4,5 au moins. */
+/* Modèle de l'application mobile (mobile/vision/theme.ts) : un changement d'apparence se fait des deux côtés.
+   Nuit violette du logo Vision, accent magenta ; l'orange reste celui des plots. Sombre partout, contrastes de 4,5 au moins. */
 :root {
   color-scheme: dark;
   --encre: #ffffff;
@@ -49,6 +50,7 @@ button:disabled { opacity: .45; cursor: default; }
 .cache { position: absolute; opacity: 0; width: 1px; height: 1px; }
 
 .carte { background: var(--surface); border: 1px solid var(--trait); border-radius: 18px; padding: 20px; }
+.carte > p:last-child { margin-bottom: 0; }
 .liste { background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; }
 .liste li + li { border-top: 1px solid var(--trait); }
 .liste a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px;

@@ -1,13 +1,14 @@
 import { useVideoPlayer, VideoView } from "expo-video";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import type { Confiance, Conseil, Mesure, Test, Tir } from "../api";
 import { useApi } from "../contexte";
+import { Degrade } from "../Degrade";
 import { enumere, exercice, PASSAGES } from "../exercices";
 import { useSuivi } from "../suivi";
-import { colors, fonts, radii, spacing } from "../theme";
-import { Barre, Bouton, Carte, Chargement, date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
+import { colors, fonts, radii } from "../theme";
+import { Barre, Bouton, Carte, Chargement, date, enClair, Erreur, Gras, kmh, nombre, Page, plotsDeplaces, Puces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { Plots } from "./Plots";
 import { pl, t } from "../langue";
 
@@ -25,13 +26,17 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
     return () => clearInterval(minuteur);
   }, [attente, recharger]);
 
-  if (!test) return <Page titre={t("Test")}>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
+  if (!test) return <Page titre={t("Test")} retour>{erreur ? <Erreur texte={erreur} reessayer={recharger} /> : <Chargement />}</Page>;
   const { metres, reperes } = PASSAGES[test.exercice];
   return (
-    <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`}>
+    <Page titre={exercice(test.exercice).nom} sous={`${test.joueur}, ${date(test.cree_le)}`} retour>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {test.etape === "echec" ? (
-        <Erreur texte={`${t("Analyse refusée.")} ${test.erreur}\n\n${reperes ? t("Place les repères ci-dessous, ou filme un nouveau passage.") : metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}`} />
+        <Erreur
+          titre={t("Analyse refusée.")}
+          texte={test.erreur ?? ""}
+          suite={reperes ? t("Place les repères ci-dessous, ou filme un nouveau passage.") : metres.length ? t("Place les plots ci-dessous, ou filme un nouveau passage.") : t("Filme un nouveau passage.")}
+        />
       ) : null}
       {test.etape === "plots" ? (
         <Texte note>{reperes && reperes.length > 5 ? t("Place le but, la marque de tir, la porte et les bouts du slalom. Ta position sera reprise pour les vidéos suivantes.") : reperes ? t("Place les 4 coins du but et la marque de tir. Ta position sera reprise pour les vidéos suivantes.") : t("Les plots n'ont pas été reconnus automatiquement. Place-les une fois : ta position sera reprise pour les vidéos suivantes.")}</Texte>
@@ -60,9 +65,9 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
       ) : null}
       {test.etape === "analyse" ? (
         <Carte titre={t("Analyse en cours")}>
-          <ActivityIndicator color={colors.primary} />
+          <Attente />
           <Texte>
-            {metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", test.exercice === "jonglage" ? t("2 à 3 minutes") : t("environ une minute"))}
+            {metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}
             {t(" Tu peux naviguer dans l'application : un message te préviendra.")}
           </Texte>
         </Carte>
@@ -83,12 +88,12 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
 }
 
 const CONFIANCE: Record<Confiance, { titre: string; texte: string; couleur: string }> = {
-  sur: { titre: t("Sûr"), texte: t("Rien n'a gêné la lecture de la vidéo."), couleur: colors.success },
-  a_verifier: { titre: t("À vérifier"), texte: t("Contrôle le résultat sur la vidéo annotée."), couleur: colors.warn },
-  a_refaire: { titre: t("À refaire"), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage."), couleur: colors.danger },
+  sur: { titre: t("Sûr."), texte: t("Rien n'a gêné la lecture de la vidéo."), couleur: colors.success },
+  a_verifier: { titre: t("À vérifier."), texte: t("Contrôle le résultat sur la vidéo annotée."), couleur: colors.warn },
+  a_refaire: { titre: t("À refaire."), texte: t("Ce résultat n'est pas utilisable : filme un nouveau passage."), couleur: colors.danger },
 };
-const SANS_VIDEO = { titre: t("À vérifier"), texte: t("Mais sans vidéo annotée, ce test ne peut pas être contrôlé et ne comptera pas : filme un nouveau passage."), couleur: colors.warn };
-const VALIDE = { titre: t("Validé par l'éducateur"), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression."), couleur: colors.success };
+const SANS_VIDEO = { titre: t("À vérifier."), texte: t("Mais sans vidéo annotée, ce test ne peut pas être contrôlé et ne comptera pas : filme un nouveau passage."), couleur: colors.warn };
+const VALIDE = { titre: t("Validé par l'éducateur."), texte: t("Vidéo contrôlée : ce test compte dans les notes et la progression."), couleur: colors.success };
 
 /** Sous la vidéo annotée : l'éducateur la contrôle, puis décide si un test « à vérifier » compte. */
 function Validation({ test, recharger }: { test: Test; recharger: () => unknown }) {
@@ -129,29 +134,32 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
   return (
     <>
       <View style={[styles.confiance, { borderColor: niveau.couleur }]}>
-        <Text style={[styles.fort, { color: niveau.couleur }]}>{niveau.titre}</Text>
-        <Texte>{niveau.texte}</Texte>
+        <Texte>
+          <Gras couleur={niveau.couleur}>{niveau.titre}</Gras> {niveau.texte}
+        </Texte>
       </View>
       {sansVideo || test.confiance === "a_refaire" ? <Bouton libelle={t("Filmer un nouveau passage")} onPress={refilmer} /> : null}
       {test.alertes!.length > 0 ? (
         <View style={styles.alerte}>
           <Text style={styles.fort}>{test.fiable ? t("À noter") : t("Pourquoi")}</Text>
-          {test.alertes!.map((alerte) => (
-            <Texte key={alerte}>• {alerte}</Texte>
-          ))}
+          <Puces espace={0} textes={test.alertes!} />
           {test.fiable ? null : (
-            <Texte>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</Texte>
+            <View style={{ marginTop: 8 }}>
+              <Texte>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</Texte>
+            </View>
           )}
         </View>
       ) : null}
       {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
       {familles.map((famille) => (
         <Carte key={famille} titre={famille}>
-          {mesures
-            .filter((mesure) => mesure.famille === famille)
-            .map((mesure) => (
-              <LigneMesure key={mesure.cle} mesure={mesure} />
-            ))}
+          <View style={{ marginBottom: -12 }}>
+            {mesures
+              .filter((mesure) => mesure.famille === famille)
+              .map((mesure, rang) => (
+                <LigneMesure key={mesure.cle} mesure={mesure} premiere={rang === 0} />
+              ))}
+          </View>
         </Carte>
       ))}
       <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"}>
@@ -190,34 +198,56 @@ function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, childr
   );
 }
 
-/** Le but vu par le tireur, avec l'arrivée de chaque tir. */
+/** La carte du résultat : le chiffre principal, ce qu'il mesure, puis le détail. */
+const Affiche = ({ valeur, unite, texte, children }: { valeur: string; unite: string; texte: string; children?: ReactNode }) => (
+  <View style={styles.course}>
+    <Degrade rayon={13} angle={135} couleurs={["#4c1d95", "#8a1064"]} />
+    <Text style={styles.chrono}>
+      {valeur}
+      <Text style={styles.unite}> {unite}</Text>
+    </Text>
+    <Texte>{texte}</Texte>
+    {children}
+  </View>
+);
+
+/** Les temps de passage sur la ligne de plots. */
+const Etapes = ({ etapes }: { etapes: [string, number | null][] }) => (
+  <View style={styles.ligne}>
+    <View style={styles.trait} />
+    {etapes.map(([nom, temps], rang) => (
+      <View key={nom} style={styles.etape}>
+        <View style={styles.cone} />
+        <Text style={styles.temps}>{temps === null ? "–" : temps === 0 && rang === 0 ? "0" : nombre(temps)}</Text>
+        <Text style={styles.nomEtape}>{nom}</Text>
+      </View>
+    ))}
+  </View>
+);
+
 /** Temps avec pénalités, étapes, passe et tir du parcours complet. */
 function Parcours({ test }: { test: Test }) {
   const valeur = (cle: Mesure["cle"]) => test.mesures!.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const total = valeur("parcours_s");
-  const etapes: [string, number | null][] = [[t("Sprint"), valeur("etape_sprint_s")], [t("Slalom"), valeur("etape_slalom_s")], [t("Passe"), valeur("etape_passe_s")], [t("Tir"), valeur("etape_tir_s")]];
-  const gris = { color: colors.muted, fontSize: 15 };
   return (
-    <View style={styles.course}>
-      <Text style={styles.chrono}>{total === null ? "–" : `${nombre(total)} s`}</Text>
-      <Text style={gris}>{total === null ? t("Temps incomplet : la passe ou le tir n'a pas été reconnu.") : t("Chrono {0} s, pénalités {1} s", nombre(valeur("chrono_s")!), nombre(valeur("penalites_s")!, 0))}</Text>
-      <View style={styles.ligne}>
-        {etapes.map(([nom, temps]) => (
-          <View key={nom} style={{ alignItems: "center", gap: 2 }}>
-            <View style={styles.cone} />
-            <Text style={styles.fort}>{temps === null ? "–" : nombre(temps)}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>{nom}</Text>
-          </View>
-        ))}
-      </View>
-      {test.passe_reussie === undefined ? null : <Text style={gris}>{test.passe_reussie ? t("Passe réussie, dans la porte") : t("Passe à côté de la porte")}</Text>}
+    <Affiche
+      valeur={total === null ? "–" : nombre(total)}
+      unite="s"
+      texte={total === null ? t("Temps incomplet : la passe ou le tir n'a pas été reconnu.") : t("Chrono {0} s, pénalités {1} s", nombre(valeur("chrono_s")!), nombre(valeur("penalites_s")!, 0))}
+    >
+      <Etapes etapes={[[t("Sprint"), valeur("etape_sprint_s")], [t("Slalom"), valeur("etape_slalom_s")], [t("Passe"), valeur("etape_passe_s")], [t("Tir"), valeur("etape_tir_s")]]} />
+      {test.passe_reussie === undefined ? null : (
+        <View style={{ marginBottom: 10 }}>
+          <Texte>{test.passe_reussie ? t("Passe réussie, dans la porte") : t("Passe à côté de la porte")}</Texte>
+        </View>
+      )}
       {test.tirs ? (
         <>
-          <Text style={gris}>{pl(test.tirs[0].points, "Tir : {0} point sur 3", "Tir : {0} points sur 3")}{t(", {0} km/h en moyenne", nombre(test.tirs[0].vitesse_m_s * 3.6, 0))}</Text>
+          <Texte>{pl(test.tirs[0].points, "Tir : {0} point sur 3", "Tir : {0} points sur 3")}{t(", {0} km/h en moyenne", nombre(test.tirs[0].vitesse_m_s * 3.6, 0))}</Texte>
           <But tirs={test.tirs} />
         </>
       ) : null}
-    </View>
+    </Affiche>
   );
 }
 
@@ -226,14 +256,9 @@ function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
   const cadres = tirs.filter((tir) => tir.points > 0).length;
   const vitesse = mesures.find((mesure) => mesure.cle === "vitesse_tir_m_s")?.valeur ?? null;
   return (
-    <View style={styles.course}>
-      <Text style={styles.chrono}>{`${points} / 9`}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15 }}>
-        {pl(cadres, "{0} tir cadré", "{0} tirs cadrés")}
-        {vitesse === null ? "" : t(", {0} km/h en moyenne", nombre(vitesse * 3.6, 0))}
-      </Text>
+    <Affiche valeur={String(points)} unite="/ 9" texte={pl(cadres, "{0} tir cadré", "{0} tirs cadrés") + (vitesse === null ? "" : t(", {0} km/h en moyenne", nombre(vitesse * 3.6, 0)))}>
       <But tirs={tirs} />
-    </View>
+    </Affiche>
   );
 }
 
@@ -241,16 +266,16 @@ function Tirs({ tirs, mesures }: { tirs: Tir[]; mesures: Mesure[] }) {
 function But({ tirs }: { tirs: Tir[] }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("Arrivée des tirs : {0}", tirs.map((tir) => pl(tir.points, "{0} point", "{0} points")).join(", "))}>
-      <Svg viewBox="0 0 330 150" style={{ width: "100%", aspectRatio: 330 / 150, maxHeight: 220 }}>
+      <Svg viewBox="0 0 330 150" style={{ width: "100%", maxWidth: 420, alignSelf: "center", aspectRatio: 330 / 150, marginTop: 14 }}>
         {[-2 / 3, -1 / 3, 1 / 3, 2 / 3].map((x) => (
-          <Line key={x} x1={165 + x * 110} x2={165 + x * 110} y1={50} y2={127} stroke={colors.muted} strokeDasharray="4 4" />
+          <Line key={x} x1={165 + x * 110} x2={165 + x * 110} y1={50} y2={127} stroke={colors.ink} strokeOpacity={0.35} strokeDasharray="4 4" />
         ))}
         <Path d="M55 128V48H275V128" fill="none" stroke={colors.ink} strokeWidth={5} />
-        <Line x1={8} x2={322} y1={128} y2={128} stroke={colors.muted} />
+        <Line x1={8} x2={322} y1={128} y2={128} stroke={colors.ink} strokeOpacity={0.5} />
         {tirs.map((tir, i) => (
           <G key={i} x={165 + Math.max(-1.35, Math.min(1.35, tir.x)) * 110} y={Math.max(14, 128 - tir.z * 80)}>
-            <Circle r={12} fill={tir.points ? colors.success : colors.warn} />
-            <SvgText y={5} fill="#1a0b2e" fontSize={14} fontWeight="700" textAnchor="middle">
+            <Circle r={12} fill={tir.points ? "#7ee2a8" : "#ffb86b"} />
+            <SvgText y={5} fill="#1a0b2e" fontFamily={fonts.bold} fontSize={14} textAnchor="middle">
               {tir.points}
             </SvgText>
           </G>
@@ -264,73 +289,51 @@ function CarteConseil({ conseil }: { conseil: Conseil }) {
   return (
     <Carte titre={t("Conseil")}>
       <Texte>{conseil.constat}</Texte>
-      <Text style={[styles.fort, { color: colors.primary }]}>{conseil.priorite}</Text>
-      {conseil.exercices.map((exercice) => (
-        <View key={exercice.id}>
-          <Text style={styles.fort}>{exercice.titre}</Text>
-          <Texte>{exercice.raison}</Texte>
-        </View>
-      ))}
-      <Texte>{t("À observer : {0}", conseil.a_observer)}</Texte>
-      <Texte>{t("Prochain test : {0}", conseil.prochain_test)}</Texte>
+      <Text style={styles.priorite}>{conseil.priorite}</Text>
+      <View style={{ gap: 10, marginVertical: 4 }}>
+        {conseil.exercices.map((exercice) => (
+          <View key={exercice.id}>
+            <Text style={styles.fort}>{exercice.titre}</Text>
+            <Texte>{exercice.raison}</Texte>
+          </View>
+        ))}
+      </View>
+      <Texte>
+        <Gras>{t("À observer :")}</Gras> {conseil.a_observer}
+      </Texte>
+      <Texte>
+        <Gras>{t("Prochain test :")}</Gras> {conseil.prochain_test}
+      </Texte>
       <Texte note>{t("Proposé par des règles automatiques, à valider par le coach.")}</Texte>
     </Carte>
   );
 }
 
-/** La course sur sa ligne de plots : le temps de passage à chaque distance. */
 function Course({ mesures }: { mesures: Mesure[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
+  const passes = valeur("passes");
+  if (passes !== null) return <Affiche valeur={String(passes)} unite={pl(passes, "passe", "passes")} texte={t("En 30 s contre le mur")} />;
+  const touches = valeur("touches");
+  if (touches !== null) return <Affiche valeur={String(touches)} unite={pl(touches, "touche", "touches")} texte={t("En 30 s, plus longue série : {0}", valeur("serie_max"))} />;
+  const slalom = valeur("slalom_s");
+  if (slalom !== null) return <Affiche valeur={nombre(slalom)} unite="s" texte={t("Slalom, {0}", plotsDeplaces(valeur("plots_deplaces")))} />;
+  const dix = valeur("temps_10m_s");
+  const tour = valeur("temps_total_s");
+  if (tour !== null) {
+    const demiTour = valeur("demi_tour_s") ?? 0;
+    return (
+      <Affiche valeur={nombre(tour)} unite="s" texte={t("Aller-retour (demi-tour en {0} s)", nombre(demiTour))}>
+        <Etapes etapes={[[t("Départ"), 0], ["10 m", dix], [t("Retour 10 m"), (dix ?? 0) + demiTour], [t("Arrivée"), tour]]} />
+      </Affiche>
+    );
+  }
   const depart = valeur("vitesse_depart_m_s");
   const total = valeur("temps_15m_s");
   const vitesse = valeur("vitesse_max_m_s");
-  const tour = valeur("temps_total_s");
-  const slalom = valeur("slalom_s");
-  const dix = valeur("temps_10m_s");
-  const demiTour = valeur("demi_tour_s") ?? 0;
-  const passes = valeur("passes");
-  if (passes !== null)
-    return (
-      <View style={styles.course}>
-        <Text style={styles.chrono}>{pl(passes, "{0} passe", "{0} passes")}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("En 30 s contre le mur")}</Text>
-      </View>
-    );
-  const touches = valeur("touches");
-  if (touches !== null)
-    return (
-      <View style={styles.course}>
-        <Text style={styles.chrono}>{pl(touches, "{0} touche", "{0} touches")}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("En 30 s, plus longue série : {0}", valeur("serie_max"))}</Text>
-      </View>
-    );
-  if (slalom !== null)
-    return (
-      <View style={styles.course}>
-        <Text style={styles.chrono}>{`${nombre(slalom)} s`}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>{t("Slalom, {0}", plotsDeplaces(valeur("plots_deplaces")))}</Text>
-      </View>
-    );
-  const passages: [string, number | null][] =
-    tour === null
-      ? [["0 m", 0], ["5 m", depart ? 5 / depart : null], ["10 m", dix], ["15 m", total]]
-      : [[t("Départ"), 0], ["10 m", dix], [t("Retour 10 m"), (dix ?? 0) + demiTour], [t("Arrivée"), tour]];
   return (
-    <View style={styles.course}>
-      <Text style={styles.chrono}>{tour !== null ? `${nombre(tour)} s` : vitesse === null ? "–" : `${kmh(vitesse)} km/h`}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15 }}>
-        {tour !== null ? t("Aller-retour (demi-tour en {0} s)", nombre(demiTour)) : total === null ? t("Vitesse maximale") : t("Vitesse maximale (15 m en {0} s)", nombre(total))}
-      </Text>
-      <View style={styles.ligne}>
-        {passages.map(([nom, temps], i) => (
-          <View key={nom} style={{ alignItems: "center", gap: 2 }}>
-            <View style={styles.cone} />
-            <Text style={styles.fort}>{temps === null ? "–" : i === 0 ? "0" : nombre(temps)}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>{nom}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
+    <Affiche valeur={vitesse === null ? "–" : kmh(vitesse)} unite="km/h" texte={total === null ? t("Vitesse maximale") : t("Vitesse maximale (15 m en {0} s)", nombre(total))}>
+      <Etapes etapes={[["0 m", 0], ["5 m", depart ? 5 / depart : null], ["10 m", dix], ["15 m", total]]} />
+    </Affiche>
   );
 }
 
@@ -340,7 +343,7 @@ const EVOLUTIONS = {
   stable: { texte: t("Stable"), couleur: colors.muted },
 };
 
-function LigneMesure({ mesure }: { mesure: Mesure }) {
+function LigneMesure({ mesure, premiere }: { mesure: Mesure; premiere: boolean }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
   const decimales = unite === "s" ? 2 : unite ? 1 : 0;
   const texte = (nombreBrut: number) => {
@@ -349,24 +352,31 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
   };
   const record = part !== null && part >= 1;
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={[styles.mesure, !premiere && { borderTopWidth: 1 }]}>
       <View style={styles.rang}>
-        <Text style={{ color: colors.ink, fontSize: 15, flex: 1 }}>{mesure.libelle}</Text>
-        <Text style={valeur === null ? { color: colors.muted } : styles.valeur}>
-          {valeur === null ? t("Non mesurée") : texte(valeur)}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Texte>{mesure.libelle}</Texte>
+        </View>
+        {valeur === null ? (
+          <Text style={styles.absente}>{t("Non mesurée")}</Text>
+        ) : (
+          <Text style={styles.valeur}>
+            {nombre(enClair(valeur, unite)[0], decimales)}
+            <Text style={styles.petite}> {enClair(valeur, unite)[1]}</Text>
+          </Text>
+        )}
       </View>
       {part !== null && valeur !== null ? (
         <>
           <Barre part={part} record={record} />
-          <View style={styles.rang}>
-            <Text style={{ color: evolution ? EVOLUTIONS[evolution].couleur : colors.muted, fontSize: 13.5, flex: 1 }}>
-              {evolution ? EVOLUTIONS[evolution].texte : ""}
-              {evolution && evolution !== "stable" && ecart !== null ? t(" de {0}", texte(ecart)) : ""}
-            </Text>
-            <Text style={{ color: colors.muted, fontSize: 13.5 }}>
-              {record ? t("Meilleur résultat") : t("Record : {0}", texte(meilleur!))}
-            </Text>
+          <View style={styles.legende}>
+            {evolution ? (
+              <Text style={{ color: EVOLUTIONS[evolution].couleur, fontFamily: fonts.semi, fontSize: 15, lineHeight: 21 }}>
+                {EVOLUTIONS[evolution].texte}
+                {evolution !== "stable" && ecart !== null ? t(" de {0}", texte(ecart)) : ""}
+              </Text>
+            ) : null}
+            <Text style={[styles.petite, { lineHeight: 21 }]}>{record ? t("Meilleur résultat") : t("Record : {0}", texte(meilleur!))}</Text>
           </View>
         </>
       ) : null}
@@ -374,15 +384,43 @@ function LigneMesure({ mesure }: { mesure: Mesure }) {
   );
 }
 
+/** Barre qui défile tant que la durée n'est pas connue. */
+function Attente() {
+  const [largeur, setLargeur] = useState(0);
+  const [place] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const boucle = Animated.loop(Animated.timing(place, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
+    boucle.start();
+    return () => boucle.stop();
+  }, [place]);
+  return (
+    <View accessibilityLabel={t("Chargement")} accessibilityRole="progressbar" onLayout={(e) => setLargeur(e.nativeEvent.layout.width)} style={styles.attente}>
+      <Animated.View style={[styles.avance, { transform: [{ translateX: place.interpolate({ inputRange: [0, 1], outputRange: [-0.3 * largeur, largeur] }) }] }]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  confiance: { gap: 2, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, backgroundColor: colors.surface },
-  alerte: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.warn, backgroundColor: colors.warnSoft },
-  fort: { color: colors.ink, fontSize: 15, fontWeight: "800" },
-  course: { alignItems: "center", padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.highlight },
-  chrono: { color: colors.ink, fontFamily: fonts.display, fontSize: 60, lineHeight: 66 },
-  ligne: { width: "100%", flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingHorizontal: spacing.sm },
-  cone: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 14, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: colors.orange },
-  rang: { flexDirection: "row", alignItems: "baseline", gap: spacing.md },
-  valeur: { color: colors.ink, fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  confiance: { paddingHorizontal: 18, paddingVertical: 12, borderRadius: radii.md, borderWidth: 1, backgroundColor: colors.surface },
+  alerte: { paddingHorizontal: 18, paddingVertical: 14, borderRadius: radii.md, backgroundColor: colors.warnSoft },
+  fort: { color: colors.ink, fontFamily: fonts.bold, fontSize: 17, lineHeight: 25 },
+  course: { paddingTop: 22, paddingHorizontal: 20, paddingBottom: 18, borderRadius: radii.md, borderWidth: 1, borderColor: colors.primary },
+  chrono: { marginTop: -8, marginBottom: 0, color: colors.ink, fontFamily: fonts.display, fontSize: 92, lineHeight: 92 },
+  unite: { fontSize: 34, lineHeight: 40 },
+  ligne: { flexDirection: "row", justifyContent: "space-between", marginTop: 18 },
+  trait: { position: "absolute", left: 22, right: 22, top: 13, height: 2, backgroundColor: colors.ink },
+  etape: { width: 48, alignItems: "center" },
+  cone: { width: 0, height: 0, marginBottom: 5, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 14, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: colors.orange },
+  temps: { width: 72, color: colors.ink, fontFamily: fonts.display, fontSize: 23, lineHeight: 30, textAlign: "center" },
+  nomEtape: { width: 96, color: colors.ink, fontFamily: fonts.text, fontSize: 15, lineHeight: 22, textAlign: "center" },
+  priorite: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
+  mesure: { gap: 4, paddingVertical: 12, borderColor: colors.line },
+  rang: { flexDirection: "row", alignItems: "baseline", gap: 16 },
+  valeur: { color: colors.ink, fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
+  petite: { color: colors.muted, fontFamily: fonts.text, fontSize: 15, lineHeight: 20 },
+  absente: { color: colors.muted, fontFamily: fonts.text, fontSize: 16 },
+  legende: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 16 },
   video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#000" },
+  attente: { height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: colors.line },
+  avance: { width: "30%", height: 10, borderRadius: 5, backgroundColor: colors.primary },
 });

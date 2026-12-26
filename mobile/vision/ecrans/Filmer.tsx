@@ -2,10 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
+import { Degrade } from "../Degrade";
 import { Trace } from "../Icone";
-import { colors, fonts, radii, spacing } from "../theme";
-import { Bientot, Bouton, Carte, Chargement, Erreur, Page, Texte, useDonnees } from "../ui";
-import { Ligne } from "./Joueurs";
+import { colors, fonts, radii } from "../theme";
+import { Bientot, Bouton, Carte, Chargement, Erreur, Ligne, Liste, Page, Texte, useDonnees } from "../ui";
 import { Preparation, useTutoriel } from "./Passage";
 import { t } from "../langue";
 
@@ -28,7 +28,7 @@ export function EcranExercice(props: { exercice: string; tester: () => void }) {
   const { nom, objectif, mesures } = exercice(props.exercice);
   const tutoriel = useTutoriel(props.exercice);
   return (
-    <Page titre={nom}>
+    <Page titre={nom} retour>
       <Carte titre={t("Ce que l'exercice montre")}>
         <Texte>{objectif}</Texte>
         <Texte note>{t("Mesuré : {0}.", mesures)}</Texte>
@@ -49,7 +49,7 @@ export function EcranExercice(props: { exercice: string; tester: () => void }) {
 /** Depuis la fiche d'un joueur : il ne reste que l'exercice à choisir. */
 export function EcranFilmer({ choisir }: { choisir: (exercice: string) => void }) {
   return (
-    <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")}>
+    <Page titre={t("Filmer un test")} sous={t("Choisis l'exercice.")} retour>
       {EXERCICES.map((un) => (
         <Choix key={un.id} {...un} onPress={un.pret ? () => choisir(un.id) : undefined} />
       ))}
@@ -66,10 +66,13 @@ function Choix({ nom, mesures, icone, onPress }: { nom: string; mesures: string;
       onPress={onPress}
       style={({ pressed }) => [styles.choix, onPress && styles.pret, pressed && { opacity: 0.6 }]}
     >
-      <Trace trace={icone} boite={48} taille={44} epaisseur={3} couleur={onPress ? colors.primary : colors.muted} />
+      {onPress ? <Degrade rayon={17} angle={140} couleurs={["#2a0a35", "#4a0a45"]} /> : null}
+      <View>
+        <Trace trace={icone} boite={48} taille={48} epaisseur={3} couleur={onPress ? colors.primary : colors.muted} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.nom}>{nom}</Text>
-        <Texte note>{mesures}</Texte>
+        <Text style={styles.mesures}>{mesures}</Text>
       </View>
       {onPress ? null : <Bientot />}
     </Pressable>
@@ -80,20 +83,25 @@ export function EcranChoixJoueur(props: { exercice: string; choisir: (joueur: st
   const api = useApi();
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   return (
-    <Page titre={exercice(props.exercice).nom} sous={t("Quel joueur passe ?")} recharger={recharger}>
+    <Page titre={exercice(props.exercice).nom} sous={t("Quel joueur passe ?")} retour recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
-      {joueurs?.map((joueur) => (
-        <Ligne key={joueur.id} titre={joueur.surnom} detail={CATEGORIES[joueur.categorie]} onPress={() => props.choisir(joueur.id)} />
-      ))}
+      {joueurs?.length ? (
+        <Liste>
+          {joueurs.map((joueur, rang) => (
+            <Ligne key={joueur.id} premiere={rang === 0} titre={joueur.surnom} droite={<Texte note>{CATEGORIES[joueur.categorie]}</Texte>} onPress={() => props.choisir(joueur.id)} />
+          ))}
+        </Liste>
+      ) : null}
       {joueurs ? <Bouton libelle={t("Ajouter un joueur")} onPress={props.ajouter} /> : null}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, textTransform: "uppercase", marginTop: spacing.sm },
-  choix: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 92, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  pret: { borderColor: colors.primary, backgroundColor: colors.highlight },
-  nom: { color: colors.ink, fontFamily: fonts.display, fontSize: 22, lineHeight: 26, textTransform: "uppercase" },
+  section: { marginTop: 12, color: colors.ink, fontFamily: fonts.display, fontSize: 25, lineHeight: 26, textTransform: "uppercase" },
+  choix: { flexDirection: "row", alignItems: "center", gap: 16, padding: 20, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  pret: { borderColor: colors.primary },
+  nom: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 29, textTransform: "uppercase" },
+  mesures: { marginTop: 4, color: colors.muted, fontFamily: fonts.text, fontSize: 15, lineHeight: 22 },
 });

@@ -6,6 +6,7 @@ export default function Accueil() {
     <EcranAccueil
       filmer={() => router.navigate("/exercices")}
       voirJoueurs={() => router.navigate("/joueurs")}
+      ajouter={() => router.navigate("/joueurs?nouveau=1")}
       ouvrirJoueur={(id) => router.push(`/joueur/${id}`)}
       ouvrirTest={(id) => router.push(`/test/${id}`)}
     />

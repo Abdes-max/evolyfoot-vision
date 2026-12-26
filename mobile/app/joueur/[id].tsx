@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { EcranJoueur } from "../../vision";
+import { allerOnglet } from "../../lib/aller";
 
 export default function Joueur() {
   const { id, onglet } = useLocalSearchParams<{ id: string; onglet?: string }>();
@@ -11,7 +12,7 @@ export default function Joueur() {
       filmer={() => router.push(`/exercices/${id}`)}
       tester={(exercice) => router.push(`/passage/${id}?exercice=${exercice}`)}
       ouvrirTest={(test) => router.push(`/test/${test}`)}
-      supprime={() => router.dismissTo("/joueurs")}
+      supprime={() => allerOnglet("/joueurs")}
     />
   );
 }

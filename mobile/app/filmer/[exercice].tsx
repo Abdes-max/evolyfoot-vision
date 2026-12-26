@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { allerOnglet } from "../../lib/aller";
 import { EcranChoixJoueur } from "../../vision";
 
 export default function ChoixJoueur() {
@@ -7,7 +8,7 @@ export default function ChoixJoueur() {
     <EcranChoixJoueur
       exercice={exercice}
       choisir={(joueur) => router.push(`/passage/${joueur}?exercice=${exercice}`)}
-      ajouter={() => router.navigate("/joueurs")}
+      ajouter={() => allerOnglet("/joueurs?nouveau=1")}
     />
   );
 }

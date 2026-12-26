@@ -1,12 +1,12 @@
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "../../lib/Avatar";
 import { useSession } from "../../lib/session";
 import { ChoixLangue, useApi } from "../../vision";
 import { envoyerPhoto, supprimerFichier } from "../../vision/envoi";
-import { spacing } from "../../vision/theme";
-import { Bouton, Carte, Champ, Erreur, Page, Texte, texteErreur, useDonnees } from "../../vision/ui";
+import { colors, fonts, radii } from "../../vision/theme";
+import { Bouton, Carte, Champ, Erreur, Lien, Page, Texte, texteErreur, useDonnees } from "../../vision/ui";
 import { CONFIDENTIALITE, t } from "../../vision/langue";
 
 const LONGUEUR_MIN = 12;
@@ -15,7 +15,8 @@ export default function Compte() {
   const api = useApi();
   const { ouvrir, fermer, photo, setPhoto } = useSession();
   const { donnees: session } = useDonnees(api.session);
-  const [renvoi, setRenvoi] = useState<string>();
+  const [renvoi, setRenvoi] = useState(false);
+  const [echec, setEchec] = useState<string>();
   const [actuel, setActuel] = useState("");
   const [nouveau, setNouveau] = useState("");
   const [erreur, setErreur] = useState<string>();
@@ -48,6 +49,7 @@ export default function Compte() {
   }
 
   async function changer() {
+    if (!actuel || nouveau.length < LONGUEUR_MIN) return setErreur(t("{0} caractères au moins.", LONGUEUR_MIN));
     setErreur(undefined);
     setFait(false);
     setOccupe(true);
@@ -65,58 +67,57 @@ export default function Compte() {
   return (
     <Page titre={t("Mon compte")} sous={session?.etat === "connecte" ? session.email : undefined}>
       {session?.etat === "connecte" && session.a_confirmer ? (
-        <Carte titre={t("Adresse à confirmer")}>
-          <Texte>{renvoi ?? t("Ouvre le lien reçu par e-mail pour confirmer ton adresse.")}</Texte>
-          <Bouton
-            libelle={t("Renvoyer le lien")}
-            disabled={renvoi !== undefined}
-            onPress={() =>
-              api.renvoyerConfirmation().then(
-                () => setRenvoi(t("Un lien vient de partir. Il est valable 48 heures.")),
-                (raison) => setErreur(texteErreur(raison)),
-              )
-            }
-          />
-        </Carte>
+        <View accessibilityLiveRegion="polite" style={styles.alerte}>
+          <Texte>{renvoi ? t("Un lien vient de partir à {0}.", session.email) : t("Ton adresse e-mail reste à confirmer : {0}.", session.email)}</Texte>
+          <Texte note>{t("Ouvre le lien envoyé par EvolyFoot Vision. Regarde aussi dans les courriers indésirables.")}</Texte>
+          {echec ? <Texte>{echec}</Texte> : null}
+          {renvoi ? null : <Bouton libelle={t("Recevoir un nouveau lien")} onPress={() => api.renvoyerConfirmation().then(() => setRenvoi(true), (raison) => setEchec(texteErreur(raison)))} />}
+        </View>
       ) : null}
-      <Carte titre={t("Ma photo")}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-          <Avatar taille={80} />
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            <Bouton libelle={photo ? t("Changer") : t("Ajouter une photo")} occupe={envoi} onPress={() => void changerPhoto(choisirPhoto)} />
-            {photo ? (
-              <Bouton
-                genre="discret"
-                libelle={t("Retirer")}
-                disabled={envoi}
-                onPress={() =>
-                  void changerPhoto(async () => {
-                    await api.supprimerPhoto();
-                    return null;
-                  })
-                }
-              />
-            ) : null}
+      <Carte>
+        <View style={styles.photo}>
+          <Avatar taille={88} />
+          <View style={{ flex: 1, gap: 10 }}>
+            <Text accessibilityRole="header" style={styles.titre}>
+              {t("Ma photo")}
+            </Text>
+            <View style={styles.rangee}>
+              <Bouton style={{ flexGrow: 1 }} libelle={envoi ? t("Envoi…") : photo ? t("Changer") : t("Ajouter une photo")} disabled={envoi} onPress={() => void changerPhoto(choisirPhoto)} />
+              {photo ? (
+                <Bouton
+                  style={{ flexGrow: 1 }}
+                  genre="discret"
+                  libelle={t("Retirer")}
+                  disabled={envoi}
+                  onPress={() =>
+                    void changerPhoto(async () => {
+                      await api.supprimerPhoto();
+                      return null;
+                    })
+                  }
+                />
+              ) : null}
+            </View>
+            {refus ? <Erreur texte={refus} /> : null}
           </View>
         </View>
-        {refus ? <Erreur texte={refus} /> : null}
       </Carte>
-      <Carte titre={t("Changer le mot de passe")}>
+      {session?.etat === "connecte" && session.admin ? <Bouton libelle={t("Gérer les éducateurs")} onPress={() => void Linking.openURL(`${api.url}/#/educateurs`)} /> : null}
+      <Carte espace={16} titre={t("Changer de mot de passe")}>
         <Champ libelle={t("Mot de passe actuel")} autoCapitalize="none" autoComplete="current-password" secureTextEntry onChangeText={setActuel} value={actuel} />
         <Champ
           libelle={t("Nouveau mot de passe")}
-          aide={t("{0} caractères au moins. Tes autres appareils seront déconnectés.", LONGUEUR_MIN)}
+          aide={t("{0} caractères au moins.", LONGUEUR_MIN)}
           autoCapitalize="none"
           autoComplete="new-password"
           secureTextEntry
           onChangeText={setNouveau}
           value={nouveau}
         />
+        {fait ? <Texte>{t("Mot de passe changé. Tes autres appareils sont déconnectés.")}</Texte> : null}
         {erreur ? <Erreur texte={erreur} /> : null}
-        {fait ? <Texte>{t("Mot de passe changé.")}</Texte> : null}
-        <Bouton genre="principal" libelle={t("Changer")} occupe={occupe} disabled={!actuel || nouveau.length < LONGUEUR_MIN} onPress={changer} />
+        <Bouton genre="principal" libelle={t("Enregistrer")} occupe={occupe} onPress={changer} />
       </Carte>
-      {session?.etat === "connecte" && session.admin ? <Texte note>{t("Les comptes des éducateurs se gèrent sur le site.")}</Texte> : null}
       <Bouton
         libelle={t("Se déconnecter")}
         onPress={() => {
@@ -126,7 +127,14 @@ export default function Compte() {
         }}
       />
       <ChoixLangue />
-      <Bouton genre="discret" libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
+      <Lien libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  alerte: { gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderRadius: radii.md, backgroundColor: colors.warnSoft },
+  photo: { flexDirection: "row", alignItems: "center", gap: 20 },
+  titre: { color: colors.ink, fontFamily: fonts.display, fontSize: 25, lineHeight: 26, textTransform: "uppercase" },
+  rangee: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+});

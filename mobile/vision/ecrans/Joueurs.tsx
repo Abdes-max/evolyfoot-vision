@@ -1,53 +1,50 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { CATEGORIES, type Categorie, type TestResume } from "../api";
+import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
-import { colors, radii, spacing } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, Erreur, Page, Resultat, Texte, texteErreur, useDonnees } from "../ui";
+import { colors, fonts } from "../theme";
+import { Bouton, Carte, Champ, Chargement, date, Erreur, Ligne, Liste, Page, Resultat, Texte, texteErreur, useDonnees } from "../ui";
 import { t } from "../langue";
 
-export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
+/** `ajouter` : le formulaire est déjà ouvert ; `ferme` : il vient d'être quitté. */
+export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur }: { ajouter?: boolean; ferme?: () => void; ouvrirJoueur: (id: string) => void }) {
   const api = useApi();
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
-  const [ajout, setAjout] = useState(false);
+  const [ajout, setAjout] = useState(ajouter);
+  function quitter() {
+    setAjout(false);
+    ferme?.();
+  }
   return (
     <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir son profil, ses notes et ses tests.")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
-      {joueurs?.length === 0 && !ajout ? <Texte>{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
-      {joueurs?.map((joueur) => (
-        <Ligne
-          key={joueur.id}
-          titre={joueur.surnom}
-          detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
-          test={joueur.dernier_test}
-          onPress={() => ouvrirJoueur(joueur.id)}
-        />
-      ))}
+      {joueurs?.length === 0 && !ajout ? <Texte vide>{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
+      {joueurs?.length ? (
+        <Liste>
+          {joueurs.map((joueur, rang) => (
+            <Ligne
+              key={joueur.id}
+              premiere={rang === 0}
+              titre={joueur.surnom}
+              detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
+              droite={joueur.dernier_test ? <Resultat test={joueur.dernier_test} /> : <Texte note>{t("Pas encore testé")}</Texte>}
+              onPress={() => ouvrirJoueur(joueur.id)}
+            />
+          ))}
+        </Liste>
+      ) : null}
       {joueurs && ajout ? (
         <NouveauJoueur
-          annuler={() => setAjout(false)}
+          annuler={quitter}
           ajoute={(id) => {
-            setAjout(false);
+            quitter();
             ouvrirJoueur(id);
           }}
         />
       ) : null}
       {joueurs && !ajout ? <Bouton genre="principal" libelle={t("Ajouter un joueur")} onPress={() => setAjout(true)} /> : null}
     </Page>
-  );
-}
-
-/** Sans `test`, un simple choix ; `null` : joueur jamais testé. */
-export function Ligne(props: { titre: string; detail: string; test?: TestResume | null; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, pressed && { opacity: 0.6 }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.nom}>{props.titre}</Text>
-        <Text style={styles.detail}>{props.detail}</Text>
-      </View>
-      {props.test ? <Resultat test={props.test} /> : props.test === null ? <Text style={styles.detail}>{t("Pas encore testé")}</Text> : null}
-    </Pressable>
   );
 }
 
@@ -67,7 +64,7 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
     }
   }
   return (
-    <Carte titre={t("Nouveau joueur")}>
+    <Carte espace={16} titre={t("Nouveau joueur")}>
       <Champ
         libelle={t("Surnom")}
         aide={t("Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.")}
@@ -77,43 +74,30 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
         onChangeText={setSurnom}
         value={surnom}
       />
-      <View accessibilityLabel={t("Catégorie")} accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-        <Text style={styles.detail}>{t("Catégorie")}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+      <View accessibilityLabel={t("Catégorie")} accessibilityRole="radiogroup">
+        <Text style={styles.legende}>{t("Catégorie")}</Text>
+        <View style={styles.choix}>
           {(Object.keys(CATEGORIES) as Categorie[]).map((cle) => (
-            <Pressable
-              key={cle}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: categorie === cle }}
-              onPress={() => setCategorie(cle)}
-              style={[styles.choix, categorie === cle && styles.choisi]}
-            >
-              <Text style={[styles.nom, categorie === cle && { color: colors.primary }]}>{CATEGORIES[cle]}</Text>
+            <Pressable key={cle} accessibilityRole="radio" accessibilityState={{ checked: categorie === cle }} onPress={() => setCategorie(cle)} style={styles.un}>
+              <View style={[styles.rond, categorie === cle && { borderColor: colors.primary }]}>{categorie === cle ? <View style={styles.coche} /> : null}</View>
+              <Texte>{CATEGORIES[cle]}</Texte>
             </Pressable>
           ))}
         </View>
       </View>
       {erreur ? <Erreur texte={erreur} /> : null}
-      <Bouton genre="principal" libelle={t("Ajouter")} occupe={occupe} disabled={!surnom.trim()} onPress={ajouter} />
-      <Bouton libelle={t("Annuler")} onPress={annuler} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Bouton style={{ flex: 1 }} genre="principal" libelle={t("Ajouter")} occupe={occupe} disabled={!surnom.trim()} onPress={ajouter} />
+        <Bouton style={{ flex: 1 }} libelle={t("Annuler")} onPress={annuler} />
+      </View>
     </Carte>
   );
 }
 
 const styles = StyleSheet.create({
-  ligne: {
-    minHeight: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  nom: { color: colors.ink, fontSize: 16, fontWeight: "800" },
-  detail: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
-  choix: { flexGrow: 1, flexBasis: "40%", minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
-  choisi: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  legende: { color: colors.ink, fontFamily: fonts.semi, fontSize: 17, lineHeight: 25 },
+  choix: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, rowGap: 4 },
+  un: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 9 },
+  rond: { width: 20, height: 20, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 2, borderColor: colors.muted },
+  coche: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
 });

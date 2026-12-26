@@ -36,6 +36,10 @@
 - Application mobile (`mobile/`), première version : connexion par jeton, joueurs, caméra guidée (60 images/s, repères des
   4 plots, bip, arrêt automatique), envoi, plots, résultat. Parcours essayé dans Chromium avec un sprint de synthèse, sauf
   la caméra. Conçue pour être intégrée à EvolyFoot : `mobile/README.md`.
+- Même rendu sur le site et l'application mobile (demande du 26 décembre 2026) : le site, affiché sur un téléphone, est le
+  modèle. Couleurs, polices, ordre des cartes, textes et menu du bas sont repris dans `mobile/vision/theme.ts` et `ui.tsx` ;
+  un changement d'apparence se fait des deux côtés. Propres au mobile : la caméra guidée. Propres au site : le bip de départ
+  et la gestion des éducateurs.
 - CI et CD écrites (`.github/workflows/`).
 - Tutoriel vidéo « Filmer un sprint de 15 m » (53 s), brouillon non publié.
 

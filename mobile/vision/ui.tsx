@@ -1,9 +1,11 @@
 import type { Confiance, TestResume } from "./api";
 import { VersionContexte } from "./contexte";
-import { useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { Degrade } from "./Degrade";
+import { type ReactNode, type Ref, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   type PressableProps,
   RefreshControl,
@@ -13,6 +15,7 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radii, spacing } from "./theme";
@@ -49,9 +52,9 @@ export function Resultat({ test }: { test: TestResume }) {
   return (
     <View style={styles.resultat}>
       <Text style={styles.chiffre}>
-        {chiffre.valeur} <Text style={styles.note}>{chiffre.unite}</Text>
+        {chiffre.valeur} <Text style={styles.unite}>{chiffre.unite}</Text>
       </Text>
-      <Text style={styles.note}>{chiffre.detail}</Text>
+      <Text style={[styles.note, { textAlign: "right" }]}>{chiffre.detail}</Text>
       {signal}
     </View>
   );
@@ -68,10 +71,16 @@ export function date(iso: string): string {
   if (langue === "es") return `${quantieme} de ${mois} de ${annee}`;
   return `${quantieme}${langue === "de" ? "." : langue === "fr" && quantieme === 1 ? "er" : ""} ${mois} ${annee}`;
 }
+// Les abréviations du site, écrites à la main : « 26 déc. ».
+const COURTS = {
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"],
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+  de: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
+}[langue];
 export const dateCourte = (iso: string) => {
   const jour = new Date(iso);
-  const [quantieme, mois] = [jour.getDate(), jour.getMonth() + 1].map((n) => String(n).padStart(2, "0"));
-  return langue === "de" ? `${quantieme}.${mois}.` : `${quantieme}/${mois}`;
+  return `${jour.getDate()}${langue === "de" ? "." : ""} ${COURTS[jour.getMonth()]}`;
 };
 export const texteErreur = (erreur: unknown) => (erreur instanceof Error ? erreur.message : t("Une erreur est survenue. Réessaie."));
 
@@ -105,87 +114,141 @@ export function useDonnees<T>(charger: () => Promise<T>) {
   return { ...etat, recharger };
 }
 
-export function Page({ titre, sous, recharger, children }: { titre: string; sous?: string; recharger?: () => Promise<void>; children: ReactNode }) {
+/** `retour` : le lien du haut ; l'application hôte garde aussi son geste de retour. */
+export function Page(props: { titre: string; sous?: string; retour?: boolean; logo?: boolean; recharger?: () => Promise<void>; children: ReactNode }) {
+  const { titre, sous, recharger } = props;
   const [tire, setTire] = useState(false);
-  const bas = useSafeAreaInsets().bottom;
+  const haut = useSafeAreaInsets().top;
   return (
-    <ScrollView
-      contentContainerStyle={[styles.page, { paddingBottom: spacing.xl + bas }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      style={styles.fond}
-      refreshControl={
-        recharger && (
-          <RefreshControl
-            refreshing={tire}
-            tintColor={colors.primary}
-            onRefresh={async () => {
-              setTire(true);
-              await recharger();
-              setTire(false);
-            }}
-          />
-        )
-      }
-    >
-      <View>
-        <Text accessibilityRole="header" style={styles.titre}>
-          {titre}
-        </Text>
-        {sous ? <Text style={styles.sous}>{sous}</Text> : null}
-      </View>
-      {children}
-    </ScrollView>
+    <View style={styles.fond}>
+      <Degrade halo={{ x: 0.8, rx: 0.72, ry: 0.42, couleur: "#2a0d4a", opacite: 1 }} />
+      <ScrollView
+        contentContainerStyle={[styles.page, { paddingTop: Math.max(20, haut + 8) }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={
+          recharger && (
+            <RefreshControl
+              refreshing={tire}
+              tintColor={colors.primary}
+              onRefresh={async () => {
+                setTire(true);
+                await recharger();
+                setTire(false);
+              }}
+            />
+          )
+        }
+      >
+        <View>
+          {props.retour ? (
+            <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={({ pressed }) => [styles.retour, pressed && { opacity: 0.6 }]}>
+              <Text style={[styles.texte, { color: colors.primary }]}>{t("‹ Retour")}</Text>
+            </Pressable>
+          ) : null}
+          {props.logo ? <Logo taille={88} rayon={20} /> : null}
+          <Text accessibilityRole="header" style={[styles.titre, props.logo && { marginTop: 18 }]}>
+            {titre}
+          </Text>
+          {sous ? <Text style={styles.sous}>{sous}</Text> : null}
+        </View>
+        {props.children}
+      </ScrollView>
+    </View>
   );
 }
+
+export const Logo = ({ taille, rayon }: { taille: number; rayon: number }) => (
+  <Image accessibilityLabel="EvolyFoot Vision" source={require("./logo.png")} style={{ width: taille, height: taille, borderRadius: rayon }} />
+);
 
 export function Chargement() {
   return <ActivityIndicator accessibilityLabel={t("Chargement")} color={colors.primary} style={{ marginTop: spacing.xl }} />;
 }
 
-export function Carte({ titre, detail, children }: { titre?: string; detail?: string; children: ReactNode }) {
+/** `lien` : « Voir plus » à droite du titre. `espace` : entre les éléments, 16 dans un formulaire. */
+export function Carte(props: { titre?: string; detail?: string; lien?: () => void; espace?: number; children: ReactNode }) {
+  const { titre, detail, lien, espace = 10 } = props;
   return (
-    <View style={styles.carte}>
+    <View style={[styles.carte, { gap: espace }]}>
       {titre ? (
         <View style={styles.enTete}>
           <Text accessibilityRole="header" style={styles.titreCarte}>
             {titre}
           </Text>
-          {detail ? <Text style={styles.note}>{detail}</Text> : null}
+          {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+          {lien ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`${titre} : ${t("Voir plus ›")}`} hitSlop={12} onPress={lien}>
+              <Text style={[styles.detail, { fontSize: 15, color: colors.primary }]}>{t("Voir plus ›")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
-      {children}
+      {props.children}
     </View>
   );
 }
 
-export function Texte({ children, note }: { children: ReactNode; note?: boolean }) {
-  return <Text style={note ? styles.note : styles.texte}>{children}</Text>;
+/** `vide` : à la place d'une liste sans élément. */
+export function Texte({ children, note, vide }: { children: ReactNode; note?: boolean; vide?: boolean }) {
+  return <Text style={note ? styles.note : [styles.texte, vide && { color: colors.muted, paddingVertical: 28 }]}>{children}</Text>;
 }
+export const Gras = ({ children, couleur = colors.ink }: { children: ReactNode; couleur?: string }) => <Text style={{ color: couleur, fontFamily: fonts.bold }}>{children}</Text>;
+
+/** Liste à puces. */
+export const Puces = ({ textes, espace = 8 }: { textes: string[]; espace?: number }) => (
+  <View style={{ gap: espace }}>
+    {textes.map((texte) => (
+      <View key={texte} style={styles.puce}>
+        <View style={styles.rond} />
+        <Text style={[styles.texte, { flex: 1 }]}>{texte}</Text>
+      </View>
+    ))}
+  </View>
+);
 
 export const Bientot = () => <Text style={styles.bientot}>{t("Bientôt")}</Text>;
 
-type Genre = "principal" | "secondaire" | "discret" | "danger";
-export function Bouton({ libelle, genre = "secondaire", occupe, disabled, ...reste }: Omit<PressableProps, "children" | "style"> & { libelle: string; genre?: Genre; occupe?: boolean }) {
+type Genre = "principal" | "secondaire" | "discret" | "danger" | "lien";
+const ENCRES: Record<Genre, string> = { principal: colors.actionInk, secondaire: colors.ink, discret: colors.muted, danger: colors.dangerInk, lien: colors.primary };
+type Bouton = Omit<PressableProps, "children" | "style"> & {
+  libelle: string;
+  genre?: Genre;
+  occupe?: boolean;
+  /** Choix en cours, parmi plusieurs boutons. */
+  actif?: boolean;
+  /** Sur l'image de la caméra : fond plein, pour rester lisible. */
+  plein?: boolean;
+  petit?: boolean;
+  style?: ViewStyle;
+};
+export function Bouton({ libelle, genre = "secondaire", occupe, actif, plein, petit, disabled, style, ...reste }: Bouton) {
   const inactif = Boolean(disabled || occupe);
-  const encre = genre === "principal" ? colors.actionInk : genre === "danger" ? colors.danger : genre === "discret" ? colors.muted : colors.ink;
+  const encre = actif ? colors.primary : ENCRES[genre];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: inactif, busy: Boolean(occupe) }}
+      accessibilityState={{ disabled: inactif, busy: Boolean(occupe), selected: actif }}
       disabled={inactif}
-      style={({ pressed }) => [styles.bouton, styles[genre], (inactif || pressed) && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.bouton, styles[genre], petit && styles.petit, actif && { borderColor: colors.primary }, plein && genre === "secondaire" && { backgroundColor: colors.surface }, style, inactif ? { opacity: 0.45 } : pressed && { opacity: 0.6 }]}
       {...reste}
     >
       {occupe ? <ActivityIndicator color={encre} /> : null}
-      <Text style={[styles.libelle, { color: encre }]}>{libelle}</Text>
+      <Text style={[styles.libelle, { color: encre }, petit && { fontSize: 15 }, (genre === "discret" || genre === "lien") && { fontFamily: fonts.text }]}>{libelle}</Text>
     </Pressable>
   );
 }
 
-export function Champ({ libelle, aide, ...saisie }: { libelle: string; aide?: string } & TextInputProps) {
+/** Lien souligné, à gauche. */
+export const Lien = ({ libelle, onPress }: { libelle: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.lienTexte, pressed && { opacity: 0.6 }]}>
+    <Text style={[styles.texte, { color: colors.primary, textDecorationLine: "underline" }]}>{libelle}</Text>
+  </Pressable>
+);
+
+export function Champ({ libelle, aide, ...saisie }: { libelle: string; aide?: string; ref?: Ref<TextInput> } & TextInputProps) {
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: 6 }}>
       <Text style={styles.etiquette}>{libelle}</Text>
       <TextInput accessibilityLabel={libelle} placeholderTextColor={colors.muted} style={styles.saisie} {...saisie} />
       {aide ? <Text style={styles.note}>{aide}</Text> : null}
@@ -193,10 +256,15 @@ export function Champ({ libelle, aide, ...saisie }: { libelle: string; aide?: st
   );
 }
 
-export function Erreur({ texte, reessayer }: { texte: string; reessayer?: () => void }) {
+/** `titre` : en gras, au début de la première ligne. */
+export function Erreur({ titre, texte, suite, reessayer }: { titre?: string; texte: string; suite?: string; reessayer?: () => void }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.erreur}>
-      <Text style={styles.texte}>{texte}</Text>
+      <Texte>
+        {titre ? <Gras>{titre} </Gras> : null}
+        {texte}
+      </Texte>
+      {suite ? <Texte>{suite}</Texte> : null}
       {reessayer ? <Bouton libelle={t("Réessayer")} onPress={reessayer} /> : null}
     </View>
   );
@@ -205,8 +273,24 @@ export function Erreur({ texte, reessayer }: { texte: string; reessayer?: () => 
 export function Barre({ part, record }: { part: number; record?: boolean }) {
   return (
     <View style={styles.piste}>
-      <View style={[styles.barre, { width: `${Math.min(1, Math.max(0, part)) * 100}%`, backgroundColor: record ? colors.success : colors.primary }]} />
+      <View style={[styles.barre, { width: `${Math.min(1, Math.max(0, part)) * 100}%`, backgroundColor: record ? colors.success : colors.violet }]}>
+        {record ? null : <Degrade couleurs={[colors.violet, "#ff2e93"]} rayon={4} />}
+      </View>
     </View>
+  );
+}
+
+/** Lignes d'une même carte, séparées par un trait. */
+export const Liste = ({ children }: { children: ReactNode }) => <View style={styles.liste}>{children}</View>;
+export function Ligne(props: { titre: string; detail?: string; premiere: boolean; droite?: ReactNode; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={props.onPress} style={({ pressed }) => [styles.ligne, !props.premiere && styles.separee, pressed && { opacity: 0.6 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.texte, { fontFamily: fonts.bold }]}>{props.titre}</Text>
+        {props.detail ? <Text style={styles.note}>{props.detail}</Text> : null}
+      </View>
+      {props.droite}
+    </Pressable>
   );
 }
 
@@ -219,7 +303,9 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
   return (
     <View style={styles.erreur}>
       <Text style={styles.texte}>{erreur ?? confirmation}</Text>
-      <Bouton
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Bouton
+        style={{ flex: 1 }}
         genre="danger"
         libelle={t("Supprimer")}
         occupe={occupe}
@@ -233,54 +319,47 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
           }
         }}
       />
-      <Bouton libelle={t("Annuler")} disabled={occupe} onPress={() => setDemande(false)} />
+      <Bouton style={{ flex: 1 }} libelle={t("Annuler")} disabled={occupe} onPress={() => setDemande(false)} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fond: { flex: 1, backgroundColor: colors.paper },
-  page: { gap: spacing.md, padding: spacing.md, width: "100%", maxWidth: 680, alignSelf: "center" },
-  titre: { color: colors.ink, fontFamily: fonts.display, fontSize: 38, lineHeight: 42, textTransform: "uppercase" },
-  sous: { color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: spacing.xs },
-  carte: { gap: spacing.md, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  enTete: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.md },
-  titreCarte: { flexShrink: 1, color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28, textTransform: "uppercase" },
-  bientot: { overflow: "hidden", paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.line, color: colors.muted, fontSize: 12.5, fontWeight: "700" },
-  texte: { color: colors.ink, fontSize: 15, lineHeight: 22 },
-  note: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
+  page: { gap: spacing.md, paddingHorizontal: spacing.md, paddingBottom: 40, width: "100%", maxWidth: 720, alignSelf: "center" },
+  retour: { alignSelf: "flex-start", paddingVertical: 10, paddingRight: 16 },
+  titre: { color: colors.ink, fontFamily: fonts.display, fontSize: 42, lineHeight: 44, textTransform: "uppercase" },
+  sous: { color: colors.muted, fontFamily: fonts.text, fontSize: 17, lineHeight: 25, marginTop: 4 },
+  carte: { padding: 20, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  enTete: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
+  titreCarte: { flexShrink: 1, color: colors.ink, fontFamily: fonts.display, fontSize: 25, lineHeight: 26, textTransform: "uppercase" },
+  detail: { color: colors.muted, fontFamily: fonts.semi, fontSize: 14, lineHeight: 20 },
+  bientot: { overflow: "hidden", paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: "#ffffff14", color: colors.muted, fontFamily: fonts.semi, fontSize: 13, lineHeight: 19 },
+  texte: { color: colors.ink, fontFamily: fonts.text, fontSize: 17, lineHeight: 25 },
+  note: { color: colors.muted, fontFamily: fonts.text, fontSize: 15, lineHeight: 22 },
+  puce: { flexDirection: "row", paddingLeft: 4 },
+  rond: { width: 6, height: 6, marginTop: 10, marginRight: 10, borderRadius: 3, backgroundColor: colors.ink },
   bouton: {
-    minHeight: 52,
-    flexDirection: "row",
-    gap: spacing.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
+    maxWidth: "100%", minHeight: 50, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 10, borderRadius: radii.pill, borderWidth: 1.5, borderColor: "transparent" },
+  petit: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 6 },
   principal: { backgroundColor: colors.action },
-  secondaire: { backgroundColor: colors.surface, borderColor: colors.line },
+  secondaire: { backgroundColor: colors.veil, borderColor: colors.line },
   discret: {},
-  danger: { borderColor: colors.danger },
-  libelle: { fontSize: 16, fontWeight: "800", textAlign: "center" },
-  etiquette: { color: colors.muted, fontSize: 14, fontWeight: "700" },
-  saisie: {
-    minHeight: 52,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    color: colors.ink,
-    fontSize: 16,
-  },
-  erreur: { gap: spacing.md, padding: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-  resultat: { alignItems: "flex-end", maxWidth: "55%" },
-  chiffre: { color: colors.ink, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
-  signal: { fontSize: 13.5, fontWeight: "800" },
+  lien: {},
+  danger: { backgroundColor: colors.danger },
+  libelle: { fontFamily: fonts.semi, fontSize: 17, lineHeight: 24, textAlign: "center" },
+  lienTexte: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  etiquette: { color: colors.ink, fontFamily: fonts.semi, fontSize: 17, lineHeight: 25 },
+  saisie: { minHeight: 50, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.sm, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, color: colors.ink, fontFamily: fonts.text, fontSize: 17 },
+  erreur: { gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderRadius: radii.md, backgroundColor: colors.dangerSoft },
+  resultat: { alignItems: "flex-end", gap: 2, maxWidth: "55%" },
+  chiffre: { color: colors.ink, fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
+  unite: { color: colors.muted, fontFamily: fonts.text, fontSize: 15, lineHeight: 20 },
+  signal: { fontFamily: fonts.semi, fontSize: 15, lineHeight: 22 },
   piste: { height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.line },
-  barre: { height: 8, borderRadius: 4 },
+  barre: { height: 8, borderRadius: 4, overflow: "hidden" },
+  liste: { borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: "hidden" },
+  ligne: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: 20, paddingVertical: 14 },
+  separee: { borderTopWidth: 1, borderColor: colors.line },
 });

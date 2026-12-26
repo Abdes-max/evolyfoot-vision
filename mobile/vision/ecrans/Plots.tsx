@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Image, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, PanResponder, StyleSheet, Text, View } from "react-native";
 import type { Point } from "../api";
-import { colors, radii, spacing } from "../theme";
+import { colors, fonts, radii } from "../theme";
 import { Bouton, Carte, Erreur, Texte } from "../ui";
 import { t } from "../langue";
 
@@ -13,7 +13,7 @@ export const butEnOrdre = ([bg, hg, hd, bd, marque, ...parcours]: Point[]) =>
 const parcoursEnOrdre = ([gauche, droite, premier, dernier]: Point[]) =>
   gauche[0] < droite[0] && premier[0] < dernier[0] && Math.min(premier[1], dernier[1]) > Math.max(gauche[1], droite[1]);
 const ZOOM = 1.5; // points d'écran par pixel de la vidéo, dans la loupe
-const LOUPE = 220;
+const LOUPE = 170;
 
 type Source = { uri: string; headers: Record<string, string> };
 
@@ -44,6 +44,11 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
     placer(index, (x / cadre) * largeurImage, (y / cadre) * largeurImage);
   }
 
+  // Même grille que le site : des colonnes de 54 points au moins, qui remplissent la carte.
+  const dispo = Math.max(0, cadre - 40);
+  const colonnes = Math.min(noms.length, Math.max(1, Math.floor((dispo + 8) / 62.4)));
+  const colonne = Math.floor((dispo - 8 * (colonnes - 1)) / colonnes);
+
   const point = plots[actif];
   const suivant = plots.indexOf(null);
   const sens = places.length === noms.length ? Math.sign(places.at(-1)![0] - places[0][0]) : 0;
@@ -63,7 +68,7 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
         onLayout={(e) => setCadre(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderRelease={(e) => surImage(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-        style={{ width: "100%", aspectRatio: largeurImage / hauteurImage }}
+        style={{ marginHorizontal: -20, aspectRatio: largeurImage / hauteurImage, backgroundColor: colors.line }}
       >
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Image source={image} onError={() => setCassee(true)} style={styles.image} />
@@ -71,8 +76,9 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
             plot ? (
               <View
                 key={noms[i]}
-                style={[styles.repere, i === actif && styles.repereActif, { left: `${(plot[0] / largeurImage) * 100}%`, top: `${(plot[1] / hauteurImage) * 100}%` }]}
+                style={[styles.repere, { left: `${(plot[0] / largeurImage) * 100}%`, top: `${(plot[1] / hauteurImage) * 100}%` }]}
               >
+                <View style={[styles.rond, i === actif && { backgroundColor: colors.orange }]} />
                 <Text style={styles.metres}>{reperes ? i + 1 : metres[i]}</Text>
               </View>
             ) : null,
@@ -81,18 +87,7 @@ export function Plots(props: { image: Source; taille: Point; metres: number[]; r
       </View>
       <View style={styles.onglets}>
         {noms.map((nom, i) => (
-          <Pressable
-            key={nom}
-            accessibilityLabel={nom}
-            accessibilityRole="button"
-            accessibilityState={{ selected: i === actif }}
-            onPress={() => setActif(i)}
-            style={[styles.onglet, i === actif && styles.ongletActif]}
-          >
-            <Text style={[styles.metres, { color: i === actif ? colors.primary : colors.ink }]}>
-              {reperes ? i + 1 : nom}{plots[i] ? " ✓" : ""}
-            </Text>
-          </Pressable>
+          <Bouton key={nom} accessibilityLabel={nom} actif={i === actif} libelle={`${reperes ? i + 1 : nom}${plots[i] ? " ✓" : ""}`} onPress={() => setActif(i)} style={{ minHeight: 46, width: colonne, paddingHorizontal: 0, paddingVertical: 8 }} />
         ))}
       </View>
       {point ? (
@@ -147,33 +142,19 @@ function Loupe(props: { image: Source; taille: Point; point: Point; deplacer: (x
             top: LOUPE / 2 - point[1] * ZOOM,
           }}
         />
-        <View style={[styles.viseur, { left: "50%", top: 0, bottom: 0, width: 1 }]} />
-        <View style={[styles.viseur, { top: LOUPE / 2, left: 0, right: 0, height: 1 }]} />
+        <View style={[styles.viseur, { left: largeur / 2, top: LOUPE / 2 - 26, width: 1, height: 52 }]} />
+        <View style={[styles.viseur, { top: LOUPE / 2, left: largeur / 2 - 26, width: 52, height: 1 }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  image: { width: "100%", height: "100%", borderRadius: radii.sm },
-  repere: {
-    position: "absolute",
-    width: 26,
-    height: 26,
-    marginLeft: -13,
-    marginTop: -13,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 13,
-    borderWidth: 2,
-    borderColor: colors.orange,
-    backgroundColor: "rgba(10,14,21,0.55)",
-  },
-  repereActif: { borderColor: colors.primary },
-  metres: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-  onglets: { flexDirection: "row", gap: spacing.sm },
-  onglet: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line },
-  ongletActif: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  image: { width: "100%", height: "100%" },
+  repere: { position: "absolute", width: 60, height: 38, marginLeft: -30, marginTop: -7, alignItems: "center" },
+  rond: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.ink, boxShadow: "0 0 0 1px #000000" },
+  metres: { marginTop: 1, color: colors.ink, fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, textShadowColor: "#000000", textShadowRadius: 4 },
+  onglets: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 4 },
   loupe: { height: LOUPE, borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#000" },
-  viseur: { position: "absolute", backgroundColor: colors.primary },
+  viseur: { position: "absolute", backgroundColor: colors.ink, boxShadow: "0 0 0 1px #000000aa" },
 });
