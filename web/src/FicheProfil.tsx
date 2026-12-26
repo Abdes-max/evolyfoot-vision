@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Axe, Profil } from "./api";
+import type { Axe, Profil, TestResume } from "./api";
 import { pl, REGION, t } from "./langue";
 import { contour, COURBE, hauteur, point, signe, surface, TOILE, tracer } from "./profil";
 import { nombre } from "./ui";
@@ -7,16 +7,18 @@ import { nombre } from "./ui";
 const jour = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "short" });
 const Ecart = ({ valeur }: { valeur: number }) => <small className={valeur > 0 ? "progres" : valeur < 0 ? "recul" : undefined}>{signe(valeur)}</small>;
 
-/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. Rien avant une première mesure. */
-export function FicheProfil({ profil, joueurId }: { profil: Profil; joueurId: string }) {
+/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. La toile reste visible, vide, avant une première mesure. */
+export function FicheProfil({ profil, tests, joueurId }: { profil: Profil; tests: TestResume[]; joueurId: string }) {
   const { axes, note, priorite } = profil;
   const saisons = profil.saisons.filter((saison) => saison.note !== null);
   const mesures = axes.filter((axe) => axe.note !== null);
-  if (!mesures.length) return null;
+  const finis = tests.filter((test) => test.etape === "termine");
+  const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : seuls les tests sans avertissement comptent, et ceux de ce joueur sont « à vérifier » ou « à refaire ».") : t("Les notes apparaîtront ici après un premier test réussi.");
   return (
     <>
       <section className="carte profil">
         <h2>{t("Profil du joueur")}</h2>
+        {!mesures.length && !profil.parcours && <p>{vide}</p>}
         {note === null ? (
           <p>{pl(profil.axes_requis - mesures.length, "Note globale : encore {0} axe à mesurer.", "Note globale : encore {0} axes à mesurer.")}</p>
         ) : (
@@ -105,7 +107,7 @@ function Toile({ axes }: { axes: Axe[] }) {
           );
         })}
         {avant && <polygon points={surface(axes, (axe) => axe.precedente)} className="avant" />}
-        <polygon points={surface(axes, (axe) => axe.note)} className="actuel" />
+        {axes.some((axe) => axe.note !== null) && <polygon points={surface(axes, (axe) => axe.note)} className="actuel" />}
         {axes.map((axe, rang) => {
           if (axe.note === null) return null;
           const [x, y] = point(rang, axes.length, axe.note / 100);

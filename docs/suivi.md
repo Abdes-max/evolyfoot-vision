@@ -64,8 +64,9 @@
 - Français, anglais, espagnol et allemand : site, application, réponses du serveur, conseils, e-mails et page de confidentialité.
   Le texte français sert de clé (`textes.json`) ; `tests/test_langue.py` refuse un texte sans traduction. Traductions non relues par
   des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
-- Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de six axes, note globale, période précédente, axe à
-  travailler, courbe et saisons. Barème provisoire, voir le cadrage.
+- Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de sept axes, note globale, période précédente, axe à
+  travailler, courbe et saisons. Barème provisoire, voir le cadrage. La toile reste affichée, vide et expliquée, tant qu'aucun test
+  « sûr » ne compte.
 - Slalom passé en aller-retour. Sur 7 passages de synthèse, erreur maximale de 0,06 s.
 - Tir (`shot.py`), 7e axe : 3 exercices de 3 tirs. Sur 15 tirs de synthèse (ballon flou, air, rebonds, joueur devant), arrivée à
   13 cm près et vitesse à 6 % près ; aucun vrai tir analysé.

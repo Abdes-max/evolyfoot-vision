@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CATEGORIES, type Categorie } from "../api";
 import { useApi } from "../contexte";
 import { colors, fonts, radii, spacing } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, Erreur, Page, type Resume, resume, Texte, texteErreur, useDonnees } from "../ui";
+import { Bouton, Carte, Champ, Chargement, date, doute, Erreur, Page, type Resume, resume, Texte, texteErreur, useDonnees } from "../ui";
 import { t } from "../langue";
 
 export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => void }) {
@@ -11,7 +11,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
   const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
   const [ajout, setAjout] = useState(false);
   return (
-    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir ses tests ou en filmer un.")} recharger={recharger}>
+    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir son profil, ses notes et ses tests.")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
       {joueurs?.length === 0 && !ajout ? <Texte>{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
@@ -21,7 +21,7 @@ export function EcranJoueurs({ ouvrirJoueur }: { ouvrirJoueur: (id: string) => v
           titre={joueur.surnom}
           detail={CATEGORIES[joueur.categorie] + (joueur.dernier_test ? t(", testé le {0}", date(joueur.dernier_test.cree_le)) : "")}
           resultat={joueur.dernier_test && resume(joueur.dernier_test)}
-          etat={t("Pas encore testé")}
+          etat={joueur.dernier_test ? doute(joueur.dernier_test.confiance) : t("Pas encore testé")}
           onPress={() => ouvrirJoueur(joueur.id)}
         />
       ))}

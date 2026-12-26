@@ -19,7 +19,7 @@ export function EcranJoueur(props: { id: string; filmer: () => void; tester: (ex
     <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       <Bouton genre="principal" libelle={t("Filmer un test")} onPress={props.filmer} />
-      {joueur.profil ? <FicheProfil profil={joueur.profil} tester={props.tester} /> : null}
+      {joueur.profil ? <FicheProfil profil={joueur.profil} tests={joueur.tests} tester={props.tester} /> : null}
       {fiables.map((tests) => (tests.length > 1 ? <Progression key={tests[0].exercice} tests={tests} /> : null))}
       {joueur.tests.length === 0 ? <Texte>{t("Aucun test. Le premier servira de point de départ.")}</Texte> : null}
       {[...joueur.tests].reverse().map((test) => (

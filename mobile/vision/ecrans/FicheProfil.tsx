@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from "react-native-svg";
-import type { Axe, Profil } from "../api";
+import type { Axe, Profil, TestResume } from "../api";
 import { pl, t } from "../langue";
 import { contour, COURBE, hauteur, point, signe, surface, TOILE, tracer } from "../profil";
 import { colors, fonts, radii, spacing } from "../theme";
@@ -12,15 +12,17 @@ const Ecart = ({ valeur }: { valeur: number }) => (
   <Text style={[styles.ecart, { color: valeur > 0 ? colors.success : valeur < 0 ? colors.warn : colors.muted }]}>{signe(valeur)}</Text>
 );
 
-/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. Rien avant une première mesure. */
-export function FicheProfil({ profil, tester }: { profil: Profil; tester: (exercice: string) => void }) {
+/** Notes sur 100 du joueur : toile, axe à travailler, évolution et saisons. La toile reste visible, vide, avant une première mesure. */
+export function FicheProfil({ profil, tests, tester }: { profil: Profil; tests: TestResume[]; tester: (exercice: string) => void }) {
   const { axes, note, priorite } = profil;
   const saisons = profil.saisons.filter((saison) => saison.note !== null);
   const mesures = axes.filter((axe) => axe.note !== null);
-  if (!mesures.length) return null;
+  const finis = tests.filter((test) => test.etape === "termine");
+  const vide = finis.length > 0 && !finis.some((test) => test.fiable) ? t("Aucune note pour l'instant : seuls les tests sans avertissement comptent, et ceux de ce joueur sont « à vérifier » ou « à refaire ».") : t("Les notes apparaîtront ici après un premier test réussi.");
   return (
     <>
       <Carte titre={t("Profil du joueur")}>
+        {mesures.length || profil.parcours ? null : <Texte>{vide}</Texte>}
         {note === null ? (
           <Texte>{pl(profil.axes_requis - mesures.length, "Note globale : encore {0} axe à mesurer.", "Note globale : encore {0} axes à mesurer.")}</Texte>
         ) : (
@@ -114,7 +116,9 @@ function Toile({ axes }: { axes: Axe[] }) {
           );
         })}
         {avant ? <Polygon points={surface(axes, (axe) => axe.precedente)} fill="none" stroke={AVANT} strokeWidth={2} strokeDasharray="5 4" /> : null}
-        <Polygon points={surface(axes, (axe) => axe.note)} fill={colors.primary} fillOpacity={0.25} stroke={colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
+        {axes.some((axe) => axe.note !== null) ? (
+          <Polygon points={surface(axes, (axe) => axe.note)} fill={colors.primary} fillOpacity={0.25} stroke={colors.primary} strokeWidth={2.5} strokeLinejoin="round" />
+        ) : null}
         {axes.map((axe, rang) => {
           if (axe.note === null) return null;
           const [x, y] = point(rang, axes.length, axe.note / 100);

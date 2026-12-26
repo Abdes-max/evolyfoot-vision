@@ -11,7 +11,7 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
   useRafraichir(reload);
   const [ajout, setAjout] = useState(ajouter);
   return (
-    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir ses tests ou en filmer un.")}>
+    <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir son profil, ses notes et ses tests.")}>
       {error && <Erreur texte={error} reessayer={reload} />}
       {joueurs?.length === 0 && !ajout && <p className="vide">{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</p>}
       {joueurs && joueurs.length > 0 && (
@@ -26,13 +26,13 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
                     {joueur.dernier_test && t(", testé le {0}", date(joueur.dernier_test.cree_le))}
                   </small>
                 </span>
-                {joueur.dernier_test ? (
+                {joueur.dernier_test && resume(joueur.dernier_test) ? (
                   <span className="temps">
                     {resume(joueur.dernier_test)?.valeur}
                     <small> {resume(joueur.dernier_test)?.unite} ({resume(joueur.dernier_test)?.detail})</small>
                   </span>
                 ) : (
-                  <small>{t("Pas encore testé")}</small>
+                  <small>{joueur.dernier_test ? doute(joueur.dernier_test.confiance) : t("Pas encore testé")}</small>
                 )}
               </a>
             </li>
@@ -105,7 +105,7 @@ export function PageJoueur({ id }: { id: string }) {
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
         {t("Filmer un test")}
       </a>
-      {joueur.profil && <FicheProfil profil={joueur.profil} joueurId={id} />}
+      {joueur.profil && <FicheProfil profil={joueur.profil} tests={joueur.tests} joueurId={id} />}
       {fiables.map((tests) => tests.length > 1 && <Progression key={tests[0].exercice} tests={tests} />)}
       {joueur.tests.length === 0 ? (
         <p className="vide">{t("Aucun test. Le premier servira de point de départ.")}</p>
