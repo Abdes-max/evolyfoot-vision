@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Confiance, type Mesure, type Test, type Tir } from "./api";
 import { enumere, exercice, PASSAGES } from "./exercices";
+import { palierFini } from "./navette";
 import { Plots } from "./Plots";
 import { useSuivi } from "./suivi";
 import { date, enClair, Erreur, kmh, nombre, Page, plotsDeplaces, Supprimer, texteErreur, useData } from "./ui";
@@ -68,7 +69,7 @@ export function PageTest({ id }: { id: string }) {
       {test.etape !== "analyse" && (
         <Supprimer
           libelle={t("Supprimer ce test")}
-          confirmation={t("Supprimer ce test et sa vidéo ? C'est définitif.")}
+          confirmation={test && PASSAGES[test.exercice].sansVideo ? t("Supprimer ce test ? C'est définitif.") : t("Supprimer ce test et sa vidéo ? C'est définitif.")}
           action={async () => {
             await api.supprimerTest(id);
             location.hash = joueur;
@@ -122,9 +123,9 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
   const niveau = test.valide ? VALIDE : sansVideo && test.confiance === "a_verifier" ? SANS_VIDEO : CONFIANCE[test.confiance!];
   return (
     <>
-      <p className={`confiance ${test.valide ? "sur" : test.confiance}`} role="status">
+      {!PASSAGES[test.exercice].sansVideo && <p className={`confiance ${test.valide ? "sur" : test.confiance}`} role="status">
         <strong>{niveau.titre}</strong> {niveau.texte}
-      </p>
+      </p>}
       {(sansVideo || test.confiance === "a_refaire") && (
         <a className="bouton" href={`#/joueur/${test.joueur_id}/${test.exercice}`}>
           {t("Filmer un nouveau passage")}
@@ -154,7 +155,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
           </dl>
         </section>
       ))}
-      <section className="carte">
+      {!PASSAGES[test.exercice].sansVideo && <section className="carte">
         <h2>{t("Vidéo annotée")}</h2>
         {test.video === "prete" ? (
           <video src={`/api/tests/${test.id}/video#t=0.1`} controls playsInline muted preload="metadata" />
@@ -171,7 +172,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
             : t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(PASSAGES[test.exercice].metres))}
         </p>}
         <Validation test={test} recharger={recharger} />
-      </section>
+      </section>}
       {conseil && (
         <section className="carte conseil">
           <h2>{t("Conseil")}</h2>
@@ -281,6 +282,17 @@ function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: Test["sauts"] }
         <p>{t("En 30 s contre le mur")}</p>
       </section>
     );
+  const navettes = valeur("navettes");
+  if (navettes !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {navettes}
+          <small> {pl(navettes, "navette", "navettes")}</small>
+        </p>
+        <p>{t("{0} m, dernier palier terminé : {1}", valeur("distance_m"), palierFini(navettes) || "–")}</p>
+      </section>
+    );
   const hauteur = valeur("hauteur_cm");
   if (hauteur !== null)
     return (
@@ -364,7 +376,7 @@ const FLECHES = { progrès: t("En progrès"), recul: t("En recul"), stable: t("S
 
 function Ligne({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const digits = unite === "s" ? 2 : unite && unite !== "cm" ? 1 : 0;
+  const digits = unite === "s" ? 2 : unite && unite !== "cm" && unite !== "m" ? 1 : 0;
   const texte = (value: number, places = digits) => {
     const [shown, unit] = enClair(value, unite);
     return `${nombre(shown, places)} ${unit}`;

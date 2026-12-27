@@ -18,7 +18,7 @@ export function useTutoriel(exercice: string) {
 
 /** Tutoriel, schéma et consignes de tournage : ici et dans le détail d'un exercice. */
 export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel: VideoPlayer }) {
-  const { metres, reperes, consignes, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
+  const { metres, reperes, consignes, sansVideo, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
   return (
     <>
       {PASSAGES[exercice].tutoriel ? (
@@ -26,15 +26,14 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
           <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
         </Carte>
       ) : null}
-      <Carte titre={t("Avant de filmer")}>
-        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+      <Carte titre={sansVideo ? t("Avant de commencer") : t("Avant de filmer")}>
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <Puces
           textes={[
             ...(metres.length ? [t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))] : []),
-            t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance),
-            t("1080p à 60 images/s."),
+            ...(sansVideo ? [] : [t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance), t("1080p à 60 images/s.")]),
             ...consignes,
-            t("Personne d'autre dans l'image."),
+            ...(sansVideo ? [] : [t("Personne d'autre dans l'image.")]),
           ]}
         />
       </Carte>
@@ -183,6 +182,27 @@ function TerrainJonglage() {
         </SvgText>
         <SvgText x={165} y={190} {...texte}>
           {t("joueur de profil")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Les navettes vues de dessus : le groupe entre deux lignes. */
+function TerrainNavette() {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Deux lignes à 20 m, le groupe côte à côte sur la première")}>
+      <Svg viewBox="0 0 330 150" style={terrain(150)}>
+        <Rect x={20} y={10} width={290} height={100} rx={6} fill={colors.grass} />
+        <Path d="M60 16v88M270 16v88" fill="none" stroke={colors.ink} strokeWidth={1.5} />
+        {[30, 60, 90].map((y) => (
+          <G key={y}>
+            <Circle cx={60} cy={y} r={8} fill={colors.ink} />
+            <Path d={`M78 ${y}H252m-8-5 8 5-8 5`} fill="none" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
+          </G>
+        ))}
+        <SvgText x={165} y={136} fill={colors.ink} fontFamily={fonts.semi} fontSize={14.5} textAnchor="middle">
+          20 m
         </SvgText>
       </Svg>
     </View>

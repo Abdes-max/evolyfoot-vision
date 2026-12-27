@@ -9,6 +9,7 @@ import { Equipes, PageEquipe } from "./Equipes";
 import { ChoixJoueur, DetailExercice, Exercices, Filmer } from "./Filmer";
 import { Joueurs, PageJoueur } from "./Joueurs";
 import { Menu } from "./Menu";
+import { Endurance } from "./Endurance";
 import { PASSAGES } from "./exercices";
 import { NouveauTest } from "./NouveauTest";
 import { PageTest } from "./PageTest";
@@ -54,10 +55,12 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
   const [, page, id = "", suite = ""] = hash.split("/");
   if (page === "joueur" && id) {
     if (suite === "filmer") return <Filmer joueurId={id} />;
+    if (suite === "endurance") return <Endurance seul={id} />;
     return suite in PASSAGES ? <NouveauTest key={suite} joueurId={id} exercice={suite} /> : <PageJoueur id={id} onglet={suite} />;
   }
   if (page === "exercices") {
     if (!(id in PASSAGES)) return <Exercices />;
+    if (id === "endurance" && suite === "joueur") return <Endurance />;
     return suite === "joueur" ? <ChoixJoueur id={id} /> : <DetailExercice key={id} id={id} />;
   }
   if (page === "test" && id) return <PageTest key={id} id={id} />;

@@ -64,7 +64,7 @@ export function DetailExercice({ id }: { id: string }) {
         <p className="note">{t("Mesuré : {0}.", mesures)}</p>
       </section>
       <a className="bouton principal" href={`#/exercices/${id}/joueur`}>
-        {t("Tester un joueur")}
+        {id === "endurance" ? t("Choisir le groupe") : t("Tester un joueur")}
       </a>
       <Preparation exercice={id} />
     </Page>

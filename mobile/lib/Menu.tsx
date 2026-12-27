@@ -9,7 +9,7 @@ import { Avatar } from "./Avatar";
 
 const ENTREES: { lien: Href; nom: string; icone: NomIcone; pages: RegExp }[] = [
   { lien: "/", nom: t("Accueil"), icone: "accueil", pages: /^\/$/ },
-  { lien: "/exercices", nom: t("Exercices"), icone: "exercices", pages: /^\/(exercices$|exercice\/|filmer\/)/ },
+  { lien: "/exercices", nom: t("Exercices"), icone: "exercices", pages: /^\/(exercices$|exercice\/|filmer\/|endurance)/ },
   { lien: "/joueurs", nom: t("Joueurs"), icone: "joueurs", pages: /^\/(joueurs$|equipes|joueur\/|exercices\/|passage\/|test\/)/ },
   { lien: "/compte", nom: t("Compte"), icone: "compte", pages: /^\/compte$/ },
 ];

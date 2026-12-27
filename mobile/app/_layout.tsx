@@ -32,6 +32,7 @@ function Navigation() {
             <Stack.Screen name="equipes/[id]" />
             <Stack.Screen name="passage/[joueur]" />
             <Stack.Screen name="test/[id]" />
+            <Stack.Screen name="endurance" options={{ gestureEnabled: false }} />
             <Stack.Screen name="camera/[joueur]" options={{ orientation: "landscape", gestureEnabled: false, statusBarHidden: true }} />
           </Stack.Protected>
           <Stack.Protected guard={jeton === null}>

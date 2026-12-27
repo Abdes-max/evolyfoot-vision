@@ -41,7 +41,7 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
 
 /** Tutoriel, schéma et consignes de tournage : ici et dans le détail d'un exercice. */
 export function Preparation({ exercice }: { exercice: string }) {
-  const { consignes, metres, reperes, tutoriel, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
+  const { consignes, metres, reperes, tutoriel, sansVideo, distance = t("14 m, face au milieu") } = PASSAGES[exercice];
   return (
     <>
       {tutoriel && (
@@ -51,18 +51,18 @@ export function Preparation({ exercice }: { exercice: string }) {
         </section>
       )}
       <section className="carte">
-        <h2>{t("Avant de filmer")}</h2>
-        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        <h2>{sansVideo ? t("Avant de commencer") : t("Avant de filmer")}</h2>
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}
           </li>}
-          <li>{t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance)}</li>
-          <li>{t("1080p à 60 images/s.")}</li>
+          {!sansVideo && <li>{t("Téléphone à l'horizontale sur trépied, à {0}. Il ne bouge plus.", distance)}</li>}
+          {!sansVideo && <li>{t("1080p à 60 images/s.")}</li>}
           {consignes.map((consigne) => (
             <li key={consigne}>{consigne}</li>
           ))}
-          <li>{t("Personne d'autre dans l'image.")}</li>
+          {!sansVideo && <li>{t("Personne d'autre dans l'image.")}</li>}
         </ul>
       </section>
     </>
@@ -172,6 +172,23 @@ function TerrainJonglage() {
       <text x="176" y="38">1 m</text>
       <text x="165" y="172">{t("téléphone à 4 m,")}</text>
       <text x="165" y="190">{t("joueur de profil")}</text>
+    </svg>
+  );
+}
+
+/** Les navettes vues de dessus : le groupe entre deux lignes. */
+function TerrainNavette() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 150" role="img" aria-label={t("Deux lignes à 20 m, le groupe côte à côte sur la première")}>
+      <rect x="20" y="10" width="290" height="100" rx="6" className="champ" />
+      <path d="M60 16v88M270 16v88" fill="none" className="ligne" strokeWidth="4" />
+      {[30, 60, 90].map((y) => (
+        <g key={y}>
+          <circle cx="60" cy={y} r="8" className="telephone" />
+          <path d={`M78 ${y}H252m-8-5 8 5-8 5`} fill="none" className="ligne pointille" />
+        </g>
+      ))}
+      <text x="165" y="136">20 m</text>
     </svg>
   );
 }

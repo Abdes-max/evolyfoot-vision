@@ -100,6 +100,24 @@ export function EcranEquipe({ id, garde, supprime }: { id: string; garde: () => 
   );
 }
 
+export function Case({ coche, nom, detail, onPress }: { coche: boolean; nom: string; detail?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: coche }} onPress={onPress} style={styles.membre}>
+      <View style={[styles.case, coche && styles.cochee]}>
+        {coche ? (
+          <Svg width={14} height={14} viewBox="0 0 14 14">
+            <Path d="M2 7.5 5.5 11 12 3" fill="none" stroke={colors.paper} strokeWidth={2.5} />
+          </Svg>
+        ) : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Texte>{nom}</Texte>
+        {detail ? <Texte note>{detail}</Texte> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 function Saisie({ equipe, equipes, joueurs, garde }: { equipe?: Equipe; equipes: Equipe[]; joueurs: JoueurListe[]; garde: () => void }) {
   const api = useApi();
   const [nom, setNom] = useState(equipe?.nom ?? "");
@@ -131,21 +149,8 @@ function Saisie({ equipe, equipes, joueurs, garde }: { equipe?: Equipe; equipes:
           <Text style={[styles.legende, { marginBottom: 4 }]}>{t("Joueurs de l'équipe")}</Text>
           {joueurs.map(({ id, surnom, equipe_id }) => {
             const autre = equipe_id !== equipe?.id && equipes.find((une) => une.id === equipe_id);
-            const pris = membres.has(id);
             return (
-              <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: pris }} onPress={() => basculer(id)} style={styles.membre}>
-                <View style={[styles.case, pris && styles.cochee]}>
-                  {pris ? (
-                    <Svg width={14} height={14} viewBox="0 0 14 14">
-                      <Path d="M2 7.5 5.5 11 12 3" fill="none" stroke={colors.paper} strokeWidth={2.5} />
-                    </Svg>
-                  ) : null}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Texte>{surnom}</Texte>
-                  {autre ? <Texte note>{t("Aujourd'hui dans {0}", autre.nom)}</Texte> : null}
-                </View>
-              </Pressable>
+              <Case key={id} coche={membres.has(id)} nom={surnom} detail={autre ? t("Aujourd'hui dans {0}", autre.nom) : undefined} onPress={() => basculer(id)} />
             );
           })}
         </View>

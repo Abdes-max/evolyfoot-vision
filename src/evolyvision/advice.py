@@ -17,6 +17,9 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "navettes": ("Navettes terminées", "", False, 4),
+    "vitesse_palier_m_s": ("Vitesse du dernier palier terminé", "m/s", False, 0.04),
+    "distance_m": ("Distance", "m", False, 80),
     "hauteur_cm": ("Meilleur saut", "cm", False, 2),
     "moyenne_cm": ("Moyenne des sauts", "cm", False, 2),
     "parcours_s": ("Temps du parcours, pénalités comprises", "s", True, 0.5),
@@ -123,6 +126,10 @@ QUALITIES = {
             "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon."),
     "detente": (("Meilleur saut", "Moyenne des sauts"),
                 "Quelques bonds par séance, peu mais bien faits : pousser fort, se recevoir en souplesse."),
+    "endurance": (("Navettes terminées",),
+                  "Des jeux courts et rythmés avec ballon, avec autant de repos que d'effort."),
+    # Axe « Physique » du profil : saut et endurance ensemble.
+    "physique": ((), "Un peu de bonds et de courses courtes à chaque séance, avec du repos entre les efforts."),
     "parcours": (("Temps du parcours, pénalités comprises",), "Refaire chaque étape seule, puis les enchaîner deux par deux."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
@@ -130,7 +137,7 @@ VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
 BALL_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
-                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir", "detente": "la détente"}
+                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir", "detente": "la détente", "endurance": "l'endurance"}
 
 
 def _pick(exercises: list[dict], qualities: list[str], done: list[str]) -> list[tuple[dict, str]]:
@@ -158,9 +165,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling, wall, shot, circuit, jump = (
+    shuttle, slalom, juggling, wall, shot, circuit, jump, endurance = (
         MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points", "etape_sprint_s",
-                                        "hauteur_cm"))
+                                        "hauteur_cm", "navettes"))
     variety = BALL_VARIETY if shuttle or slalom or juggling or wall or shot or circuit else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
@@ -169,7 +176,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         def one(row):
             # Vitesses en km/h, comme dans l'application.
             factor, unit, digits = {"m/s": (3.6, " km/h", 1), "": (1, "", 0),
-                                    "cm": (1, " cm", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
+                                    "cm": (1, " cm", 0), "m": (1, " m", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
             return f"{row['valeur'] * factor:.{digits}f}{unit} contre {row['test_precedent'] * factor:.{digits}f}"
         return " ; ".join(f"{n} : {one(rows[n])}" for n in names).replace(".", ",")
 
@@ -182,6 +189,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
                     else QUALITIES["tir"][1] if shot
                     else QUALITIES["parcours"][1] if circuit
                     else QUALITIES["detente"][1] if jump
+                    else QUALITIES["endurance"][1] if endurance
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:

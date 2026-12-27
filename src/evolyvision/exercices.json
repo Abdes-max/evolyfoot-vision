@@ -5,7 +5,8 @@
     "titre": "La rivière aux cerceaux",
     "travaille": [
       "appuis",
-      "detente"
+      "detente",
+      "physique"
     ],
     "objectif": "Enchaîner des sauts variés en gardant l’équilibre.",
     "consigne": "Un pied, un pied, deux pieds : traverse la rivière sans toucher l’eau.",
@@ -79,7 +80,8 @@
       "depart",
       "vitesse",
       "appuis",
-      "detente"
+      "detente",
+      "physique"
     ],
     "objectif": "Gagner en fréquence d’appuis avant d’accélérer.",
     "consigne": "Franchis les cinq haies, un appui entre chaque, puis sprinte dans le couloir.",
@@ -116,7 +118,8 @@
     "travaille": [
       "appuis",
       "depart",
-      "detente"
+      "detente",
+      "physique"
     ],
     "objectif": "Maîtriser la réception puis repartir dans l’autre sens.",
     "consigne": "Bondis d’un pied sur l’autre, bloque la dernière réception deux secondes, recule puis sprinte.",

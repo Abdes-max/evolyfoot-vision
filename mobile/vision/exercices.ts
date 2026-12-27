@@ -11,13 +11,14 @@ export const EXERCICES = [
   { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre l'écart avec le pied fort : un joueur à l'aise des deux pieds a plus de solutions."), pret: true, icone: TIR },
   { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre si le joueur reste précis quand il tire en mouvement, comme en match."), pret: true, icone: TIR },
   { id: "saut", nom: t("Saut vertical"), mesures: t("Hauteur de 3 sauts"), objectif: t("Montre la puissance des jambes. Compte pour la note physique, sans ballon."), pret: true, icone: "M10 42h28M24 34V8m-9 9 9-9 9 9M14 34l4-6M34 34l-4-6" },
+  { id: "endurance", nom: t("Endurance, navette 20 m"), mesures: t("Navettes terminées, sans vidéo"), objectif: t("Montre combien de temps le joueur tient quand l'allure monte. Tout le groupe passe ensemble. Compte pour la note physique."), pret: true, icone: "M8 8v32M40 8v32M14 18h20m-6-6 6 6-6 6M34 32H14m6-6-6 6 6 6" },
   { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), objectif: t("Réunit tout en un seul passage : courir, conduire, passer et tirer sans pause. Sa note reste à part, à côté du profil."), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
 
 /** Ce qui change d'un exercice analysé à l'autre. `metres` : place des plots, vide pour un exercice sans plots. `reperes` : autres points à placer à la main.
  * `distance` : place du téléphone, 14 m face au milieu par défaut. `avant` : mètres à garder dans l'image avant le plot de départ. */
-export type Reglage = { metres: number[]; reperes?: string[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[] };
+export type Reglage = { metres: number[]; reperes?: string[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[]; sansVideo?: boolean };
 const LIGNE_TIR = t("But de foot à 8 (6 × 2,1 m) : tir à 8 m en U8-U9, 10 m en U10-U11, 12 m en U12-U13. But de foot à 11 (7,32 × 2,44 m) : 16 m en U14-U15.");
 /** Un tir : 3 ballons, le but et la marque de tir placés à la main. */
 const tir = (consignes: string[]): Reglage => ({
@@ -84,6 +85,22 @@ export const PASSAGES: Record<string, Reglage> = {
       t("Jambes tendues en l'air : il retombe sur la pointe des pieds, puis amortit."),
       t("3 sauts, avec 3 s immobile entre chacun. Le meilleur compte."),
       t("Vidéo à vitesse normale, jamais au ralenti."),
+    ],
+  },
+  endurance: {
+    metres: [],
+    avant: 0,
+    apresBip: 0,
+    visible: "",
+    sansVideo: true,
+    consignes: [
+      t("Deux lignes à 20 m l'une de l'autre, mesurées au mètre ruban, avec 2 m libres derrière chacune."),
+      t("Échauffement de 5 minutes. Sol sec, pas de forte chaleur, eau à portée de main."),
+      t("À chaque bip, le joueur doit avoir un pied sur la ligne d'en face. Il attend le bip pour repartir."),
+      t("L'allure part de 8,5 km/h et monte chaque minute : un triple bip annonce le nouveau palier."),
+      t("Le test finit quand le joueur ne peut plus suivre, ou manque la ligne deux fois de suite. Touche alors son nom."),
+      t("On arrête tout de suite un enfant qui a mal, la tête qui tourne ou qui le demande. À éviter en cas d'asthme ou de problème de cœur sans avis médical."),
+      t("Branche une enceinte : tout le groupe doit entendre les bips."),
     ],
   },
   passes: {

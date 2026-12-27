@@ -3,6 +3,7 @@ export { useApi, VisionProvider } from "./contexte";
 export { EcranAccueil } from "./ecrans/Accueil";
 export { EcranCamera } from "./ecrans/Camera";
 export { EcranChoixJoueur, EcranExercice, EcranExercices, EcranFilmer } from "./ecrans/Filmer";
+export { EcranEndurance } from "./ecrans/Endurance";
 export { EcranEquipe, EcranEquipes } from "./ecrans/Equipes";
 export { EcranJoueur } from "./ecrans/Joueur";
 export { EcranJoueurs } from "./ecrans/Joueurs";

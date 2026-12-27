@@ -36,7 +36,7 @@ export function EcranExercice(props: { exercice: string; tester: () => void }) {
       </Carte>
       <Bouton
         genre="principal"
-        libelle={t("Tester un joueur")}
+        libelle={props.exercice === "endurance" ? t("Choisir le groupe") : t("Tester un joueur")}
         onPress={() => {
           tutoriel.pause();
           props.tester();

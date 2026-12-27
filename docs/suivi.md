@@ -61,7 +61,11 @@
   le temps passé en l'air, sans plots. RF-DETR suit les pieds image par image ; genoux pliés, bras levés et ralenti sont signalés.
   Essais : 6 sauts d'une personne détourée, de 8 à 28 cm, à 60 images/s, écart de 0,3 cm au plus ; 2 vrais sauts d'adulte filmés à
   30 images/s (vidéo du domaine public), 1 à 3 cm d'écart avec la silhouette. Aucune vidéo d'enfant ni de téléphone.
-  Il note le nouvel axe « Physique », au barème provisoire. À suivre : navette de 20 m, saut en longueur, sprints répétés.
+  Il note le nouvel axe « Physique », au barème provisoire.
+- Endurance (`endurance.py`, `navette.ts`), deuxième test physique : navettes de 20 m pour tout un groupe, sans vidéo. L'application joue les
+  bips du test de Léger (8,5 km/h, puis 0,5 km/h de plus par minute), l'éducateur touche le joueur qui s'arrête, puis enregistre tout le groupe
+  en une fois. À partir de U10-U11 seulement. Barème estimé, à revoir avec de vrais tests. Reste à essayer sur un vrai téléphone : le son sur
+  une enceinte et l'écran qui reste allumé. À suivre : saut en longueur, sprints répétés.
 - Équipes : chaque joueur est dans une seule équipe, ou sans équipe. Le choix d'équipe suit l'accueil, les joueurs et le tournage.
 - Création de compte par l'éducateur, avec un code d'invitation que l'administrateur crée, change ou retire dans « Gérer les
   éducateurs ». Rien ne s'enregistre avant la confirmation de l'adresse ; compte effacé après 7 jours sans confirmation.

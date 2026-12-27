@@ -46,7 +46,8 @@ from .auth import (
     token_hash,
 )
 from .backup import LATE_DAYS, is_due, last_backup, make_backup, prune
-from .exercises import BY_CATEGORY, CONE_COUNTS, EXERCISES, read_result
+from .endurance import MOST, rate_endurance
+from .exercises import BY_CATEGORY, CONE_COUNTS, EXERCISES, FILMED, read_result
 from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
 from .mailer import Mailer
@@ -103,6 +104,16 @@ class Team(BaseModel):
     nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
     categorie: Literal[tuple(CATEGORIES)]
     joueurs: Annotated[list[Annotated[str, StringConstraints(max_length=32)]], Field(max_length=200)] = []
+
+
+class Shuttles(BaseModel):
+    joueur_id: str = Field(max_length=64)
+    navettes: int = Field(ge=1, le=MOST)
+
+
+class Endurance(BaseModel):
+    seance: str = Field(pattern=r"^[0-9a-f]{32}$")  # tirée au sort par l'application : un envoi répété n'enregistre rien de plus
+    resultats: list[Shuttles] = Field(min_length=1, max_length=60)
 
 
 class Login(BaseModel):
@@ -191,7 +202,7 @@ def _confidence(test: dict) -> str | None:
 # Mesures sans lesquelles un test ne peut pas compter.
 NEEDED = {"sprint": ("vitesse_max_m_s", "temps_15m_s"), "aller-retour": ("temps_total_s",), "slalom": ("slalom_s",),
           "jonglage": ("touches",), "passes": ("passes",), "parcours": ("parcours_s",),
-          "saut": ("hauteur_cm",)}
+          "saut": ("hauteur_cm",), "endurance": ("navettes",)}
 
 
 def _counted(test: dict):
@@ -349,7 +360,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
                                                       "slalom_s", "plots_deplaces", "touches", "serie_max", "passes",
                                                       "points", "tirs_cadres", "vitesse_tir_m_s", "parcours_s",
-                                                      "hauteur_cm")}}
+                                                      "hauteur_cm", "navettes", "palier")}}
 
     def video_state(test_id: str) -> str:
         """Le résultat est donné avant la vidéo annotée, qui demande plus de temps."""
@@ -668,7 +679,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
 
     @app.post("/api/joueurs/{player_id}/tests", status_code=201)
     async def add_test(player_id: str, request: Request, coach: Coach, language: Language,
-                       exercice: Literal[tuple(EXERCISES)] = "sprint",
+                       exercice: Literal[FILMED] = "sprint",
                        plots: Annotated[list[Share] | None, Query(min_length=8, max_length=10)] = None):
         """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des plots posés sur la caméra,
         dans le sens de course, en part de la largeur et de la hauteur de l'image."""
@@ -704,6 +715,24 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         await run_in_threadpool(store.start_analysis, test_id)
         jobs.submit(MEASURE, analyse, test_id, None, BEEP_DISTANCE_M, placed, language)
         return await run_in_threadpool(lambda: view(store.test(test_id), language))
+
+    @app.post("/api/endurance", status_code=201)
+    def add_endurance(body: Endurance, coach: Coach, language: Language) -> list[str]:
+        """Résultats d'un groupe : tous sont contrôlés avant d'en enregistrer un."""
+        may_record(coach)
+        players = [known_player(one.joueur_id, coach) for one in body.resultats]
+        if any(player["categorie"] == "u8" for player in players):
+            _refuse(422, "Ce test se fait à partir de la catégorie U10-U11.")
+        saved = []
+        for one, player in zip(body.resultats, players, strict=True):
+            test_id = uuid.uuid5(uuid.UUID(body.seance), player["id"]).hex
+            saved.append(test_id)
+            if store.test(test_id):
+                continue
+            result = rate_endurance(one.navettes)
+            test = store.add_test(test_id, player["id"], "endurance")
+            store.finish(test_id, result.to_dict(), advice_for(test, result, player["categorie"]))
+        return saved
 
     @app.get("/api/analyses")
     def list_analyses(coach: Coach) -> list[str]:

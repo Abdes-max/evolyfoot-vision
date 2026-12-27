@@ -6,6 +6,7 @@ import type { Confiance, Conseil, Mesure, Test, Tir } from "../api";
 import { useApi } from "../contexte";
 import { Degrade } from "../Degrade";
 import { enumere, exercice, PASSAGES } from "../exercices";
+import { palierFini } from "../navette";
 import { useSuivi } from "../suivi";
 import { colors, fonts, radii } from "../theme";
 import { Barre, Bouton, Carte, Chargement, date, enClair, Erreur, Gras, kmh, nombre, Page, plotsDeplaces, Puces, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
@@ -76,7 +77,7 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
       {test.etape === "analyse" ? null : (
         <Supprimer
           libelle={t("Supprimer ce test")}
-          confirmation={t("Supprimer ce test et sa vidéo ? C'est définitif.")}
+          confirmation={test && PASSAGES[test.exercice].sansVideo ? t("Supprimer ce test ? C'est définitif.") : t("Supprimer ce test et sa vidéo ? C'est définitif.")}
           action={async () => {
             await api.supprimerTest(id);
             supprime();
@@ -133,11 +134,11 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
   const niveau = test.valide ? VALIDE : sansVideo && test.confiance === "a_verifier" ? SANS_VIDEO : CONFIANCE[test.confiance!];
   return (
     <>
-      <View style={[styles.confiance, { borderColor: niveau.couleur }]}>
+      {PASSAGES[test.exercice].sansVideo ? null : <View style={[styles.confiance, { borderColor: niveau.couleur }]}>
         <Texte>
           <Gras couleur={niveau.couleur}>{niveau.titre}</Gras> {niveau.texte}
         </Texte>
-      </View>
+      </View>}
       {sansVideo || test.confiance === "a_refaire" ? <Bouton libelle={t("Filmer un nouveau passage")} onPress={refilmer} /> : null}
       {test.alertes!.length > 0 ? (
         <View style={styles.alerte}>
@@ -162,9 +163,9 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
           </View>
         </Carte>
       ))}
-      <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"} saut={test.exercice === "saut"}>
+      {PASSAGES[test.exercice].sansVideo ? null : <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"} saut={test.exercice === "saut"}>
         <Validation test={test} recharger={recharger} />
-      </VideoAnnotee>
+      </VideoAnnotee>}
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
     </>
   );
@@ -199,7 +200,7 @@ function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, saut, 
 }
 
 /** La carte du résultat : le chiffre principal, ce qu'il mesure, puis le détail. */
-const Affiche = ({ valeur, unite, texte, children }: { valeur: string; unite: string; texte: string; children?: ReactNode }) => (
+export const Affiche = ({ valeur, unite, texte, children }: { valeur: string; unite: string; texte: string; children?: ReactNode }) => (
   <View style={styles.course}>
     <Degrade rayon={13} angle={135} couleurs={["#4c1d95", "#8a1064"]} />
     <Text style={styles.chrono}>
@@ -313,6 +314,8 @@ function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: Test["sauts"] }
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");
   if (passes !== null) return <Affiche valeur={String(passes)} unite={pl(passes, "passe", "passes")} texte={t("En 30 s contre le mur")} />;
+  const navettes = valeur("navettes");
+  if (navettes !== null) return <Affiche valeur={String(navettes)} unite={pl(navettes, "navette", "navettes")} texte={t("{0} m, dernier palier terminé : {1}", valeur("distance_m"), palierFini(navettes) || "–")} />;
   const hauteur = valeur("hauteur_cm");
   if (hauteur !== null) return <Affiche valeur={nombre(hauteur, 0)} unite="cm" texte={t("Meilleur saut. Les sauts : {0} cm", (sauts ?? []).map((saut) => nombre(saut.hauteur_cm, 0)).join(" · "))} />;
   const touches = valeur("touches");
@@ -347,7 +350,7 @@ const EVOLUTIONS = {
 
 function LigneMesure({ mesure, premiere }: { mesure: Mesure; premiere: boolean }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const decimales = unite === "s" ? 2 : unite && unite !== "cm" ? 1 : 0;
+  const decimales = unite === "s" ? 2 : unite && unite !== "cm" && unite !== "m" ? 1 : 0;
   const texte = (nombreBrut: number) => {
     const [montre, enUnite] = enClair(nombreBrut, unite);
     return `${nombre(montre, decimales)} ${enUnite}`;

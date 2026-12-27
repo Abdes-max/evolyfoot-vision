@@ -79,6 +79,10 @@ button:disabled { opacity: .45; cursor: default; }
 .effectif legend { margin-bottom: 4px; }
 .effectif .choix { padding-block: 4px; }
 .effectif span small { display: block; }
+.coureurs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.coureurs button { flex: 1 1 45%; width: auto; min-height: 64px; display: grid; justify-items: center; padding: 8px; border-color: var(--accent); border-radius: 14px; background: var(--fond); }
+.coureurs button[aria-pressed="true"] { border-color: var(--trait); background: var(--surface); color: var(--encre); }
+.resultats li > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 8px 20px; }
 .vide { padding: 28px 0; color: var(--discret); }
 .erreur, .alerte { border-radius: 14px; padding: 14px 18px; background: var(--danger-fond); }
 .erreur > :last-child, .alerte > :last-child { margin-bottom: 0; }
@@ -166,6 +170,7 @@ video { display: block; width: 100%; border-radius: 12px; background: #000; }
 .appli { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .menu { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: space-around; background: #120823f2;
   border-top: 1px solid var(--trait); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+body:has(.sans-menu) .menu { display: none; }
 .menu .logo { display: none; border-radius: 10px; }
 .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--trait); color: var(--encre); }
 .avatar svg { width: 70%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
