@@ -266,3 +266,63 @@ class Juggling:
 
         write_video(path, frames())
         return path
+
+
+@dataclass
+class Jumps:
+    """Sauts sur place vus de côté : un joueur clair sur fond sombre, que `detect` retrouve dans l'image."""
+
+    heights_cm: tuple[float, ...] = (18, 22, 20)
+    fps: float = 60.0
+    tall_m: float = 1.4
+    first: float = 2.5
+    pause: float = 3.0
+    tuck: float = 0.0  # genoux remontés en l'air, en mètres
+    arms: float = 0.0  # bras levés au-dessus de la tête, en mètres
+    slow: float = 1.0  # vidéo au ralenti
+    shake: float = 0.0  # tremblement du téléphone, en pixels
+    meter: float = 380.0
+
+    def flights(self) -> list[tuple[float, float, float]]:
+        lasts = [(8 * height / 981) ** 0.5 for height in self.heights_cm]
+        return [(self.first + i * self.pause, self.first + i * self.pause + last, last) for i, last in enumerate(lasts)]
+
+    @property
+    def finish(self) -> float:
+        return self.first + len(self.heights_cm) * self.pause
+
+    def body(self, time: float) -> tuple[float, float]:
+        """Hauteur des pieds et de la tête, en mètres."""
+        for start, end, last in self.flights():
+            if start <= time <= end:
+                up, part = 9.81 / 2 * (time - start) * (end - time), np.sin(np.pi * (time - start) / last)
+                return up + self.tuck * part, self.tall_m + 0.06 + up + self.arms * part
+            for moment, direction in ((start, 1), (end, -1)):  # flexion avant l'envol et à la réception
+                away = direction * (moment - time)
+                if 0 < away < 0.5:
+                    return 0.0, self.tall_m + 0.06 * (1 - away / 0.5) - 0.3 * np.sin(np.pi * away / 0.5)
+        return 0.0, self.tall_m
+
+    def write(self, path: Path) -> Path:
+        rng = np.random.default_rng(1)
+
+        def frames():
+            for index in range(int(self.finish * self.slow * self.fps)):
+                feet, head = self.body(index / self.fps / self.slow)
+                image = np.full((960, 720, 3), 40, np.uint8)
+                off = rng.normal(0, self.shake) if self.shake else 0
+                top, bottom = (int(round(860 - up * self.meter + off)) for up in (head, feet))
+                cv2.rectangle(image, (310, top), (410, bottom), (230, 230, 230), -1)
+                yield index / self.fps, image
+
+        write_video(path, frames())
+        return path
+
+    @staticmethod
+    def detect(image, area=None):
+        """Remplace le modèle : la place du joueur est lue dans l'image, à un pixel près."""
+        rows, columns = np.flatnonzero(image[:, 360, 0] > 130), np.flatnonzero((image[..., 0] > 130).any(0))
+        if not len(rows):
+            return {1: np.empty((0, 5)), 37: np.empty((0, 5))}
+        top, bottom, left, right = rows[0], rows[-1], columns[0], columns[-1]
+        return {1: np.array([[(left + right) / 2, (top + bottom) / 2, right - left, bottom - top, 0.95]]), 37: np.empty((0, 5))}

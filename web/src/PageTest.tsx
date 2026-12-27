@@ -61,7 +61,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>{t("Analyse en cours")}</h2>
           <progress />
-          <p>{metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
+          <p>{test.exercice === "saut" ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} recharger={reload} />}
@@ -141,7 +141,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
           {!test.fiable && <p>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</p>}
         </aside>
       )}
-      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sauts={test.sauts} />}
       {familles.map((famille) => (
         <section className="carte" key={famille}>
           <h2>{famille}</h2>
@@ -167,7 +167,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
             : test.tirs
             ? t("Le cadre blanc doit suivre le but, et chaque trait, un tir. Sinon, supprime ce test et refilme.")
             : !PASSAGES[test.exercice].metres.length
-            ? test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
+            ? test.exercice === "saut" ? t("Le trait suit la montée des pieds. Si la hauteur dessinée est fausse, supprime ce test et refilme.") : test.exercice === "passes" ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
             : t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(PASSAGES[test.exercice].metres))}
         </p>}
         <Validation test={test} recharger={recharger} />
@@ -268,7 +268,7 @@ function But({ tirs }: { tirs: Tir[] }) {
   );
 }
 
-function Course({ mesures }: { mesures: Mesure[] }) {
+function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: Test["sauts"] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");
   if (passes !== null)
@@ -279,6 +279,17 @@ function Course({ mesures }: { mesures: Mesure[] }) {
           <small> {pl(passes, "passe", "passes")}</small>
         </p>
         <p>{t("En 30 s contre le mur")}</p>
+      </section>
+    );
+  const hauteur = valeur("hauteur_cm");
+  if (hauteur !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {nombre(hauteur, 0)}
+          <small> cm</small>
+        </p>
+        <p>{t("Meilleur saut. Les sauts : {0} cm", (sauts ?? []).map((saut) => nombre(saut.hauteur_cm, 0)).join(" · "))}</p>
       </section>
     );
   const touches = valeur("touches");
@@ -353,7 +364,7 @@ const FLECHES = { progrès: t("En progrès"), recul: t("En recul"), stable: t("S
 
 function Ligne({ mesure }: { mesure: Mesure }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const digits = unite === "s" ? 2 : unite ? 1 : 0;
+  const digits = unite === "s" ? 2 : unite && unite !== "cm" ? 1 : 0;
   const texte = (value: number, places = digits) => {
     const [shown, unit] = enClair(value, unite);
     return `${nombre(shown, places)} ${unit}`;

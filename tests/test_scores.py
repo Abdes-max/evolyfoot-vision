@@ -45,7 +45,7 @@ def test_untested_axis_stays_empty_and_overall_waits_for_four_axes():
     assert profile([], "u10")["note"] is None and profile([], "u10")["priorite"] is None
     result = profile(FULL[:2], "u10")
     assert notes(result) == {"vitesse": 90, "acceleration": 90, "agilite": None, "conduite": None, "technique": 50, "passe": None,
-                             "tir": None}
+                             "tir": None, "physique": None}
     assert result["note"] is None
     result = profile(FULL, "u10")
     assert result["note"] == 80 and result["priorite"]["axe"] == "technique" and result["note_precedente"] is None

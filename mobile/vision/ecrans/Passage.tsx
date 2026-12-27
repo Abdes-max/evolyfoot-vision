@@ -27,7 +27,7 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
         </Carte>
       ) : null}
       <Carte titre={t("Avant de filmer")}>
-        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <Puces
           textes={[
             ...(metres.length ? [t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))] : []),
@@ -177,6 +177,33 @@ function TerrainJonglage() {
         <Line x1={155} y1={16} x2={155} y2={48} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
         <SvgText x={176} y={38} {...texte}>
           1 m
+        </SvgText>
+        <SvgText x={165} y={172} {...texte}>
+          {t("téléphone à 4 m,")}
+        </SvgText>
+        <SvgText x={165} y={190} {...texte}>
+          {t("joueur de profil")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Le saut vu de côté : mains sur les hanches, pieds au-dessus du sol. */
+function TerrainSaut() {
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
+  const trait = { stroke: colors.ink, strokeWidth: 1.5, fill: "none" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Joueur de profil au milieu de l'image, mains sur les hanches, pieds visibles ; téléphone à 4 m")}>
+      <Svg viewBox="0 0 330 200" style={terrain(200)}>
+        <Rect x={45} y={10} width={240} height={135} rx={6} fill={colors.grass} />
+        <Line x1={45} y1={132} x2={285} y2={132} stroke={colors.ink} strokeWidth={1.5} />
+        <Circle cx={165} cy={40} r={8} fill={colors.ink} />
+        <Path d="M165 50v30M165 80l-4 28M165 80l5 28M165 56l-13 9 11 11M165 56l13 9-11 11" {...trait} strokeLinecap="round" />
+        <Path d="M212 130V110m-6 7 6-7 6 7" {...trait} />
+        <Line x1={140} y1={110} x2={200} y2={110} stroke={colors.ink} strokeWidth={1.5} strokeDasharray="4 4" />
+        <SvgText x={248} y={124} {...texte}>
+          {t("hauteur")}
         </SvgText>
         <SvgText x={165} y={172} {...texte}>
           {t("téléphone à 4 m,")}

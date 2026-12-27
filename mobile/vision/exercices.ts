@@ -10,6 +10,7 @@ export const EXERCICES = [
   { id: "tir-fort", nom: t("Tir, pied fort"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre la précision et la force du tir, du meilleur pied."), pret: true, icone: TIR },
   { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre l'écart avec le pied fort : un joueur à l'aise des deux pieds a plus de solutions."), pret: true, icone: TIR },
   { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre si le joueur reste précis quand il tire en mouvement, comme en match."), pret: true, icone: TIR },
+  { id: "saut", nom: t("Saut vertical"), mesures: t("Hauteur de 3 sauts"), objectif: t("Montre la puissance des jambes. Compte pour la note physique, sans ballon."), pret: true, icone: "M10 42h28M24 34V8m-9 9 9-9 9 9M14 34l4-6M34 34l-4-6" },
   { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), objectif: t("Réunit tout en un seul passage : courir, conduire, passer et tirer sans pause. Sa note reste à part, à côté du profil."), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
 ];
 export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? EXERCICES[0];
@@ -68,6 +69,21 @@ export const PASSAGES: Record<string, Reglage> = {
       t("Au bip, il lâche le ballon des mains et jongle : les 30 s partent de la première touche."),
       t("Si le ballon tombe, il le reprend à la main, le lâche et continue : seule la série repart de zéro."),
       t("Il reste à la même distance du téléphone et garde le ballon sous la hauteur de sa tête."),
+    ],
+  },
+  saut: {
+    metres: [],
+    distance: t("4 m du joueur, à hauteur de hanche"),
+    avant: 0,
+    apresBip: 20000, // 3 sauts, 3 s de pause entre chaque
+    visible: t("du début à la fin"),
+    consignes: [
+      t("Échauffement d'abord : quelques courses et petits bonds. On arrête dès que le joueur a mal ou le demande."),
+      t("Le joueur est visible en entier, de profil, avec 1 m libre au-dessus de sa tête. Les pieds et le sol se voient bien."),
+      t("Mains sur les hanches du début à la fin. Il plie les genoux, puis saute le plus haut possible, sur place."),
+      t("Jambes tendues en l'air : il retombe sur la pointe des pieds, puis amortit."),
+      t("3 sauts, avec 3 s immobile entre chacun. Le meilleur compte."),
+      t("Vidéo à vitesse normale, jamais au ralenti."),
     ],
   },
   passes: {

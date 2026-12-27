@@ -71,7 +71,7 @@ Passe -> Passe. Agilité n'a pas d'équivalent et reste affichée seule. Tir -> 
 et mental restent évalués par le coach.
 
 **Notes sur 100** (décision de l'utilisateur, 26 décembre 2026) : six axes mesurés par la vidéo, vitesse, accélération, agilité,
-conduite, technique et passe ; puis un septième, le tir. Calcul et barème dans `src/evolyvision/scores.py`.
+conduite, technique et passe ; puis un septième, le tir, et un huitième, le physique. Calcul et barème dans `src/evolyvision/scores.py`.
 - Barème provisoire par catégorie. Vitesse et accélération des U12-U13 : 50 et 90 sont les 10 % les plus lents et les plus
   rapides des jeunes talents allemands U12 (DFB, printemps 2015, à 10 m et 20 m). Autres âges et exercices avec ballon :
   estimations de Claude. Chronométrage différent (cellules au DFB, premier mouvement ici) : nos temps sont sans doute plus longs.

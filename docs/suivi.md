@@ -57,6 +57,11 @@
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
+- Saut vertical (`jump.py`), premier des 4 tests physiques demandés, sur le site et dans l'application : hauteur de 3 sauts d'après
+  le temps passé en l'air, sans plots. RF-DETR suit les pieds image par image ; genoux pliés, bras levés et ralenti sont signalés.
+  Essais : 6 sauts d'une personne détourée, de 8 à 28 cm, à 60 images/s, écart de 0,3 cm au plus ; 2 vrais sauts d'adulte filmés à
+  30 images/s (vidéo du domaine public), 1 à 3 cm d'écart avec la silhouette. Aucune vidéo d'enfant ni de téléphone.
+  Il note le nouvel axe « Physique », au barème provisoire. À suivre : navette de 20 m, saut en longueur, sprints répétés.
 - Équipes : chaque joueur est dans une seule équipe, ou sans équipe. Le choix d'équipe suit l'accueil, les joueurs et le tournage.
 - Création de compte par l'éducateur, avec un code d'invitation que l'administrateur crée, change ou retire dans « Gérer les
   éducateurs ». Rien ne s'enregistre avant la confirmation de l'adresse ; compte effacé après 7 jours sans confirmation.
@@ -71,7 +76,7 @@
 - Français, anglais, espagnol et allemand : site, application, réponses du serveur, conseils, e-mails et page de confidentialité.
   Le texte français sert de clé (`textes.json`) ; `tests/test_langue.py` refuse un texte sans traduction. Traductions non relues par
   des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
-- Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de sept axes, note globale, période précédente, axe à
+- Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de huit axes, note globale, période précédente, axe à
   travailler, courbe et saisons. Barème provisoire, voir le cadrage. La toile reste affichée, vide et expliquée, tant qu'aucun test
   ne compte. Comptent : les tests « sûrs », et les tests « à vérifier » que l'éducateur valide après avoir vu la vidéo annotée
   (décision de l'utilisateur, 26 décembre 2026). Jamais les tests « à refaire ».

@@ -67,7 +67,7 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
         <Carte titre={t("Analyse en cours")}>
           <Attente />
           <Texte>
-            {metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}
+            {test.exercice === "saut" ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}
             {t(" Tu peux naviguer dans l'application : un message te préviendra.")}
           </Texte>
         </Carte>
@@ -150,7 +150,7 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
           )}
         </View>
       ) : null}
-      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sauts={test.sauts} />}
       {familles.map((famille) => (
         <Carte key={famille} titre={famille}>
           <View style={{ marginBottom: -12 }}>
@@ -162,7 +162,7 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
           </View>
         </Carte>
       ))}
-      <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"}>
+      <VideoAnnotee fiable={test.fiable} id={test.id} etat={test.video} metres={PASSAGES[test.exercice].metres} passes={test.exercice === "passes"} tirs={test.tirs !== undefined} parcours={test.exercice === "parcours"} saut={test.exercice === "saut"}>
         <Validation test={test} recharger={recharger} />
       </VideoAnnotee>
       {test.conseil ? <CarteConseil conseil={test.conseil} /> : null}
@@ -170,7 +170,7 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
   );
 }
 
-function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, children }: { children: ReactNode; fiable?: boolean; id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean }) {
+function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, saut, children }: { children: ReactNode; fiable?: boolean; id: string; etat: Test["video"]; metres: number[]; passes: boolean; tirs: boolean; parcours: boolean; saut: boolean }) {
   const api = useApi();
   const lecteur = useVideoPlayer(useMemo(() => (etat === "prete" ? api.fichier(id, "video") : null), [api, etat, id]), (l) => {
     l.muted = true;
@@ -191,7 +191,7 @@ function VideoAnnotee({ fiable, id, etat, metres, passes, tirs, parcours, childr
           ? t("Les traits {0} m doivent tomber sur tes plots. Sinon, supprime ce test et refilme.", enumere(metres))
           : passes
             ? t("Chaque passe comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")
-            : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
+            : saut ? t("Le trait suit la montée des pieds. Si la hauteur dessinée est fausse, supprime ce test et refilme.") : t("Chaque touche comptée est entourée en vert. Si le compte est faux, supprime ce test et refilme.")}
       </Texte> : null}
       {children}
     </Carte>
@@ -309,10 +309,12 @@ function CarteConseil({ conseil }: { conseil: Conseil }) {
   );
 }
 
-function Course({ mesures }: { mesures: Mesure[] }) {
+function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: Test["sauts"] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");
   if (passes !== null) return <Affiche valeur={String(passes)} unite={pl(passes, "passe", "passes")} texte={t("En 30 s contre le mur")} />;
+  const hauteur = valeur("hauteur_cm");
+  if (hauteur !== null) return <Affiche valeur={nombre(hauteur, 0)} unite="cm" texte={t("Meilleur saut. Les sauts : {0} cm", (sauts ?? []).map((saut) => nombre(saut.hauteur_cm, 0)).join(" · "))} />;
   const touches = valeur("touches");
   if (touches !== null) return <Affiche valeur={String(touches)} unite={pl(touches, "touche", "touches")} texte={t("En 30 s, plus longue série : {0}", valeur("serie_max"))} />;
   const slalom = valeur("slalom_s");
@@ -345,7 +347,7 @@ const EVOLUTIONS = {
 
 function LigneMesure({ mesure, premiere }: { mesure: Mesure; premiere: boolean }) {
   const { valeur, unite, evolution, ecart, meilleur, part_du_meilleur: part } = mesure;
-  const decimales = unite === "s" ? 2 : unite ? 1 : 0;
+  const decimales = unite === "s" ? 2 : unite && unite !== "cm" ? 1 : 0;
   const texte = (nombreBrut: number) => {
     const [montre, enUnite] = enClair(nombreBrut, unite);
     return `${nombre(montre, decimales)} ${enUnite}`;

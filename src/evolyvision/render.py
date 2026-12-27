@@ -10,6 +10,7 @@ from .calibration import LineCalibration
 from .circuit import CircuitTrack
 from .exercises import Result
 from .juggling import DURATION_S, BallTrack, count
+from .jump import JUMPS, JumpTrack
 from .langue import translate
 from .shot import SHOTS, ShotTrack
 from .sprint import SprintResult
@@ -129,12 +130,41 @@ def _write_circuit(source: Path, target: Path, track: CircuitTrack, result: Resu
     write_video(target, frames())
 
 
-def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack,
+def _write_jumps(source: Path, target: Path, track: JumpTrack, language: str) -> None:
+    """Le sol, la hauteur de chaque saut dessinée à côté du joueur et la meilleure en grand."""
+    leaps = track.leaps[:JUMPS]
+
+    def frames():
+        for time, image in thin(read_frames(source), STEP_S):
+            if time > leaps[-1].end + 2:
+                return
+            image = image.copy()
+            leap = next((leap for leap in leaps if time < leap.end + 1.5), leaps[-1])
+            x, ground, side = int(leap.x), int(leap.ground), int(0.35 * leap.tall)
+            cv2.line(image, (x - side, ground), (x + side, ground), WHITE, 3, cv2.LINE_AA)
+            if time >= leap.start:
+                top = int(ground - leap.rise)
+                color = ORANGE if time < leap.end else GREEN
+                cv2.line(image, (x - side, top), (x + side, top), color, 3, cv2.LINE_AA)
+                cv2.line(image, (x + side, ground), (x + side, top), color, 3, cv2.LINE_AA)
+            done = [leap for leap in leaps if leap.end <= time]
+            for row, one in enumerate(done):
+                best = one is max(done, key=lambda leap: leap.height_cm)
+                text = f"{translate('Saut', language)} {row + 1} : {one.height_cm:.0f} cm"
+                _text(image, text, (30, 70 + 55 * row), 1.4, GREEN if best else WHITE)
+            yield time, _reduced(image)
+
+    write_video(target, frames())
+
+
+def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack | JumpTrack,
                     calibration: LineCalibration | None, result: Result, language: str = "fr") -> None:
     if isinstance(track, ShotTrack):
         return _write_shots(source, target, track, result, language)
     if isinstance(track, CircuitTrack):
         return _write_circuit(source, target, track, result, language)
+    if isinstance(track, JumpTrack):
+        return _write_jumps(source, target, track, language)
     if isinstance(track, BallTrack | WallTrack):
         return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)

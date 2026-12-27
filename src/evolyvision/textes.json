@@ -195,5 +195,17 @@
   "Les inscriptions sont fermées. Demande un compte à l'administrateur.": ["Sign-ups are closed. Ask the administrator for an account.", "Las inscripciones están cerradas. Pide una cuenta al administrador.", "Die Registrierung ist geschlossen. Bitte den Administrator um ein Konto."],
   "Code d'invitation incorrect.": ["Incorrect invitation code.", "Código de invitación incorrecto.", "Falscher Einladungscode."],
   "Trop d'inscriptions aujourd'hui. Réessaie demain.": ["Too many sign-ups today. Try again tomorrow.", "Demasiadas inscripciones hoy. Inténtalo mañana.", "Heute zu viele Registrierungen. Versuche es morgen noch einmal."],
-  "Cette adresse a déjà un compte. Connecte-toi.": ["This address already has an account. Log in.", "Esta dirección ya tiene una cuenta. Inicia sesión.", "Diese Adresse hat bereits ein Konto. Melde dich an."]
+  "Cette adresse a déjà un compte. Connecte-toi.": ["This address already has an account. Log in.", "Esta dirección ya tiene una cuenta. Inicia sesión.", "Diese Adresse hat bereits ein Konto. Melde dich an."],
+  "Physique": ["Physical", "Físico", "Athletik"],
+  "Saut": ["Jump", "Salto", "Sprung"],
+  "Meilleur saut": ["Best jump", "Mejor salto", "Bester Sprung"],
+  "Moyenne des sauts": ["Average of the jumps", "Media de los saltos", "Durchschnitt der Sprünge"],
+  "la détente": ["jumping power", "la potencia de salto", "die Sprungkraft"],
+  "Quelques bonds par séance, peu mais bien faits : pousser fort, se recevoir en souplesse.": ["A few jumps per session, few but done well: push hard, land softly.", "Unos pocos saltos por sesión, pero bien hechos: empujar fuerte y caer con suavidad.", "Ein paar Sprünge pro Training, wenige, aber gut ausgeführt: kräftig abdrücken, weich landen."],
+  "Aucun saut reconnu : filmer le joueur en entier, pieds visibles, téléphone posé.": ["No jump detected: film the whole player, feet visible, with the phone on a support.", "No se ha reconocido ningún salto: graba al jugador entero, con los pies visibles y el teléfono apoyado.", "Kein Sprung erkannt: den ganzen Spieler filmen, Füße sichtbar, Handy abgestellt."],
+  "Hauteur improbable : filmer à vitesse normale, sans ralenti, téléphone posé.": ["Unlikely height: film at normal speed, no slow motion, with the phone on a support.", "Altura improbable: graba a velocidad normal, sin cámara lenta y con el teléfono apoyado.", "Unwahrscheinliche Höhe: in normaler Geschwindigkeit filmen, ohne Zeitlupe, Handy abgestellt."],
+  "Genoux pliés en l'air : le saut paraît plus haut. Garder les jambes tendues jusqu'à la réception.": ["Knees bent in the air: the jump looks higher than it is. Keep the legs straight until landing.", "Rodillas flexionadas en el aire: el salto parece más alto. Mantener las piernas estiradas hasta caer.", "Knie in der Luft gebeugt: Der Sprung wirkt höher. Beine bis zur Landung gestreckt halten."],
+  "Bras levés : ils aident à sauter. Garder les mains sur les hanches.": ["Arms raised: they help the jump. Keep the hands on the hips.", "Brazos levantados: ayudan a saltar. Mantener las manos en las caderas.", "Arme gehoben: Sie helfen beim Springen. Hände an den Hüften lassen."],
+  "Vidéo à {0} images/s : filmer à 60 pour une hauteur fiable.": ["Video at {0} frames/s: film at 60 for a reliable height.", "Vídeo a {0} imágenes/s: graba a 60 para una altura fiable.", "Video mit {0} Bildern/s: mit 60 filmen für eine verlässliche Höhe."],
+  "Sauts reconnus : {0} sur 3. Laisser 3 s entre deux sauts.": ["Jumps detected: {0} out of 3. Leave 3 s between jumps.", "Saltos reconocidos: {0} de 3. Deja 3 s entre dos saltos.", "Erkannte Sprünge: {0} von 3. 3 s Pause zwischen den Sprüngen lassen."]
 }

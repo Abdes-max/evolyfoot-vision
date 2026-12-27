@@ -190,7 +190,8 @@ def _confidence(test: dict) -> str | None:
 
 # Mesures sans lesquelles un test ne peut pas compter.
 NEEDED = {"sprint": ("vitesse_max_m_s", "temps_15m_s"), "aller-retour": ("temps_total_s",), "slalom": ("slalom_s",),
-          "jonglage": ("touches",), "passes": ("passes",), "parcours": ("parcours_s",)}
+          "jonglage": ("touches",), "passes": ("passes",), "parcours": ("parcours_s",),
+          "saut": ("hauteur_cm",)}
 
 
 def _counted(test: dict):
@@ -347,7 +348,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 "valide": bool(test["valide"]),
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
                                                       "slalom_s", "plots_deplaces", "touches", "serie_max", "passes",
-                                                      "points", "tirs_cadres", "vitesse_tir_m_s", "parcours_s")}}
+                                                      "points", "tirs_cadres", "vitesse_tir_m_s", "parcours_s",
+                                                      "hauteur_cm")}}
 
     def video_state(test_id: str) -> str:
         """Le résultat est donné avant la vidéo annotée, qui demande plus de temps."""
@@ -385,6 +387,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                        "valide": bool(test["valide"]), "validable": can_validate(test)}
             if tries := (test["mesures"] or {}).get("tirs"):
                 output["tirs"] = tries
+            if jumps := (test["mesures"] or {}).get("sauts"):
+                output["sauts"] = jumps
             if (passed := (test["mesures"] or {}).get("passe_reussie")) is not None:
                 output["passe_reussie"] = passed
         return output

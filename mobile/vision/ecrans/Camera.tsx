@@ -352,7 +352,7 @@ function Relecture(props: { uri: string; passage: Passage; aVoir: string; envoye
     <View style={styles.noir}>
       <VideoView player={lecteur} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
       <View style={styles.bas}>
-        <Text style={styles.consigne}>{props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : props.passage.exercice === "parcours" ? t("Le but entier, la porte et le slalom sont visibles {0} ?", props.aVoir) : PASSAGES[props.passage.exercice].reperes ? t("Le but entier et les 3 tirs sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
+        <Text style={styles.consigne}>{props.passage.exercice === "saut" ? t("Le joueur et ses pieds sont visibles {0} ?", props.aVoir) : props.passage.exercice === "jonglage" ? t("Le joueur et le ballon sont visibles {0} ?", props.aVoir) : props.passage.exercice === "parcours" ? t("Le but entier, la porte et le slalom sont visibles {0} ?", props.aVoir) : PASSAGES[props.passage.exercice].reperes ? t("Le but entier et les 3 tirs sont visibles {0} ?", props.aVoir) : props.passage.exercice === "passes" ? t("Le joueur et le mur sont visibles {0} ?", props.aVoir) : t("Le joueur et tous les plots sont visibles {0} ?", props.aVoir)}</Text>
         <View style={styles.boutons}>
           <Bouton plein libelle={t("Refaire")} onPress={props.refaire} />
           <Bouton

@@ -7,11 +7,11 @@ from contextlib import closing
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from synthetic import Juggling, Scene, Shuttle, Slalom
+from synthetic import Juggling, Jumps, Scene, Shuttle, Slalom
 from test_juggling import fake_detect
 from test_wall import Passes
 
-from evolyvision import juggling, server, wall
+from evolyvision import juggling, jump, server, wall
 from evolyvision.circuit import CircuitResult
 from evolyvision.shot import ShotResult
 from evolyvision.sprint import ConesNotFound, SprintResult
@@ -263,6 +263,20 @@ def test_juggling_needs_no_cones(client, player, tmp_path, monkeypatch):
     assert test["etape"] == "echec" and "Ballon introuvable" in test["erreur"] and "taille_image" not in test
     refusal = client.post(f"/api/tests/{test['id']}/analyse", json={"plots": [[1, 1]] * 4})
     assert refusal.status_code == 422 and "sans plots" in refusal.json()["detail"]
+
+
+def test_jumps_from_upload_to_result(client, player, tmp_path, monkeypatch):
+    monkeypatch.setattr(jump, "detect", Jumps.detect)
+    test = client.post(f"/api/joueurs/{player['id']}/tests", params={"exercice": "saut"},
+                       content=Jumps().write(tmp_path / "s.mp4").read_bytes()).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine" and test["confiance"] == "sur", test
+    assert [row["cle"] for row in test["mesures"]] == ["hauteur_cm", "moyenne_cm"] and len(test["sauts"]) == 3
+    assert test["mesures"][0]["valeur"] == pytest.approx(22, abs=2)
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["hauteur_cm"] == test["mesures"][0]["valeur"]
+    axes = client.get(f"/api/joueurs/{player['id']}").json()["profil"]["axes"]
+    assert next(axis for axis in axes if axis["id"] == "physique")["note"] > 0
+    assert wait_video(client, f"/api/tests/{test['id']}") == "prete"
 
 
 def test_wall_passes_from_upload_to_result(client, player, tmp_path, monkeypatch):

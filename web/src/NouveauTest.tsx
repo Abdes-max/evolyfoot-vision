@@ -52,7 +52,7 @@ export function Preparation({ exercice }: { exercice: string }) {
       )}
       <section className="carte">
         <h2>{t("Avant de filmer")}</h2>
-        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}
@@ -170,6 +170,23 @@ function TerrainJonglage() {
       <path d="M186 92V66m-5 6 5-6 5 6" fill="none" className="ligne" />
       <line x1="155" y1="16" x2="155" y2="48" className="cote" />
       <text x="176" y="38">1 m</text>
+      <text x="165" y="172">{t("téléphone à 4 m,")}</text>
+      <text x="165" y="190">{t("joueur de profil")}</text>
+    </svg>
+  );
+}
+
+/** Le saut vu de côté : mains sur les hanches, pieds au-dessus du sol. */
+function TerrainSaut() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 200" role="img" aria-label={t("Joueur de profil au milieu de l'image, mains sur les hanches, pieds visibles ; téléphone à 4 m")}>
+      <rect x="45" y="10" width="240" height="135" rx="6" className="champ" />
+      <line x1="45" y1="132" x2="285" y2="132" className="ligne" />
+      <circle cx="165" cy="40" r="8" className="telephone" />
+      <path d="M165 50v30M165 80l-4 28M165 80l5 28M165 56l-13 9 11 11M165 56l13 9-11 11" fill="none" className="ligne" strokeLinecap="round" strokeWidth="5" />
+      <path d="M212 130V110m-6 7 6-7 6 7" fill="none" className="ligne" />
+      <line x1="140" y1="110" x2="200" y2="110" className="cote" />
+      <text x="248" y="124">{t("hauteur")}</text>
       <text x="165" y="172">{t("téléphone à 4 m,")}</text>
       <text x="165" y="190">{t("joueur de profil")}</text>
     </svg>

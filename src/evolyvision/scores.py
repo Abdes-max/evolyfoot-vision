@@ -21,6 +21,7 @@ AXES = {
     "passe": ("Passe", "passe", (("passes", {"passes": 1}),)),
     "tir": ("Tir", "tir", tuple((exercise, {"points": 0.7, "vitesse_tir_m_s": 0.3})
                                 for exercise in ("tir-fort", "tir-faible", "tir-conduite"))),
+    "physique": ("Physique", "detente", (("saut", {"hauteur_cm": 1}),)),
 }
 # Valeurs qui donnent 50 et 90, par catégorie. Entre les deux et au-delà, la note suit une droite, de 0 à 100.
 SCALE = {
@@ -33,6 +34,7 @@ SCALE = {
     "passes": {"u8": (8, 16), "u10": (11, 20), "u12": (14, 24), "u14": (16, 27)},
     "points": {"u8": (3, 6.5), "u10": (3.5, 7), "u12": (4, 7.5), "u14": (4.5, 8)},  # distance et but selon l'âge
     "parcours_s": {"u8": (19.5, 14.5), "u10": (17, 12.8), "u12": (15.5, 11.5), "u14": (14.2, 10.6)},
+    "hauteur_cm": {"u8": (15, 23), "u10": (18, 27), "u12": (21, 31), "u14": (25, 37)},  # mains sur les hanches
     "vitesse_tir_m_s": {"u8": (9.5, 13.5), "u10": (11.5, 16), "u12": (14, 19), "u14": (16.5, 22.5)},
 }
 RECENT = timedelta(days=28)  # le meilleur passage d'une même période compte ; au-delà, c'est une nouvelle période

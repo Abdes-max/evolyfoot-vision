@@ -17,6 +17,8 @@ NEIGHBOURS = {"u8": ("u10", None), "u14": ("u12", "Exercice prévu pour les U12-
 # Mesure : (libellé, unité, plus petit est mieux, écart minimal pour parler de changement).
 # Les écarts minimaux reprennent la précision visée au cadrage ; en vitesse, c'est une proportion.
 MEASURES = {
+    "hauteur_cm": ("Meilleur saut", "cm", False, 2),
+    "moyenne_cm": ("Moyenne des sauts", "cm", False, 2),
     "parcours_s": ("Temps du parcours, pénalités comprises", "s", True, 0.5),
     "chrono_s": ("Chrono du parcours", "s", True, 0.3),
     "penalites_s": ("Pénalités", "s", True, 1),
@@ -49,7 +51,8 @@ def blocking_alerts(result: Result) -> list[str]:
 
 # Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
 REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé",
-        "tirs reconnus", "non reconnu", "trop près du slalom", "Les repères ne correspondent pas")
+        "tirs reconnus", "non reconnu", "trop près du slalom", "Les repères ne correspondent pas",
+        "Genoux pliés", "Bras levés")
 
 
 def confidence(result: Result) -> str:
@@ -118,6 +121,8 @@ QUALITIES = {
     "passe": (("Passes en 30 s",), "Enchaîner contrôle et passe au sol contre un mur, des deux pieds."),
     "tir": (("Points sur 9", "Tirs cadrés sur 3", "Vitesse moyenne du tir (estimation)"),
             "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon."),
+    "detente": (("Meilleur saut", "Moyenne des sauts"),
+                "Quelques bonds par séance, peu mais bien faits : pousser fort, se recevoir en souplesse."),
     "parcours": (("Temps du parcours, pénalités comprises",), "Refaire chaque étape seule, puis les enchaîner deux par deux."),
 }
 # Sans recul, on varie : ces qualités soutiennent la vitesse et entretiennent le reste.
@@ -125,7 +130,7 @@ VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
 BALL_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
-                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir"}
+                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir", "detente": "la détente"}
 
 
 def _pick(exercises: list[dict], qualities: list[str], done: list[str]) -> list[tuple[dict, str]]:
@@ -153,8 +158,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling, wall, shot, circuit = (
-        MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points", "etape_sprint_s"))
+    shuttle, slalom, juggling, wall, shot, circuit, jump = (
+        MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points", "etape_sprint_s",
+                                        "hauteur_cm"))
     variety = BALL_VARIETY if shuttle or slalom or juggling or wall or shot or circuit else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
@@ -162,7 +168,8 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         # Décimales à la française, comme sur la fiche.
         def one(row):
             # Vitesses en km/h, comme dans l'application.
-            factor, unit, digits = {"m/s": (3.6, " km/h", 1), "": (1, "", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
+            factor, unit, digits = {"m/s": (3.6, " km/h", 1), "": (1, "", 0),
+                                    "cm": (1, " cm", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
             return f"{row['valeur'] * factor:.{digits}f}{unit} contre {row['test_precedent'] * factor:.{digits}f}"
         return " ; ".join(f"{n} : {one(rows[n])}" for n in names).replace(".", ",")
 
@@ -174,6 +181,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
                     else "Enchaîner contrôle et passe au sol contre un mur, des deux pieds." if wall
                     else QUALITIES["tir"][1] if shot
                     else QUALITIES["parcours"][1] if circuit
+                    else QUALITIES["detente"][1] if jump
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."
     elif declining:
