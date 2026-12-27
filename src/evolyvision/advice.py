@@ -23,6 +23,9 @@ MEASURES = {
     "hauteur_cm": ("Meilleur saut", "cm", False, 2),
     "longueur_cm": ("Meilleur saut en longueur", "cm", False, 7),
     "moyenne_longueur_cm": ("Moyenne en longueur", "cm", False, 7),
+    "sprint_moyen_s": ("Temps moyen des sprints", "s", True, 0.06),
+    "meilleur_sprint_s": ("Meilleur sprint", "s", True, 0.06),
+    "perte_pct": ("Ralentissement à la fin", "%", True, 3),
     "moyenne_cm": ("Moyenne des sauts", "cm", False, 2),
     "parcours_s": ("Temps du parcours, pénalités comprises", "s", True, 0.5),
     "chrono_s": ("Chrono du parcours", "s", True, 0.3),
@@ -57,7 +60,7 @@ def blocking_alerts(result: Result) -> list[str]:
 # Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
 REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé",
         "tirs reconnus", "non reconnu", "trop près du slalom", "Les repères ne correspondent pas",
-        "Genoux pliés", "Bras levés", "élan avant un saut")
+        "Genoux pliés", "Bras levés", "élan avant un saut", "Sprints reconnus")
 
 
 def confidence(result: Result) -> str:
@@ -128,6 +131,8 @@ QUALITIES = {
             "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon."),
     "detente": (("Meilleur saut", "Moyenne des sauts", "Meilleur saut en longueur", "Moyenne en longueur"),
                 "Quelques bonds par séance, peu mais bien faits : pousser fort, se recevoir en souplesse."),
+    "repetition": (("Temps moyen des sprints", "Meilleur sprint", "Ralentissement à la fin"),
+                   "Répéter des sprints courts à fond, avec un vrai repos entre chacun."),
     "endurance": (("Navettes terminées",),
                   "Des jeux courts et rythmés avec ballon, avec autant de repos que d'effort."),
     # Axe « Physique » du profil : saut et endurance ensemble.
@@ -139,7 +144,8 @@ VARIETY = ("depart", "appuis", "freinage", "vitesse", "ballon")
 BALL_VARIETY = ("ballon", "freinage", "appuis", "depart", "vitesse")
 QUALITY_LABELS = {"depart": "le départ", "vitesse": "la vitesse", "reaction": "la réaction au signal",
                   "appuis": "les appuis", "freinage": "le freinage et les changements de direction",
-                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir", "detente": "la détente", "endurance": "l'endurance"}
+                  "ballon": "l'enchaînement avec le ballon", "tir": "le tir", "detente": "la détente",
+                  "repetition": "la répétition des sprints", "endurance": "l'endurance"}
 
 
 def _pick(exercises: list[dict], qualities: list[str], done: list[str]) -> list[tuple[dict, str]]:
@@ -167,9 +173,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling, wall, shot, circuit, jump, broad, endurance = (
+    shuttle, slalom, juggling, wall, shot, circuit, jump, broad, dashes, endurance = (
         MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points", "etape_sprint_s",
-                                        "hauteur_cm", "longueur_cm", "navettes"))
+                                        "hauteur_cm", "longueur_cm", "sprint_moyen_s", "navettes"))
     variety = BALL_VARIETY if shuttle or slalom or juggling or wall or shot or circuit else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
@@ -178,7 +184,8 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
         def one(row):
             # Vitesses en km/h, comme dans l'application.
             factor, unit, digits = {"m/s": (3.6, " km/h", 1), "": (1, "", 0),
-                                    "cm": (1, " cm", 0), "m": (1, " m", 0)}.get(row["unite"], (1, f" {row['unite']}", 2))
+                                    "cm": (1, " cm", 0), "m": (1, " m", 0),
+                                    "%": (1, " %", 1)}.get(row["unite"], (1, f" {row['unite']}", 2))
             return f"{row['valeur'] * factor:.{digits}f}{unit} contre {row['test_precedent'] * factor:.{digits}f}"
         return " ; ".join(f"{n} : {one(rows[n])}" for n in names).replace(".", ",")
 
@@ -191,6 +198,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
                     else QUALITIES["tir"][1] if shot
                     else QUALITIES["parcours"][1] if circuit
                     else QUALITIES["detente"][1] if jump or broad
+                    else QUALITIES["repetition"][1] if dashes
                     else QUALITIES["endurance"][1] if endurance
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."

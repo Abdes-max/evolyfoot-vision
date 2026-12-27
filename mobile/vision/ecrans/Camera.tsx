@@ -89,8 +89,9 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
   const [prete, setPrete] = useState(false);
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
+  const [tour, setTour] = useState(1);
   const [versLaGauche, setVersLaGauche] = useState(false);
-  const { metres, reperes, avant, champ, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const { metres, reperes, avant, champ, apresBip, departs = 1, visible: aVoir } = PASSAGES[exercice];
   const cle = String(reperes ?? metres); // les trois exercices de tir partagent leur calibrage
   const valide = reperes ? butEnOrdre : enOrdre;
   const mur = exercice === "passes";
@@ -147,7 +148,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
     setErreur(undefined);
     setPhase("attente");
     try {
-      const nouveau = await sortie.createRecorder({ maxDuration: 50 });
+      const nouveau = await sortie.createRecorder({ maxDuration: 50 + 25 * (departs - 1) });
       if (moi !== essai.current) return;
       enregistreur.current = nouveau;
       await nouveau.startRecording((chemin) => {
@@ -161,16 +162,22 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
       // Attente imprévisible de 3 à 6 s, pour que le joueur ne parte pas par anticipation.
       minuteur.current = setTimeout(
         () => {
-          bip.seekTo(0).catch(() => undefined);
-          bip.play();
           setPhase("course");
-          minuteur.current = setTimeout(arreter, apresBip);
+          sonner(1);
         },
         3000 + Math.random() * 3000,
       );
     } catch {
       echec();
     }
+  }
+
+  /** Un départ toutes les 25 s quand l'exercice en compte plusieurs. */
+  function sonner(numero: number) {
+    bip.seekTo(0).catch(() => undefined);
+    bip.play();
+    setTour(numero);
+    minuteur.current = numero < departs ? setTimeout(() => sonner(numero + 1), 25000) : setTimeout(arreter, apresBip);
   }
 
   function arreter() {
@@ -234,7 +241,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
       </View>
       {phase === "attente" || phase === "course" ? (
         <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? t("À vos marques") : metres.length || parcours ? t("Partez !") : mur ? t("Passe !") : reperes ? t("Tire !") : t("Jongle !")}
+          {phase === "attente" ? t("À vos marques") : departs > 1 ? t("Départ {0} sur {1}", tour, departs) : metres.length || parcours ? t("Partez !") : mur ? t("Passe !") : reperes ? t("Tire !") : t("Jongle !")}
         </Text>
       ) : null}
       <View style={styles.bas}>

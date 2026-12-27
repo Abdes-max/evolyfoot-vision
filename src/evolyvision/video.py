@@ -5,6 +5,7 @@ les chronos. Tout passe donc par l'horodatage de chaque image.
 """
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
@@ -16,17 +17,33 @@ class VideoError(Exception):
     """Vidéo illisible ou inexploitable ; le message est destiné à l'utilisateur."""
 
 
-def read_frames(path: Path) -> Iterator[tuple[float, np.ndarray]]:
-    """Donne (temps en secondes, image BGR redressée)."""
+@dataclass(frozen=True)
+class Clip:
+    """Moment d'une longue vidéo : se lit comme une vidéo entière, sans changer les horodatages."""
+
+    path: Path
+    start: float
+    end: float
+
+
+def read_frames(path: Path | Clip, step: float = 0.0) -> Iterator[tuple[float, np.ndarray]]:
+    """Donne (temps en secondes, image BGR redressée), une image toutes les `step` secondes au plus."""
+    clip = path if isinstance(path, Clip) else Clip(path, float("-inf"), float("inf"))
+    following = clip.start
     try:
-        with av.open(str(path)) as container:
+        with av.open(str(clip.path)) as container:
             if not container.streams.video:
                 raise VideoError("Le fichier ne contient pas de vidéo.")
             stream = container.streams.video[0]
             stream.codec_context.thread_type = "AUTO"
+            if clip.start > 0:
+                container.seek(int(clip.start * av.time_base))  # à l'image clé d'avant
             for frame in container.decode(stream):
-                if frame.time is None:
-                    continue
+                if frame.time is None or frame.time < following - 1e-3:
+                    continue  # sans la convertir : c'est le plus long
+                if frame.time > clip.end:
+                    return
+                following = max(following + step, frame.time) if following > float("-inf") else frame.time + step
                 image = frame.to_ndarray(format="bgr24")
                 turns = round((getattr(frame, "rotation", 0) or 0) / 90) % 4
                 yield frame.time, np.ascontiguousarray(np.rot90(image, turns)) if turns else image

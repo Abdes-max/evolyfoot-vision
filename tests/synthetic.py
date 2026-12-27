@@ -69,9 +69,7 @@ class Scene:
         for x, y in self.cones if self.visible_cones else []:
             cv2.circle(field, (int(x), int(y)), 9, (0, 110, 255), -1)
         noise = [np.repeat(rng.normal(0, 4, (HEIGHT, WIDTH, 1)).astype(np.int16), 3, 2) for _ in range(4)]
-        count = int((self.start + self.finish + 0.6) * self.fps)
-        times = (np.arange(count) + rng.uniform(-self.jitter, self.jitter, count)) / self.fps
-        times = np.maximum(times, 0)
+        times = self._times(rng)
 
         def frames():
             for index, time in enumerate(times):
@@ -89,6 +87,10 @@ class Scene:
             audio = (48000, 0.4 * signal + rng.normal(0, 0.02, len(signal)))
         write_video(path, frames(), audio)
         return path
+
+    def _times(self, rng):
+        count = int((self.start + self.finish + 0.6) * self.fps)
+        return np.maximum(0, (np.arange(count) + rng.uniform(-self.jitter, self.jitter, count)) / self.fps)
 
     def _extras(self, image, time):
         """Ce qui bouge en plus du joueur."""
@@ -112,6 +114,52 @@ class Scene:
             line((0, 1.4), (-side * swing, 1.0), (150, 170, 220), 0.09)
         line((0, 0.9), (0, 1.4), (200, 40, 30), 0.3)
         cv2.circle(image, point(0, 1.65), int(0.12 * ppm * 16), (150, 170, 220), -1, cv2.LINE_AA, 4)
+
+
+@dataclass
+class Dashes(Scene):
+    """Sprints répétés : part d'un bout, freine après l'autre, y revient en marchant, attend, puis repart en sens inverse."""
+
+    top_speeds: tuple = (6.0, 6.0, 5.8, 5.6, 5.4, 5.4)
+    every: float = 25.0
+    first: float = 3.0
+    fps: float = 30
+    sound: bool = False
+
+    def __post_init__(self):
+        step, places = 0.002, []
+        for index, top in enumerate(self.top_speeds):
+            begin = self.first + index * self.every
+            ran = lambda t, top=top: top * (t - self.tau * (1 - np.exp(-t / self.tau)))
+            t = np.arange(0, self.every, step)
+            out = np.minimum(ran(t), 17.0)
+            stop = float(t[np.argmax(out >= 17.0)])
+            out = np.where(t > stop + 1, np.maximum(15.0, 17.0 - (t - stop - 1)), out)
+            places.append((begin, out if index % 2 == 0 else 15 - out))
+        self._clock = np.concatenate([[0.0], *[begin + np.arange(len(out)) * step for begin, out in places]])
+        self._places = np.concatenate([[0.0], *[out for _, out in places]])
+
+    def position(self, time):
+        return np.interp(np.asarray(time, float), self._clock, self._places)
+
+    @property
+    def truth(self) -> list[float]:
+        grid = np.linspace(0, 8, 80001)
+        return [float(np.interp(15, top * (grid - self.tau * (1 - np.exp(-grid / self.tau))), grid)) for top in self.top_speeds]
+
+    @property
+    def start(self) -> float:
+        return self.first
+
+    @property
+    def finish(self) -> float:
+        return self.every * (len(self.top_speeds) - 1) + 5
+
+    def _times(self, rng):
+        """Peu d'images pendant les repos : la vidéo de test se fait trois fois plus vite."""
+        times = super()._times(rng)
+        since = (times - self.first) % self.every
+        return times[(since < 5.5) | (since > self.every - 3.5) | (np.arange(len(times)) % 6 == 0)]
 
 
 @dataclass

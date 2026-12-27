@@ -18,6 +18,7 @@ export function resume(test: TestResume): Resume | null {
   if (test.slalom_s != null) return { valeur: nombre(test.slalom_s), unite: "s", detail: plotsDeplaces(test.plots_deplaces ?? null) };
   if (test.touches != null) return { valeur: nombre(test.touches, 0), unite: pl(test.touches, "touche", "touches"), detail: t("série de {0}", test.serie_max) };
   if (test.passes != null) return { valeur: nombre(test.passes, 0), unite: pl(test.passes, "passe", "passes"), detail: t("en 30 s") };
+  if (test.sprint_moyen_s != null) return { valeur: nombre(test.sprint_moyen_s), unite: "s", detail: t("en moyenne sur 6 sprints") };
   if (test.longueur_cm != null) return { valeur: nombre(test.longueur_cm, 0), unite: "cm", detail: t("en 3 sauts") };
   if (test.hauteur_cm != null) return { valeur: nombre(test.hauteur_cm, 0), unite: "cm", detail: t("en 3 sauts") };
   if (test.navettes != null) return { valeur: nombre(test.navettes, 0), unite: pl(test.navettes, "navette", "navettes"), detail: test.palier ? t("palier {0}", test.palier) : t("premier palier non terminé") };

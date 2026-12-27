@@ -27,7 +27,7 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
         </Carte>
       ) : null}
       <Carte titre={sansVideo ? t("Avant de commencer") : t("Avant de filmer")}>
-        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : exercice === "sprints" ? <TerrainSprints /> : <Terrain retour={exercice === "aller-retour"} />}
         <Puces
           textes={[
             ...(metres.length ? [t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))] : []),
@@ -117,6 +117,35 @@ function Terrain({ retour }: { retour: boolean }) {
         </SvgText>
         <Rect x={x(7.5) - 16} y={256} width={32} height={8} rx={2} fill={colors.ink} />
         <SvgText x={x(7.5)} y={284} {...texte}>
+          {t("téléphone")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Les sprints répétés vus de dessus : 1 m = 14 unités. Le téléphone est rapproché pour tenir dans le dessin. */
+function TerrainSprints() {
+  const x = (m: number) => 60 + m * 14;
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
+  const trait = { stroke: colors.ink, strokeWidth: 1.5, strokeDasharray: "4 4", fill: "none" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Plots à 0, 5, 10 et 15 m, sprint aller puis sprint retour ; téléphone à 16 m, face au milieu")}>
+      <Svg viewBox="0 0 330 236" style={terrain(236)}>
+        <Path d={`M${x(7.5)} 200 L${x(-3)} 34 H${x(18)} Z`} fill={colors.grass} />
+        <Path d={`M${x(0)} 48 H${x(15)} m-7 -5 l7 5 l-7 5 M${x(15)} 66 H${x(0)} m7 -5 l-7 5 l7 5`} {...trait} />
+        {[0, 5, 10, 15].map((m) => (
+          <G key={m}>
+            <Circle cx={x(m)} cy={34} r={6} fill={colors.orange} />
+            <SvgText x={x(m)} y={18} {...texte}>{`${m} m`}</SvgText>
+          </G>
+        ))}
+        <Line x1={x(7.5)} y1={82} x2={x(7.5)} y2={192} {...trait} />
+        <SvgText x={x(7.5) + 24} y={136} {...texte}>
+          16 m
+        </SvgText>
+        <Rect x={x(7.5) - 16} y={200} width={32} height={8} rx={2} fill={colors.ink} />
+        <SvgText x={x(7.5)} y={228} {...texte}>
           {t("téléphone")}
         </SvgText>
       </Svg>

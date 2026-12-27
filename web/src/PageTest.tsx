@@ -62,7 +62,7 @@ export function PageTest({ id }: { id: string }) {
         <section className="carte" role="status">
           <h2>{t("Analyse en cours")}</h2>
           <progress />
-          <p>{test.exercice.startsWith("saut") ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
+          <p>{test.exercice.startsWith("saut") ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : test.exercice === "sprints" ? t("Chaque sprint est chronométré. Compte {0}.", t("3 à 5 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}{t(" Tu peux naviguer dans l'application : un message te préviendra.")}</p>
         </section>
       )}
       {test.etape === "termine" && <Resultat test={test} recharger={reload} />}
@@ -142,7 +142,7 @@ function Resultat({ test, recharger }: { test: Test; recharger: () => unknown })
           {!test.fiable && <p>{t("Ce test ne compte ni dans la progression ni pour le conseil.")}</p>}
         </aside>
       )}
-      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sauts={test.longueurs ?? test.sauts?.map((saut) => saut.hauteur_cm)} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sprints={test.sprints} sauts={test.longueurs ?? test.sauts?.map((saut) => saut.hauteur_cm)} />}
       {familles.map((famille) => (
         <section className="carte" key={famille}>
           <h2>{famille}</h2>
@@ -271,7 +271,7 @@ function But({ tirs }: { tirs: Tir[] }) {
   );
 }
 
-function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: number[] }) {
+function Course({ mesures, sauts, sprints }: { mesures: Mesure[]; sauts?: number[]; sprints?: number[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");
   if (passes !== null)
@@ -315,6 +315,17 @@ function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: number[] }) {
           <small> {pl(touches, "touche", "touches")}</small>
         </p>
         <p>{t("En 30 s, plus longue série : {0}", valeur("serie_max"))}</p>
+      </section>
+    );
+  const moyen = valeur("sprint_moyen_s");
+  if (moyen !== null)
+    return (
+      <section className="course">
+        <p className="chrono">
+          {nombre(moyen)}
+          <small> s</small>
+        </p>
+        <p>{t("Temps moyen sur 15 m. Les sprints : {0} s", (sprints ?? []).map((temps) => nombre(temps)).join(" · "))}</p>
       </section>
     );
   const slalom = valeur("slalom_s");

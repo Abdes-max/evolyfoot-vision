@@ -34,7 +34,7 @@ export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice
         <p className="note">{t("La vidéo d'origine est supprimée après l'analyse. Seule la vidéo annotée est gardée.")}</p>
       </section>
       <Preparation exercice={exercice} />
-      {!PASSAGES[exercice].reperes && <Bip />}
+      {!PASSAGES[exercice].reperes && <Bip departs={PASSAGES[exercice].departs} />}
     </Page>
   );
 }
@@ -52,7 +52,7 @@ export function Preparation({ exercice }: { exercice: string }) {
       )}
       <section className="carte">
         <h2>{sansVideo ? t("Avant de commencer") : t("Avant de filmer")}</h2>
-        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : exercice === "sprints" ? <TerrainSprints /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}
@@ -69,24 +69,49 @@ export function Preparation({ exercice }: { exercice: string }) {
   );
 }
 
-function Bip() {
+function Bip({ departs = 1 }: { departs?: number }) {
   const [phase, setPhase] = useState<"pret" | "charge" | "joue">("pret");
   const [error, setError] = useState<string>();
+  const [tour, setTour] = useState(1);
   const son = useRef<HTMLAudioElement>(undefined);
-  useEffect(() => () => son.current?.pause(), []);
+  const suite = useRef<number>(undefined);
+  const couper = () => {
+    clearInterval(suite.current);
+    son.current?.pause();
+    son.current = undefined;
+  };
+  useEffect(() => couper, []);
 
   function lancer() {
     if (phase !== "pret") {
-      son.current?.pause();
+      couper();
       return setPhase("pret");
     }
     setError(undefined);
     setPhase("charge");
     const audio = new Audio(`/api/bip.wav?${Date.now()}`);
     son.current = audio;
-    audio.onended = () => setPhase("pret");
+    let faits = 1;
+    setTour(1);
+    audio.onended = () => {
+      if (faits >= departs) setPhase("pret");
+    };
     audio.play().then(
-      () => setPhase("joue"),
+      () => {
+        setPhase("joue");
+        // Le même son, donc la même attente : les bips tombent à 25 s juste l'un de l'autre.
+        if (departs > 1 && son.current === audio)
+          suite.current = window.setInterval(() => {
+            setTour(++faits);
+            if (faits >= departs) clearInterval(suite.current);
+            audio.currentTime = 0;
+            audio.play().catch(() => {
+              couper();
+              setPhase("pret");
+              setError(t("Le bip n'a pas pu être lancé. Réessaie."));
+            });
+          }, 25000);
+      },
       () => {
         if (son.current !== audio || audio.paused === false) return;
         setPhase("pret");
@@ -97,11 +122,11 @@ function Bip() {
   return (
     <section className="carte">
       <h2>{t("Bip de départ")}</h2>
-      <p>{t("À lancer depuis un autre appareil, posé près du téléphone qui filme. Il sonne après 3 à 6 s.")}</p>
+      <p>{t("À lancer depuis un autre appareil, posé près du téléphone qui filme. Il sonne après 3 à 6 s.")}{departs > 1 && t(" Puis toutes les 25 s, {0} fois en tout.", departs)}</p>
       {error && <Erreur texte={error} />}
       <button onClick={lancer}>{phase === "pret" ? t("Lancer le bip") : t("Arrêter")}</button>
       <p className="note" role="status">
-        {phase === "joue" && t("À vos marques… Le joueur ne bouge plus.")}
+        {phase === "joue" && (departs > 1 ? t("Départ {0} sur {1}", tour, departs) : t("À vos marques… Le joueur ne bouge plus."))}
       </p>
     </section>
   );
@@ -129,6 +154,27 @@ function Terrain({ retour }: { retour: boolean }) {
       <text x={x(7.5) + 24} y="152">14 m</text>
       <rect x={x(7.5) - 16} y="256" width="32" height="8" rx="2" className="telephone" />
       <text x={x(7.5)} y="284">{t("téléphone")}</text>
+    </svg>
+  );
+}
+
+/** Les sprints répétés vus de dessus : 1 m = 14 unités. Le téléphone est rapproché pour tenir dans le dessin. */
+function TerrainSprints() {
+  const x = (m: number) => 60 + m * 14;
+  return (
+    <svg className="terrain" viewBox="0 0 330 236" role="img" aria-label={t("Plots à 0, 5, 10 et 15 m, sprint aller puis sprint retour ; téléphone à 16 m, face au milieu")}>
+      <path d={`M${x(7.5)} 200 L${x(-3)} 34 H${x(18)} Z`} className="champ" />
+      <path d={`M${x(0)} 48 H${x(15)} m-7 -5 l7 5 l-7 5 M${x(15)} 66 H${x(0)} m7 -5 l-7 5 l7 5`} fill="none" className="ligne pointille" />
+      {[0, 5, 10, 15].map((m) => (
+        <g key={m}>
+          <circle cx={x(m)} cy="34" r="6" className="plot" />
+          <text x={x(m)} y="18">{m} m</text>
+        </g>
+      ))}
+      <line x1={x(7.5)} y1="82" x2={x(7.5)} y2="192" className="cote" />
+      <text x={x(7.5) + 24} y="136">16 m</text>
+      <rect x={x(7.5) - 16} y="200" width="32" height="8" rx="2" className="telephone" />
+      <text x={x(7.5)} y="228">{t("téléphone")}</text>
     </svg>
   );
 }

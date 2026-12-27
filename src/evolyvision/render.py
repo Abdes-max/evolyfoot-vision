@@ -13,11 +13,12 @@ from .exercises import Result
 from .juggling import DURATION_S, BallTrack, count
 from .jump import JUMPS, JumpTrack
 from .langue import translate
+from .repeated import RepeatedTrack
 from .shot import SHOTS, ShotTrack
 from .sprint import SprintResult
 from .stabilise import steady_frames
 from .tracking import Track
-from .video import read_frames, thin, write_video
+from .video import Clip, read_frames, thin, write_video
 from .wall import WallTrack
 from .wall import count as count_passes
 
@@ -187,8 +188,38 @@ def _write_bounds(source: Path, target: Path, track: BroadTrack, line: LineCalib
     write_video(target, frames())
 
 
+def _write_dashes(source: Path, target: Path, track: RepeatedTrack, language: str) -> None:
+    """Les six sprints bout à bout, sans les repos : les plots, le joueur suivi, le chrono et les temps déjà faits."""
+    dashes = track.dashes
+
+    def frames():
+        shown = 0.0
+        for index, dash in enumerate(dashes):
+            first = max(0.0, dash.start - 1)
+            last = first
+            height = int(2 * dash.line.pixels_per_meter)
+            for time, image in steady_frames(Clip(source, first, dash.start + dash.lasted + 1), dash.track.camera, STEP_S):
+                image, last = image.copy(), time
+                for meters in dash.line.meters:
+                    x, y = map(int, dash.line.to_pixel(meters))
+                    cv2.line(image, (x, y), (x, y - height), WHITE, 2, cv2.LINE_AA)
+                    _text(image, f"{meters:.0f} m", (x - 25, y + 35), 0.8)
+                if time in dash.track.boxes:
+                    x, y, w, h = dash.track.boxes[time]
+                    cv2.rectangle(image, (x, y), (x + w, y + h), ORANGE, 2)
+                clock = min(max(0.0, time - dash.start), dash.lasted)
+                _text(image, f"{index + 1} / {len(dashes)} : {clock:.2f} s", (30, 70), 2)
+                for row, one in enumerate(dashes[: index + (clock == dash.lasted)]):
+                    text = f"{translate('Sprint', language)} {row + 1} : {one.lasted:.2f} s"
+                    _text(image, text, (30, 125 + 45 * row), 1.1, GREEN)
+                yield shown + time - first, _reduced(image)
+            shown += last - first + STEP_S
+
+    write_video(target, frames())
+
+
 def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack | JumpTrack
-                    | BroadTrack,
+                    | BroadTrack | RepeatedTrack,
                     calibration: LineCalibration | None, result: Result, language: str = "fr") -> None:
     if isinstance(track, ShotTrack):
         return _write_shots(source, target, track, result, language)
@@ -198,6 +229,8 @@ def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallT
         return _write_jumps(source, target, track, language)
     if isinstance(track, BroadTrack):
         return _write_bounds(source, target, track, calibration, language)
+    if isinstance(track, RepeatedTrack):
+        return _write_dashes(source, target, track, language)
     if isinstance(track, BallTrack | WallTrack):
         return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)

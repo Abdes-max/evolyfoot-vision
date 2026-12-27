@@ -68,7 +68,7 @@ export function EcranTest({ id, refilmer, supprime }: { id: string; refilmer: (j
         <Carte titre={t("Analyse en cours")}>
           <Attente />
           <Texte>
-            {test.exercice.startsWith("saut") ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}
+            {test.exercice.startsWith("saut") ? t("Les pieds sont suivis image par image. Compte {0}.", t("1 à 2 minutes")) : test.exercice === "sprints" ? t("Chaque sprint est chronométré. Compte {0}.", t("3 à 5 minutes")) : metres.length ? t("Les plots sont repérés automatiquement. Compte environ 30 secondes.") : t("Le ballon est suivi image par image. Compte {0}.", ["jonglage", "parcours"].includes(test.exercice) ? t("2 à 3 minutes") : t("environ une minute"))}
             {t(" Tu peux naviguer dans l'application : un message te préviendra.")}
           </Texte>
         </Carte>
@@ -151,7 +151,7 @@ function Resultat({ test, refilmer, recharger }: { test: Test; refilmer: () => v
           )}
         </View>
       ) : null}
-      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sauts={test.longueurs ?? test.sauts?.map((saut) => saut.hauteur_cm)} />}
+      {test.exercice === "parcours" ? <Parcours test={test} /> : test.tirs ? <Tirs tirs={test.tirs} mesures={mesures} /> : <Course mesures={mesures} sprints={test.sprints} sauts={test.longueurs ?? test.sauts?.map((saut) => saut.hauteur_cm)} />}
       {familles.map((famille) => (
         <Carte key={famille} titre={famille}>
           <View style={{ marginBottom: -12 }}>
@@ -312,7 +312,7 @@ function CarteConseil({ conseil }: { conseil: Conseil }) {
   );
 }
 
-function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: number[] }) {
+function Course({ mesures, sauts, sprints }: { mesures: Mesure[]; sauts?: number[]; sprints?: number[] }) {
   const valeur = (cle: Mesure["cle"]) => mesures.find((mesure) => mesure.cle === cle)?.valeur ?? null;
   const passes = valeur("passes");
   if (passes !== null) return <Affiche valeur={String(passes)} unite={pl(passes, "passe", "passes")} texte={t("En 30 s contre le mur")} />;
@@ -322,6 +322,8 @@ function Course({ mesures, sauts }: { mesures: Mesure[]; sauts?: number[] }) {
   if (hauteur !== null) return <Affiche valeur={nombre(hauteur, 0)} unite="cm" texte={t("Meilleur saut. Les sauts : {0} cm", (sauts ?? []).map((saut) => nombre(saut, 0)).join(" · "))} />;
   const touches = valeur("touches");
   if (touches !== null) return <Affiche valeur={String(touches)} unite={pl(touches, "touche", "touches")} texte={t("En 30 s, plus longue série : {0}", valeur("serie_max"))} />;
+  const moyen = valeur("sprint_moyen_s");
+  if (moyen !== null) return <Affiche valeur={nombre(moyen)} unite="s" texte={t("Temps moyen sur 15 m. Les sprints : {0} s", (sprints ?? []).map((temps) => nombre(temps)).join(" · "))} />;
   const slalom = valeur("slalom_s");
   if (slalom !== null) return <Affiche valeur={nombre(slalom)} unite="s" texte={t("Slalom, {0}", plotsDeplaces(valeur("plots_deplaces")))} />;
   const dix = valeur("temps_10m_s");

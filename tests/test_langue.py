@@ -44,8 +44,8 @@ def test_translations_keep_their_values(path):
 def raised_and_alerts() -> set[str]:
     """Messages écrits dans le code : refus, erreurs de vidéo et alertes. Une valeur calculée devient « 7 »."""
     messages = set()
-    for name in ("server auth sprint shuttle slalom juggling jump broad endurance wall shot circuit tracking stabilise video "
-                 "calibration").split():
+    for name in ("server auth sprint shuttle slalom juggling jump broad repeated endurance wall shot circuit tracking "
+                 "stabilise video calibration").split():
         tree = ast.parse((ROOT / f"src/evolyvision/{name}.py").read_text(encoding="utf-8"))
         for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
             function = ast.unparse(call.func)

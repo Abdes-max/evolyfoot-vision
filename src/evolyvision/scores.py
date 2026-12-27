@@ -22,6 +22,7 @@ AXES = {
     "tir": ("Tir", "tir", tuple((exercise, {"points": 0.7, "vitesse_tir_m_s": 0.3})
                                 for exercise in ("tir-fort", "tir-faible", "tir-conduite"))),
     "physique": ("Physique", "physique", (("saut", {"hauteur_cm": 1}), ("saut-longueur", {"longueur_cm": 1}),
+                                         ("sprints", {"sprint_moyen_s": 0.7, "perte_pct": 0.3}),
                                          ("endurance", {"navettes": 1}))),
 }
 # Valeurs qui donnent 50 et 90, par catégorie. Entre les deux et au-delà, la note suit une droite, de 0 à 100.
@@ -37,6 +38,9 @@ SCALE = {
     "parcours_s": {"u8": (19.5, 14.5), "u10": (17, 12.8), "u12": (15.5, 11.5), "u14": (14.2, 10.6)},
     "hauteur_cm": {"u8": (15, 23), "u10": (18, 27), "u12": (21, 31), "u14": (25, 37)},  # mains sur les hanches
     "longueur_cm": {"u8": (112, 138), "u10": (130, 158), "u12": (146, 176), "u14": (168, 205)},
+    # Un joueur qui se retient perd peu : le temps moyen pèse donc plus que la perte.
+    "sprint_moyen_s": {"u8": (3.56, 3.15), "u10": (3.36, 2.97), "u12": (3.23, 2.85), "u14": (2.98, 2.64)},
+    "perte_pct": {"u8": (9, 3), "u10": (9, 3), "u12": (8, 3), "u14": (8, 3)},
     "navettes": {"u8": (15, 35), "u10": (25, 50), "u12": (37, 68), "u14": (48, 84)},
     "vitesse_tir_m_s": {"u8": (9.5, 13.5), "u10": (11.5, 16), "u12": (14, 19), "u14": (16.5, 22.5)},
 }

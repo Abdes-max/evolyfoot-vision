@@ -21,8 +21,8 @@ from evolyvision.video import write_video
 FAST = Scene(top_speed=7.6)
 
 
-def finish(client, url) -> dict:
-    limit = time.monotonic() + 120
+def finish(client, url, seconds: float = 120) -> dict:
+    limit = time.monotonic() + seconds
     while (test := client.get(url).json())["etape"] == "analyse" and time.monotonic() < limit:
         time.sleep(0.3)
     return test
@@ -30,7 +30,7 @@ def finish(client, url) -> dict:
 
 def wait_video(client, url) -> str:
     """Le résultat arrive d'abord ; la vidéo annotée suit."""
-    limit = time.monotonic() + 60
+    limit = time.monotonic() + 120
     while (state := client.get(url).json()["video"]) == "preparation" and time.monotonic() < limit:
         time.sleep(0.05)
     return state

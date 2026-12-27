@@ -60,6 +60,7 @@ from .video import VideoError, read_frames
 # Le bip sonne près du téléphone, à 14 m de la ligne et face au plot 7,5 m : le son met 46 ms à atteindre le départ.
 BEEP_DISTANCE_M = 15.9
 MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
+LONG_SECONDS = {"sprints": 180}  # six sprints et leurs repos
 FREE_BYTES = 10 * 1024**3  # disque partagé avec les autres sites du serveur : jamais rempli par des vidéos
 CLEANING_S = 3600
 BACKUP_CHECK_S = 300
@@ -159,14 +160,14 @@ def beep_wav() -> bytes:
     return target.getvalue()
 
 
-def _first_frame(video: Path, target: Path) -> tuple[int, int]:
+def _first_frame(video: Path, target: Path, limit: int = MAX_SECONDS) -> tuple[int, int]:
     try:
         with av.open(str(video)) as container:
             seconds = (container.duration or 0) / av.time_base
     except av.error.FFmpegError as error:
         raise VideoError("Ce fichier n'est pas une vidéo lisible.") from error
-    if seconds > MAX_SECONDS:
-        raise VideoError(f"Vidéo trop longue ({seconds:.0f} s) : un seul passage, {MAX_SECONDS} s au plus.")
+    if seconds > limit:
+        raise VideoError(f"Vidéo trop longue ({seconds:.0f} s) : un seul passage, {limit} s au plus.")
     frame = next(read_frames(video), None)
     if frame is None:
         raise VideoError("La vidéo ne contient aucune image.")
@@ -202,7 +203,8 @@ def _confidence(test: dict) -> str | None:
 # Mesures sans lesquelles un test ne peut pas compter.
 NEEDED = {"sprint": ("vitesse_max_m_s", "temps_15m_s"), "aller-retour": ("temps_total_s",), "slalom": ("slalom_s",),
           "jonglage": ("touches",), "passes": ("passes",), "parcours": ("parcours_s",),
-          "saut": ("hauteur_cm",), "saut-longueur": ("longueur_cm",), "endurance": ("navettes",)}
+          "saut": ("hauteur_cm",), "saut-longueur": ("longueur_cm",),
+          "sprints": ("sprint_moyen_s", "perte_pct"), "endurance": ("navettes",)}
 
 
 def _counted(test: dict):
@@ -360,7 +362,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 **{key: measures.get(key) for key in ("temps_15m_s", "vitesse_max_m_s", "temps_total_s", "demi_tour_s",
                                                       "slalom_s", "plots_deplaces", "touches", "serie_max", "passes",
                                                       "points", "tirs_cadres", "vitesse_tir_m_s", "parcours_s",
-                                                      "hauteur_cm", "longueur_cm", "navettes", "palier")}}
+                                                      "hauteur_cm", "longueur_cm", "sprint_moyen_s", "perte_pct",
+                                                      "navettes", "palier")}}
 
     def video_state(test_id: str) -> str:
         """Le résultat est donné avant la vidéo annotée, qui demande plus de temps."""
@@ -402,6 +405,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                 output["sauts"] = jumps
             if lengths := (test["mesures"] or {}).get("longueurs"):
                 output["longueurs"] = lengths
+            if dashes := (test["mesures"] or {}).get("temps_sprints_s"):
+                output["sprints"] = dashes
             if (passed := (test["mesures"] or {}).get("passe_reussie")) is not None:
                 output["passe_reussie"] = passed
         return output
@@ -705,7 +710,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                     if size > MAX_BYTES:
                         raise HTTPException(413, "Vidéo trop lourde : 500 Mo au plus.")
                     await run_in_threadpool(target.write, chunk)
-            width, height = await run_in_threadpool(_first_frame, place / "video", place / "image.jpg")
+            width, height = await run_in_threadpool(_first_frame, place / "video", place / "image.jpg",
+                                                    LONG_SECONDS.get(exercice, MAX_SECONDS))
             placed = [(x * width, y * height) for x, y in zip(plots[::2], plots[1::2], strict=True)] if plots else None
             await run_in_threadpool(store.add_test, test_id, player_id, exercice)
         except BaseException as error:  # y compris un envoi coupé en route
