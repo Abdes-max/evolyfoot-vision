@@ -4,7 +4,8 @@ import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, DECONNECTE, type Session } from "./api";
-import { Compte, Confirmer, Connexion, Educateurs, Installation, MotDePasseOublie, NouveauMotDePasse } from "./Comptes";
+import { Compte, Confirmer, Connexion, Educateurs, Inscription, Installation, MotDePasseOublie, NouveauMotDePasse } from "./Comptes";
+import { Equipes, PageEquipe } from "./Equipes";
 import { ChoixJoueur, DetailExercice, Exercices, Filmer } from "./Filmer";
 import { Joueurs, PageJoueur } from "./Joueurs";
 import { Menu } from "./Menu";
@@ -35,7 +36,8 @@ function App() {
   if (page === "confirmer" && jeton) return <Confirmer key={jeton} jeton={jeton} fini={reload} />;
   if (page === "mot-de-passe-oublie") return <MotDePasseOublie />;
   if (session.etat === "installation") return <Installation reussie={reload} />;
-  if (session.etat === "deconnecte") return <Connexion emails={session.emails} reussie={reload} />;
+  if (session.etat === "deconnecte")
+    return page === "inscription" && session.inscription ? <Inscription reussie={reload} /> : <Connexion emails={session.emails} inscription={session.inscription} reussie={reload} />;
 
   const compte = session.etat === "connecte";
   return (
@@ -64,7 +66,8 @@ function Contenu({ hash, session, reload }: { hash: string; session: Session; re
     if (page === "educateurs" && session.admin) return <Educateurs />;
   }
   if (page === "joueurs") return <Joueurs key={id} ajouter={id === "nouveau"} />;
-  return <Tableau />;
+  if (page === "equipes") return id ? <PageEquipe key={id} id={id} /> : <Equipes />;
+  return <Tableau aConfirmer={session.etat === "connecte" && session.a_confirmer ? session.email : undefined} />;
 }
 
 createRoot(document.getElementById("root")!).render(

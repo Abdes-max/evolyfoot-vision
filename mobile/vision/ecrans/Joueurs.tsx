@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { CATEGORIES, type Categorie } from "../api";
+import { View } from "react-native";
+import { CATEGORIES, type Categorie, type Equipe } from "../api";
 import { useApi } from "../contexte";
-import { colors, fonts } from "../theme";
-import { Bouton, Carte, Champ, Chargement, date, Erreur, Ligne, Liste, Page, Resultat, Texte, texteErreur, useDonnees } from "../ui";
+import { Bouton, Carte, Champ, Chargement, date, Erreur, Ligne, Liste, Page, Resultat, Texte, texteErreur } from "../ui";
 import { t } from "../langue";
+import { Categories, Choix, ChoixEquipe, useGroupe } from "./Equipes";
 
 /** `ajouter` : le formulaire est déjà ouvert ; `ferme` : il vient d'être quitté. */
-export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur }: { ajouter?: boolean; ferme?: () => void; ouvrirJoueur: (id: string) => void }) {
-  const api = useApi();
-  const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
+export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur, gererEquipes }: { ajouter?: boolean; ferme?: () => void; ouvrirJoueur: (id: string) => void; gererEquipes: () => void }) {
+  const { tous, equipes, effectif: joueurs, equipe, erreur, recharger, ...filtre } = useGroupe();
   const [ajout, setAjout] = useState(ajouter);
   function quitter() {
     setAjout(false);
@@ -19,7 +18,8 @@ export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur }: { ajouter
     <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir son profil, ses notes et ses tests.")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
-      {joueurs?.length === 0 && !ajout ? <Texte vide>{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
+      <ChoixEquipe equipes={equipes} {...filtre} />
+      {joueurs?.length === 0 && !ajout ? <Texte vide>{tous?.length ? t("Aucun joueur dans cette équipe.") : t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</Texte> : null}
       {joueurs?.length ? (
         <Liste>
           {joueurs.map((joueur, rang) => (
@@ -34,8 +34,10 @@ export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur }: { ajouter
           ))}
         </Liste>
       ) : null}
-      {joueurs && ajout ? (
+      {equipes && ajout ? (
         <NouveauJoueur
+          equipes={equipes}
+          equipe={equipe}
           annuler={quitter}
           ajoute={(id) => {
             quitter();
@@ -44,20 +46,22 @@ export function EcranJoueurs({ ajouter = false, ferme, ouvrirJoueur }: { ajouter
         />
       ) : null}
       {joueurs && !ajout ? <Bouton genre="principal" libelle={t("Ajouter un joueur")} onPress={() => setAjout(true)} /> : null}
+      {joueurs && !ajout ? <Bouton libelle={t("Gérer les équipes")} onPress={gererEquipes} /> : null}
     </Page>
   );
 }
 
-function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: string) => void }) {
+function NouveauJoueur({ equipes, equipe, annuler, ajoute }: { equipes: Equipe[]; equipe?: Equipe; annuler: () => void; ajoute: (id: string) => void }) {
   const api = useApi();
   const [surnom, setSurnom] = useState("");
-  const [categorie, setCategorie] = useState<Categorie>("u10");
+  const [categorie, setCategorie] = useState<Categorie>(equipe?.categorie ?? "u10");
+  const [equipeId, setEquipeId] = useState(equipe?.id ?? "");
   const [erreur, setErreur] = useState<string>();
   const [occupe, setOccupe] = useState(false);
   async function ajouter() {
     setOccupe(true);
     try {
-      ajoute((await api.ajouterJoueur(surnom, categorie)).id);
+      ajoute((await api.ajouterJoueur(surnom, categorie, equipeId)).id);
     } catch (raison) {
       setErreur(texteErreur(raison));
       setOccupe(false);
@@ -74,17 +78,18 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
         onChangeText={setSurnom}
         value={surnom}
       />
-      <View accessibilityLabel={t("Catégorie")} accessibilityRole="radiogroup">
-        <Text style={styles.legende}>{t("Catégorie")}</Text>
-        <View style={styles.choix}>
-          {(Object.keys(CATEGORIES) as Categorie[]).map((cle) => (
-            <Pressable key={cle} accessibilityRole="radio" accessibilityState={{ checked: categorie === cle }} onPress={() => setCategorie(cle)} style={styles.un}>
-              <View style={[styles.rond, categorie === cle && { borderColor: colors.primary }]}>{categorie === cle ? <View style={styles.coche} /> : null}</View>
-              <Texte>{CATEGORIES[cle]}</Texte>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+      {equipes.length ? (
+        <Choix
+          titre={t("Équipe")}
+          valeur={equipeId}
+          options={[{ id: "", nom: t("Sans équipe") }, ...equipes]}
+          change={(id) => {
+            setEquipeId(id);
+            setCategorie(equipes.find((une) => une.id === id)?.categorie ?? categorie);
+          }}
+        />
+      ) : null}
+      <Categories valeur={categorie} change={setCategorie} />
       {erreur ? <Erreur texte={erreur} /> : null}
       <View style={{ flexDirection: "row", gap: 10 }}>
         <Bouton style={{ flex: 1 }} genre="principal" libelle={t("Ajouter")} occupe={occupe} disabled={!surnom.trim()} onPress={ajouter} />
@@ -93,11 +98,3 @@ function NouveauJoueur({ annuler, ajoute }: { annuler: () => void; ajoute: (id: 
     </Carte>
   );
 }
-
-const styles = StyleSheet.create({
-  legende: { color: colors.ink, fontFamily: fonts.semi, fontSize: 17, lineHeight: 25 },
-  choix: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, rowGap: 4 },
-  un: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 9 },
-  rond: { width: 20, height: 20, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 2, borderColor: colors.muted },
-  coche: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
-});

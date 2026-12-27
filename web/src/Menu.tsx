@@ -8,7 +8,7 @@ const ICONES = {
 
 /** À gauche sur ordinateur, en bas de l'écran sur téléphone. */
 export function Menu({ page, compte, photo }: { page: string; compte: boolean; photo: string | null }) {
-  const joueurs = ["joueurs", "joueur", "test"].includes(page);
+  const joueurs = ["joueurs", "joueur", "test", "equipes"].includes(page);
   const reglages = ["compte", "educateurs"].includes(page);
   const entrees = [
     { nom: t("Accueil"), lien: "#/", icone: ICONES.accueil, actif: !joueurs && !reglages && page !== "exercices" },

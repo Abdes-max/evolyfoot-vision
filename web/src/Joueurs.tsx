@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { api, CATEGORIES, type Categorie, type TestResume } from "./api";
+import { api, CATEGORIES, type Categorie, type Equipe, type TestResume } from "./api";
+import { Categories, ChoixEquipe, useGroupe } from "./Equipes";
 import { EXERCICES, exercice } from "./exercices";
 import { useRafraichir } from "./suivi";
 import { date, Erreur, kmh, nombre, Page, Resultat, resume, Supprimer, texteErreur, useData } from "./ui";
@@ -7,16 +8,17 @@ import { REGION, t } from "./langue";
 import { EvolutionProfil, FicheProfil } from "./FicheProfil";
 
 export function Joueurs({ ajouter }: { ajouter: boolean }) {
-  const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+  const { tous, equipes, effectif, equipe, error, reload, ...filtre } = useGroupe();
   useRafraichir(reload);
   const [ajout, setAjout] = useState(ajouter);
   return (
     <Page titre={t("Joueurs")} sous={t("Choisis un joueur pour voir son profil, ses notes et ses tests.")}>
       {error && <Erreur texte={error} reessayer={reload} />}
-      {joueurs?.length === 0 && !ajout && <p className="vide">{t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</p>}
-      {joueurs && joueurs.length > 0 && (
+      <ChoixEquipe equipes={equipes} {...filtre} />
+      {effectif?.length === 0 && !ajout && <p className="vide">{tous?.length ? t("Aucun joueur dans cette équipe.") : t("Aucun joueur pour l'instant. Ajoute le premier pour commencer.")}</p>}
+      {effectif && effectif.length > 0 && (
         <ul className="liste">
-          {joueurs.map((joueur) => (
+          {effectif.map((joueur) => (
             <li key={joueur.id}>
               <a href={`#/joueur/${joueur.id}`}>
                 <span>
@@ -32,25 +34,31 @@ export function Joueurs({ ajouter }: { ajouter: boolean }) {
           ))}
         </ul>
       )}
-      {joueurs && (ajout ? <NouveauJoueur annuler={() => setAjout(false)} /> : (
-        <button className="principal" onClick={() => setAjout(true)}>
-          {t("Ajouter un joueur")}
-        </button>
+      {equipes && (ajout ? <NouveauJoueur equipes={equipes} equipe={equipe} annuler={() => setAjout(false)} /> : (
+        <>
+          <button className="principal" onClick={() => setAjout(true)}>
+            {t("Ajouter un joueur")}
+          </button>
+          <a className="bouton" href="#/equipes">
+            {t("Gérer les équipes")}
+          </a>
+        </>
       ))}
     </Page>
   );
 }
 
-function NouveauJoueur({ annuler }: { annuler: () => void }) {
+function NouveauJoueur({ equipes, equipe, annuler }: { equipes: Equipe[]; equipe?: Equipe; annuler: () => void }) {
   const [surnom, setSurnom] = useState("");
-  const [categorie, setCategorie] = useState<Categorie>("u10");
+  const [equipeId, setEquipeId] = useState(equipe?.id ?? "");
+  const [categorie, setCategorie] = useState<Categorie>(equipe?.categorie ?? "u10");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
-      location.hash = `#/joueur/${(await api.ajouterJoueur(surnom, categorie)).id}`;
+      location.hash = `#/joueur/${(await api.ajouterJoueur(surnom, categorie, equipeId)).id}`;
     } catch (reason) {
       setError(texteErreur(reason));
       setBusy(false);
@@ -64,15 +72,21 @@ function NouveauJoueur({ annuler }: { annuler: () => void }) {
         <input value={surnom} onChange={(e) => setSurnom(e.target.value)} maxLength={30} required autoFocus autoComplete="off" />
         <small>{t("Un surnom suffit, pas de nom de famille. Pour un enfant, il faut l'accord des parents avant de filmer.")}</small>
       </label>
-      <fieldset>
-        <legend>{t("Catégorie")}</legend>
-        {(Object.keys(CATEGORIES) as Categorie[]).map((key) => (
-          <label key={key} className="choix">
-            <input type="radio" name="categorie" checked={categorie === key} onChange={() => setCategorie(key)} />
-            {CATEGORIES[key]}
-          </label>
-        ))}
-      </fieldset>
+      {equipes.length > 0 && (
+        <fieldset>
+          <legend>{t("Équipe")}</legend>
+          {[{ id: "", nom: t("Sans équipe"), categorie }, ...equipes].map((une) => (
+            <label key={une.id} className="choix">
+              <input type="radio" name="equipe" checked={equipeId === une.id} onChange={() => {
+                setEquipeId(une.id);
+                setCategorie(une.categorie);
+              }} />
+              {une.nom}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <Categories valeur={categorie} change={setCategorie} />
       {error && <Erreur texte={error} />}
       <div className="rangee">
         <button className="principal" disabled={busy || !surnom.trim()}>

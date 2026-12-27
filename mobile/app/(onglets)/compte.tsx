@@ -6,6 +6,7 @@ import { useSession } from "../../lib/session";
 import { ChoixLangue, useApi } from "../../vision";
 import { envoyerPhoto, supprimerFichier } from "../../vision/envoi";
 import { colors, fonts, radii } from "../../vision/theme";
+import { AConfirmer } from "../../vision/AConfirmer";
 import type { Sauvegarde } from "../../vision/api";
 import { Bouton, Carte, Champ, date, Erreur, Lien, Page, Texte, texteErreur, useDonnees } from "../../vision/ui";
 import { CONFIDENTIALITE, t } from "../../vision/langue";
@@ -16,8 +17,6 @@ export default function Compte() {
   const api = useApi();
   const { ouvrir, fermer, photo, setPhoto } = useSession();
   const { donnees: session } = useDonnees(api.session);
-  const [renvoi, setRenvoi] = useState(false);
-  const [echec, setEchec] = useState<string>();
   const [actuel, setActuel] = useState("");
   const [nouveau, setNouveau] = useState("");
   const [erreur, setErreur] = useState<string>();
@@ -68,12 +67,7 @@ export default function Compte() {
   return (
     <Page titre={t("Mon compte")} sous={session?.etat === "connecte" ? session.email : undefined}>
       {session?.etat === "connecte" && session.a_confirmer ? (
-        <View accessibilityLiveRegion="polite" style={styles.alerte}>
-          <Texte>{renvoi ? t("Un lien vient de partir à {0}.", session.email) : t("Ton adresse e-mail reste à confirmer : {0}.", session.email)}</Texte>
-          <Texte note>{t("Ouvre le lien envoyé par EvolyFoot Vision. Regarde aussi dans les courriers indésirables.")}</Texte>
-          {echec ? <Texte>{echec}</Texte> : null}
-          {renvoi ? null : <Bouton libelle={t("Recevoir un nouveau lien")} onPress={() => api.renvoyerConfirmation().then(() => setRenvoi(true), (raison) => setEchec(texteErreur(raison)))} />}
-        </View>
+        <AConfirmer email={session.email} />
       ) : null}
       <Carte>
         <View style={styles.photo}>

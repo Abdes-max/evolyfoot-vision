@@ -57,6 +57,9 @@
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
+- Équipes : chaque joueur est dans une seule équipe, ou sans équipe. Le choix d'équipe suit l'accueil, les joueurs et le tournage.
+- Création de compte par l'éducateur, avec un code d'invitation que l'administrateur crée, change ou retire dans « Gérer les
+  éducateurs ». Rien ne s'enregistre avant la confirmation de l'adresse ; compte effacé après 7 jours sans confirmation.
 - E-mails du compte par Brevo : confirmation d'adresse reçue pour de vrai le 25 décembre 2026.
 - Résultat donné dès qu'il est calculé, vidéo annotée ensuite (720p, 30 images/s). File d'attente (`jobs.py`) : toutes les mesures
   passent avant les vidéos annotées. La vidéo d'origine est effacée une fois la vidéo annotée prête, ou au redémarrage.
@@ -132,6 +135,8 @@
 
 ## Plus tard
 
+- Avant une sortie publique : suppression de son propre compte dans l'application, qu'Apple et Google exigent dès qu'on peut
+  y créer un compte.
 - Filmer un match, demandé par l'utilisateur : annoncé « Bientôt » dans l'onglet « Exercices ». Tout reste à construire :
   suivre plusieurs joueurs et le ballon, sans plots pour mesurer les distances.
 - Une vidéo tutoriel par exercice d'évaluation, sur le modèle de celle du sprint de 15 m : un coureur

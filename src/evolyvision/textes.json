@@ -189,5 +189,11 @@
   "Refaire chaque étape seule, puis les enchaîner deux par deux.": ["Repeat each stage alone, then link them two by two.", "Repetir cada etapa sola y luego enlazarlas de dos en dos.", "Jeden Abschnitt einzeln wiederholen, dann je zwei verbinden."],
   "Sprint": ["Sprint", "Sprint", "Sprint"],
   "Slalom": ["Slalom", "Eslalon", "Slalom"],
-  "Parcours": ["Circuit", "Circuito", "Parcours"]
+  "Parcours": ["Circuit", "Circuito", "Parcours"],
+  "Équipe introuvable.": ["Team not found.", "Equipo no encontrado.", "Team nicht gefunden."],
+  "Confirme d'abord ton adresse e-mail : ouvre le lien reçu, ou demandes-en un autre dans « Mon compte ».": ["Confirm your email address first: open the link you received, or request another one in “My account”.", "Confirma primero tu correo electrónico: abre el enlace recibido o pide otro en «Mi cuenta».", "Bestätige zuerst deine E-Mail-Adresse: Öffne den erhaltenen Link oder fordere unter „Mein Konto“ einen neuen an."],
+  "Les inscriptions sont fermées. Demande un compte à l'administrateur.": ["Sign-ups are closed. Ask the administrator for an account.", "Las inscripciones están cerradas. Pide una cuenta al administrador.", "Die Registrierung ist geschlossen. Bitte den Administrator um ein Konto."],
+  "Code d'invitation incorrect.": ["Incorrect invitation code.", "Código de invitación incorrecto.", "Falscher Einladungscode."],
+  "Trop d'inscriptions aujourd'hui. Réessaie demain.": ["Too many sign-ups today. Try again tomorrow.", "Demasiadas inscripciones hoy. Inténtalo mañana.", "Heute zu viele Registrierungen. Versuche es morgen noch einmal."],
+  "Cette adresse a déjà un compte. Connecte-toi.": ["This address already has an account. Log in.", "Esta dirección ya tiene una cuenta. Inicia sesión.", "Diese Adresse hat bereits ein Konto. Melde dich an."]
 }

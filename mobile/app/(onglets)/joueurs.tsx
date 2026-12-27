@@ -8,6 +8,7 @@ export default function Joueurs() {
       key={nouveau}
       ajouter={nouveau === "1"}
       ferme={() => router.setParams({ nouveau: "" })}
+      gererEquipes={() => router.push("/equipes")}
       ouvrirJoueur={(id) => router.push(`/joueur/${id}`)}
     />
   );

@@ -72,10 +72,18 @@ button:disabled { opacity: .45; cursor: default; }
 .educateur { padding: 14px 20px; }
 .educateur strong { overflow-wrap: anywhere; }
 .educateur > .actions { display: grid; gap: 4px; margin-top: 8px; }
+.bascule { min-height: 44px; padding: 10px 0; text-align: center; color: var(--discret); text-decoration: none; }
+.bascule strong { color: var(--accent); }
+.equipes { margin: 0; }
+.effectif { display: grid; }
+.effectif legend { margin-bottom: 4px; }
+.effectif .choix { padding-block: 4px; }
+.effectif span small { display: block; }
 .vide { padding: 28px 0; color: var(--discret); }
 .erreur, .alerte { border-radius: 14px; padding: 14px 18px; background: var(--danger-fond); }
 .erreur > :last-child, .alerte > :last-child { margin-bottom: 0; }
 .alerte { background: var(--alerte-fond); }
+.alerte > .note:not(:last-child) { margin-bottom: 10px; }
 .alerte ul { list-style: disc; padding-left: 20px; margin-bottom: 8px; }
 
 form { display: grid; gap: 16px; }

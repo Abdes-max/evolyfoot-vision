@@ -62,6 +62,7 @@ MAX_BYTES, MAX_SECONDS = 500 * 1024 * 1024, 60
 FREE_BYTES = 10 * 1024**3  # disque partagé avec les autres sites du serveur : jamais rempli par des vidéos
 CLEANING_S = 3600
 BACKUP_CHECK_S = 300
+SIGN_UPS_PER_DAY = 30  # si le code d'invitation circule trop
 PHOTO_MAX_BYTES, PHOTO_SIDE = 15 * 1024 * 1024, 256
 LOCAL = {"id": "", "email": None, "admin": 0}  # usage local, sans compte
 log = logging.getLogger(__name__)
@@ -95,6 +96,13 @@ Share = Annotated[float, Field(ge=0, le=1)]
 class NewPlayer(BaseModel):
     surnom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
     categorie: Literal[tuple(CATEGORIES)]
+    equipe_id: Annotated[str, StringConstraints(max_length=32)] = ""
+
+
+class Team(BaseModel):
+    nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    categorie: Literal[tuple(CATEGORIES)]
+    joueurs: Annotated[list[Annotated[str, StringConstraints(max_length=32)]], Field(max_length=200)] = []
 
 
 class Login(BaseModel):
@@ -226,6 +234,8 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             await asyncio.sleep(CLEANING_S)
             try:
                 await run_in_threadpool(store.purge_abandoned)
+                if mailer:
+                    await run_in_threadpool(store.purge_unconfirmed)
             except Exception:
                 log.exception("Nettoyage des vidéos")
 
@@ -309,6 +319,18 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     def send_confirmation(coach: dict, language: str) -> None:
         if mailer and (token := new_link(store, coach["id"], CONFIRMATION)):
             mailer.send(coach["email"], mailer.confirmation(token, language))
+
+    def signup_open() -> bool:
+        return bool(mailer and store.invitation())
+
+    def may_record(coach: dict) -> None:
+        """Un compte créé avec le code d'invitation n'enregistre rien avant d'avoir confirmé son adresse."""
+        if mailer and coach.get("inscrit") and not coach["confirme"]:
+            _refuse(403, "Confirme d'abord ton adresse e-mail : ouvre le lien reçu, ou demandes-en un autre dans « Mon compte ».")
+
+    def known_team(team_id: str, coach: dict) -> dict:
+        found = (team for team in store.teams(coach["id"]) if team["id"] == team_id)
+        return next(found, None) or _refuse(404, "Équipe introuvable.")
 
     def before(test: dict) -> list[dict]:
         """Tests plus anciens du joueur, tous exercices confondus."""
@@ -425,7 +447,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             return {"etat": "connecte", "email": coach["email"], "admin": bool(coach["admin"]),
                     "a_confirmer": bool(mailer) and not coach["confirme"], "photo": photo_version(coach),
                     "sauvegarde": backup_state(coach)}
-        return {"etat": "deconnecte", "emails": bool(mailer)} if store.coaches() else {"etat": "installation"}
+        if not store.coaches():
+            return {"etat": "installation"}
+        return {"etat": "deconnecte", "emails": bool(mailer), "inscription": signup_open()}
 
     if setup_code:
         @app.post("/api/installation", status_code=204)
@@ -444,6 +468,36 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
             coach = store.coach_by_email(body.email)
             attempt(request, body.email, lambda: check_password(body.mot_de_passe, coach and coach["empreinte"]))
             return open_session(request, coach, body.rester)
+
+        @app.post("/api/inscription", status_code=204)
+        def sign_up(body: Setup, request: Request, language: Language):
+            """Compte créé par l'éducateur, avec le code de l'administrateur. Le code est trop long pour être deviné."""
+            if not signup_open():
+                _refuse(403, "Les inscriptions sont fermées. Demande un compte à l'administrateur.")
+            if not hmac.compare_digest(body.code.strip().lower().encode(), store.invitation().encode()):
+                _refuse(403, "Code d'invitation incorrect.")
+            if store.recent_sign_ups() >= SIGN_UPS_PER_DAY:
+                _refuse(429, "Trop d'inscriptions aujourd'hui. Réessaie demain.")
+            coach = store.sign_up(body.email, hash_password(body.mot_de_passe))
+            if coach is None:
+                _refuse(409, "Cette adresse a déjà un compte. Connecte-toi.")
+            send_confirmation(coach, language)
+            return open_session(request, coach)
+
+        @app.get("/api/invitation")
+        def get_invitation(_: Admin):
+            """`possible` : sans e-mails, une adresse ne peut pas être confirmée, donc pas d'inscription."""
+            return {"code": store.invitation(), "possible": bool(mailer)}
+
+        @app.post("/api/invitation")
+        def new_invitation(_: Admin):
+            """L'ancien code ne sert plus. Les comptes déjà créés restent."""
+            store.set_invitation(temporary_password()[:14])
+            return get_invitation(_)
+
+        @app.delete("/api/invitation", status_code=204)
+        def close_signup(_: Admin):
+            store.set_invitation(None)
 
         @app.post("/api/mot-de-passe-oublie", status_code=204)
         def forgotten_password(body: NewCoach, language: Language):
@@ -563,7 +617,33 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
 
     @app.post("/api/joueurs", status_code=201)
     def add_player(player: NewPlayer, coach: Coach):
-        return store.add_player(player.surnom, player.categorie, coach["id"])
+        may_record(coach)
+        if player.equipe_id:
+            known_team(player.equipe_id, coach)
+        return store.add_player(player.surnom, player.categorie, coach["id"], player.equipe_id)
+
+    @app.get("/api/equipes")
+    def list_teams(coach: Coach):
+        return store.teams(coach["id"])
+
+    @app.post("/api/equipes", status_code=201)
+    def add_team(team: Team, coach: Coach):
+        may_record(coach)
+        team_id = uuid.uuid4().hex
+        store.save_team(team_id, coach["id"], team.nom, team.categorie, team.joueurs)
+        return known_team(team_id, coach)
+
+    @app.put("/api/equipes/{team_id}")
+    def change_team(team_id: str, team: Team, coach: Coach):
+        """`joueurs` remplace tout l'effectif. Un joueur pris dans une autre équipe la quitte."""
+        known_team(team_id, coach)
+        store.save_team(team_id, coach["id"], team.nom, team.categorie, team.joueurs)
+        return known_team(team_id, coach)
+
+    @app.delete("/api/equipes/{team_id}", status_code=204)
+    def delete_team(team_id: str, coach: Coach):
+        known_team(team_id, coach)
+        store.delete_team(team_id)
 
     @app.get("/api/joueurs/{player_id}")
     def get_player(player_id: str, coach: Coach, language: Language):
@@ -588,6 +668,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                        plots: Annotated[list[Share] | None, Query(min_length=8, max_length=10)] = None):
         """Le corps de la requête est le fichier vidéo lui-même. `plots` : x puis y des plots posés sur la caméra,
         dans le sens de course, en part de la largeur et de la hauteur de l'image."""
+        may_record(coach)
         await run_in_threadpool(known_player, player_id, coach)
         if plots and len(plots) != 2 * CONE_COUNTS[exercice]:
             _refuse(422, f"Il faut {CONE_COUNTS[exercice]} plots pour cet exercice."

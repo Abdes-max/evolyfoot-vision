@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, type TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { Bascule } from "../lib/Bascule";
 import { useSession } from "../lib/session";
 import { ChoixLangue, useApi } from "../vision";
 import { colors } from "../vision/theme";
@@ -79,9 +80,13 @@ export default function Connexion() {
         <Bouton genre="principal" libelle={t("Se connecter")} occupe={occupe} onPress={connecter} />
       </Carte>
       {emails ? <Bouton genre="lien" libelle={t("Mot de passe oublié ?")} onPress={() => router.push("/mot-de-passe-oublie")} /> : null}
-      <View style={{ marginTop: 10 }}>
-        <Texte note>{emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}</Texte>
-      </View>
+      {session?.etat === "deconnecte" && session.inscription ? (
+        <Bascule question={t("Pas encore de compte ?")} action={t("Créer un compte")} onPress={() => router.replace("/inscription")} />
+      ) : (
+        <View style={{ marginTop: 10 }}>
+          <Texte note>{emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}</Texte>
+        </View>
+      )}
       <ChoixLangue />
       <Lien libelle={t("Politique de confidentialité")} onPress={() => void Linking.openURL(`${api.url}${CONFIDENTIALITE}`)} />
     </Page>

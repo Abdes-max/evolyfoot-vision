@@ -28,12 +28,15 @@ function Navigation() {
             <Stack.Screen name="exercices/[joueur]" />
             <Stack.Screen name="exercice/[id]" />
             <Stack.Screen name="joueur/[id]" />
+            <Stack.Screen name="equipes/index" />
+            <Stack.Screen name="equipes/[id]" />
             <Stack.Screen name="passage/[joueur]" />
             <Stack.Screen name="test/[id]" />
             <Stack.Screen name="camera/[joueur]" options={{ orientation: "landscape", gestureEnabled: false, statusBarHidden: true }} />
           </Stack.Protected>
           <Stack.Protected guard={jeton === null}>
             <Stack.Screen name="connexion" />
+            <Stack.Screen name="inscription" />
             <Stack.Screen name="mot-de-passe-oublie" />
           </Stack.Protected>
         </Stack>

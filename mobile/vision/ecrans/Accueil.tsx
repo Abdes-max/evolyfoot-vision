@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
 import type { Evolution, JoueurListe } from "../api";
+import { AConfirmer } from "../AConfirmer";
 import { useApi } from "../contexte";
 import { Degrade } from "../Degrade";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, fonts, radii, spacing } from "../theme";
 import { Barre, Bientot, Bouton, Carte, Chargement, dateCourte, Erreur, kmh, Logo, nombre, Page, Resultat, Texte, useDonnees } from "../ui";
 import { pl, t } from "../langue";
+import { ChoixEquipe, useGroupe } from "./Equipes";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
 const TENDANCES: { cle: Evolution; nom: string; couleur: string }[] = [
@@ -19,17 +21,20 @@ type Liens = { filmer: () => void; voirJoueurs: () => void; ajouter: () => void;
 
 export function EcranAccueil(liens: Liens) {
   const api = useApi();
-  const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
+  const { donnees: session } = useDonnees(api.session);
+  const { equipes, effectif: joueurs, equipe, erreur, recharger, tous, ...filtre } = useGroupe();
   return (
     <Page titre={t("Tableau de bord")} recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
-      {joueurs ? <Cartes joueurs={joueurs} {...liens} /> : null}
+      {session?.etat === "connecte" && session.a_confirmer ? <AConfirmer email={session.email} /> : null}
+      <ChoixEquipe equipes={equipes} {...filtre} />
+      {joueurs ? <Cartes joueurs={joueurs} equipe={equipe?.nom} {...liens} /> : null}
     </Page>
   );
 }
 
-function Cartes({ joueurs, filmer, voirJoueurs, ajouter, ouvrirJoueur, ouvrirTest }: { joueurs: JoueurListe[] } & Liens) {
+function Cartes({ joueurs, equipe, filmer, voirJoueurs, ajouter, ouvrirJoueur, ouvrirTest }: { joueurs: JoueurListe[]; equipe?: string } & Liens) {
   const tests = joueurs
     .flatMap((joueur) => joueur.tests.filter((test) => test.etape === "termine").map((test) => ({ joueur, test })))
     .sort((a, b) => (a.test.cree_le < b.test.cree_le ? 1 : -1));
@@ -66,7 +71,7 @@ function Cartes({ joueurs, filmer, voirJoueurs, ajouter, ouvrirJoueur, ouvrirTes
       <View style={styles.vedette}>
         <Degrade rayon={17} angle={140} couleurs={["#2a0a35", "#4a0a45"]} />
         <Text accessibilityRole="header" style={styles.titre}>
-          {t("Résumé du groupe")}
+          {equipe ?? t("Résumé du groupe")}
         </Text>
         <View style={styles.chiffres}>
           <Chiffre nom={t("Joueurs")} valeur={String(joueurs.length)} />

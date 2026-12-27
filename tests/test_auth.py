@@ -77,7 +77,7 @@ def test_login_ignores_case_and_logout_ends_the_session(admin):
     session = admin.cookies["__Host-evolyvision"]
     assert admin.delete("/api/session").status_code == 204
     assert admin.get("/api/joueurs", headers={"cookie": f"__Host-evolyvision={session}"}).status_code == 401
-    assert admin.get("/api/session").json() == {"etat": "deconnecte", "emails": False}
+    assert admin.get("/api/session").json() == {"etat": "deconnecte", "emails": False, "inscription": False}
     assert login(admin, "ADMIN@club.fr", PASSWORD).status_code == 204
     assert admin.get("/api/joueurs").status_code == 200
 
@@ -227,7 +227,7 @@ def test_address_is_confirmed_once_by_the_emailed_link(mailed, inbox):
 
 def test_forgotten_password_link_works_once_and_disconnects(mailed, inbox):
     phone = TestClient(mailed.app, base_url="https://test")
-    assert phone.get("/api/session").json() == {"etat": "deconnecte", "emails": True}
+    assert phone.get("/api/session").json() == {"etat": "deconnecte", "emails": True, "inscription": False}
     for _ in range(5):
         login(phone, "admin@club.fr", "faux")
     assert phone.post("/api/mot-de-passe-oublie", json={"email": " ADMIN@club.fr"}).status_code == 204
@@ -276,6 +276,7 @@ def test_accounts_from_before_emails_still_work(tmp_path):
     with sqlite3.connect(tmp_path / "d" / "application.db") as db:
         db.execute("DROP TABLE liens")
         db.execute("ALTER TABLE educateurs DROP COLUMN confirme")
+        db.execute("ALTER TABLE educateurs DROP COLUMN inscrit")
         db.execute("ALTER TABLE sessions DROP COLUMN rester")
         db.execute("INSERT INTO educateurs VALUES ('e', 'a@club.fr', ?, 1, '2026-12-25')", (auth.hash_password(PASSWORD),))
         db.execute("INSERT INTO sessions VALUES (?, 'e', '2999-01-01')", (auth.token_hash("jeton"),))
@@ -336,3 +337,86 @@ def test_browsers_are_told_to_stay_on_https(tmp_path):
     assert TestClient(app, base_url="https://test").get("/api/sante").headers[header] == "max-age=31536000"
     assert header not in TestClient(app, base_url="http://test").get("/api/sante").headers
     assert TestClient(app, base_url="https://test").get("/redoc").status_code != 200
+
+
+@pytest.fixture
+def invited(mailed):
+    """Un visiteur, et le code d'invitation que l'administrateur vient de créer."""
+    mailed.code = mailed.post("/api/invitation").json()["code"]
+    return TestClient(mailed.app, base_url="https://test")
+
+
+def sign_up(client, code, email="nouveau@club.fr"):
+    return client.post("/api/inscription", json={"code": code, "email": email, "mot_de_passe": PASSWORD})
+
+
+def test_sign_up_needs_the_current_code_and_can_be_closed(mailed, invited):
+    assert invited.get("/api/session").json()["inscription"] is True
+    assert sign_up(invited, "faux").status_code == 403
+    old, new = mailed.code, mailed.post("/api/invitation").json()["code"]
+    assert sign_up(invited, old).status_code == 403
+    assert sign_up(invited, f" {new.upper()} ", "ADMIN@club.fr").status_code == 409
+    assert sign_up(invited, f" {new.upper()} ").status_code == 204
+    assert invited.get("/api/invitation").status_code == invited.post("/api/invitation").status_code == 403
+    assert mailed.delete("/api/invitation").status_code == 204
+    invited.cookies.clear()
+    assert invited.get("/api/session").json()["inscription"] is False
+    assert sign_up(invited, new, "autre@club.fr").status_code == 403
+
+
+def test_a_new_account_records_nothing_before_its_address_is_confirmed(mailed, invited, inbox):
+    sign_up(invited, mailed.code)
+    assert inbox.messages[-1]["To"] == "nouveau@club.fr"
+    session = invited.get("/api/session").json()
+    assert (session["admin"], session["a_confirmer"]) == (False, True)
+    player, team = {"surnom": "Sam", "categorie": "u10"}, {"nom": "U10 A", "categorie": "u10"}
+    assert invited.post("/api/joueurs", json=player).status_code == 403
+    assert invited.post("/api/joueurs/x/tests", content=b"x").status_code == 403
+    assert invited.post("/api/equipes", json=team).status_code == 403
+    invited.post("/api/confirmation", json={"jeton": inbox.link("confirmer")})
+    assert invited.post("/api/joueurs", json=player).status_code == invited.post("/api/equipes", json=team).status_code == 201
+    # Un compte créé par l'administrateur sert tout de suite, comme avant.
+    assert mailed.post("/api/joueurs", json=player).status_code == 201
+
+
+def test_sign_ups_are_limited_and_forgotten_when_never_confirmed(mailed, invited, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "SIGN_UPS_PER_DAY", 1)
+    assert [sign_up(invited, mailed.code, f"{n}@club.fr").status_code for n in range(2)] == [204, 429]
+    store = Store(tmp_path / "d")
+    store.purge_unconfirmed()
+    assert store.coach_by_email("0@club.fr")
+    store.purge_unconfirmed(days=-1)
+    assert [coach["email"] for coach in store.coaches()] == ["admin@club.fr"]
+
+
+def test_no_sign_up_without_mail(admin, app):
+    assert admin.post("/api/invitation").json()["possible"] is False
+    visitor = TestClient(app, base_url="https://test")
+    assert visitor.get("/api/session").json()["inscription"] is False
+    assert sign_up(visitor, admin.get("/api/invitation").json()["code"]).status_code == 403
+
+
+def test_teams_group_the_players_of_one_coach(admin, coach, tmp_path):
+    def add(client, name, **more):
+        return client.post("/api/joueurs", json={"surnom": name, "categorie": "u10"} | more)
+
+    def members(client):
+        return {player["surnom"]: player["equipe_id"] for player in client.get("/api/joueurs").json()}
+
+    sam, lina, other = (add(client, name).json()["id"] for client, name in ((admin, "Sam"), (admin, "Lina"), (coach, "Autre")))
+    body = {"nom": " U10 A ", "categorie": "u10", "joueurs": [sam, other]}
+    first = admin.post("/api/equipes", json=body).json()
+    assert first["nom"] == "U10 A" and members(coach) == {"Autre": ""}
+    second = admin.post("/api/equipes", json=body | {"nom": "U10 B", "joueurs": [sam, lina]}).json()["id"]
+    assert members(admin) == {"Lina": second, "Sam": second}
+    admin.put(f"/api/equipes/{first['id']}", json=body | {"nom": "Élite"})
+    assert members(admin) == {"Lina": second, "Sam": first["id"]}
+    assert add(admin, "Tom", equipe_id=second).json()["equipe_id"] == second
+    assert add(coach, "Eve", equipe_id=second).status_code == 404
+    assert coach.get("/api/equipes").json() == []
+    assert coach.put(f"/api/equipes/{second}", json=body).status_code == coach.delete(f"/api/equipes/{second}").status_code == 404
+    assert admin.delete(f"/api/equipes/{second}").status_code == 204
+    assert members(admin) == {"Lina": "", "Sam": first["id"], "Tom": ""}
+    coach.post("/api/equipes", json=body)
+    admin.delete(f"/api/educateurs/{coach.coach_id}")
+    assert Store(tmp_path / "d").teams(coach.coach_id) == []

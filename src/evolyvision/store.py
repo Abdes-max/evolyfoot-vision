@@ -25,12 +25,17 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS liens (
     jeton TEXT PRIMARY KEY, educateur_id TEXT NOT NULL REFERENCES educateurs(id) ON DELETE CASCADE,
     usage TEXT NOT NULL, cree_le TEXT NOT NULL, expire_le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS equipes (
+    id TEXT PRIMARY KEY, educateur_id TEXT NOT NULL, nom TEXT NOT NULL, categorie TEXT NOT NULL, cree_le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 """
 # Colonnes ajoutées après la première mise en ligne : table, colonne, définition.
 ADDED = (("joueurs", "educateur_id", "TEXT NOT NULL DEFAULT ''"), ("tests", "exercice", "TEXT NOT NULL DEFAULT 'sprint'"),
          ("tests", "valide", "INTEGER NOT NULL DEFAULT 0"),
+         ("joueurs", "equipe_id", "TEXT NOT NULL DEFAULT ''"), ("educateurs", "inscrit", "INTEGER NOT NULL DEFAULT 0"),
          ("educateurs", "confirme", "INTEGER NOT NULL DEFAULT 0"), ("sessions", "rester", "INTEGER NOT NULL DEFAULT 1"))
 # educateur_id vide : joueur créé sans compte (usage local, ou avant les comptes).
+# equipe_id vide : joueur sans équipe. inscrit : compte créé par l'éducateur lui-même, avec le code d'invitation.
 # Étapes d'un test : « plots » (à pointer), « analyse », « termine », « echec ».
 
 
@@ -74,11 +79,38 @@ class Store:
     def player(self, player_id: str) -> dict | None:
         return next(iter(self._read("SELECT * FROM joueurs WHERE id = ?", player_id)), None)
 
-    def add_player(self, name: str, category: str, coach_id: str = "") -> dict:
+    def add_player(self, name: str, category: str, coach_id: str = "", team_id: str = "") -> dict:
         player_id = uuid.uuid4().hex
-        self._write("INSERT INTO joueurs (id, surnom, categorie, cree_le, educateur_id) VALUES (?, ?, ?, ?, ?)",
-                    player_id, name, category, _now(), coach_id)
+        self._write("INSERT INTO joueurs (id, surnom, categorie, cree_le, educateur_id, equipe_id) VALUES (?, ?, ?, ?, ?, ?)",
+                    player_id, name, category, _now(), coach_id, team_id)
         return self.player(player_id)
+
+    def teams(self, coach_id: str = "") -> list[dict]:
+        return self._read("SELECT id, nom, categorie FROM equipes WHERE educateur_id = ? ORDER BY nom COLLATE NOCASE", coach_id)
+
+    def save_team(self, team_id: str, coach_id: str, name: str, category: str, player_ids: list[str]) -> None:
+        """Crée ou remplace l'équipe. `player_ids` : tout son effectif ; les joueurs d'un autre éducateur sont ignorés."""
+        with closing(self._open()) as db, db:
+            db.execute("INSERT INTO equipes VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE "
+                       "SET nom = excluded.nom, categorie = excluded.categorie", (team_id, coach_id, name, category, _now()))
+            db.execute("UPDATE joueurs SET equipe_id = '' WHERE equipe_id = ?", (team_id,))
+            db.executemany("UPDATE joueurs SET equipe_id = ? WHERE id = ? AND educateur_id = ?",
+                           [(team_id, player_id, coach_id) for player_id in player_ids])
+
+    def delete_team(self, team_id: str) -> None:
+        """Ses joueurs restent, sans équipe."""
+        with closing(self._open()) as db, db:
+            db.execute("UPDATE joueurs SET equipe_id = '' WHERE equipe_id = ?", (team_id,))
+            db.execute("DELETE FROM equipes WHERE id = ?", (team_id,))
+
+    def invitation(self) -> str | None:
+        """Code à donner aux éducateurs pour créer leur compte. Rien : les inscriptions sont fermées."""
+        return next((row["valeur"] for row in self._read("SELECT valeur FROM reglages WHERE cle = 'invitation'")), None)
+
+    def set_invitation(self, code: str | None) -> None:
+        self._write("DELETE FROM reglages WHERE cle = 'invitation'")
+        if code:
+            self._write("INSERT INTO reglages VALUES ('invitation', ?)", code)
 
     def delete_player(self, player_id: str) -> None:
         for test in self.tests(player_id):
@@ -168,6 +200,7 @@ class Store:
                                  (coach_id, email, password_hash, _now())).rowcount
             if created:
                 db.execute("UPDATE joueurs SET educateur_id = ? WHERE educateur_id = ''", (coach_id,))
+                db.execute("UPDATE equipes SET educateur_id = ? WHERE educateur_id = ''", (coach_id,))
         return self.coach(coach_id)
 
     def add_coach(self, email: str, password_hash: str) -> dict | None:
@@ -176,6 +209,21 @@ class Store:
         self._write("INSERT OR IGNORE INTO educateurs (id, email, empreinte, admin, cree_le) VALUES (?, ?, ?, 0, ?)",
                     coach_id, email, password_hash, _now())
         return self.coach(coach_id)
+
+    def sign_up(self, email: str, password_hash: str) -> dict | None:
+        """Compte créé par l'éducateur lui-même. Rien si l'adresse a déjà un compte."""
+        coach = self.add_coach(email, password_hash)
+        if coach:
+            self._write("UPDATE educateurs SET inscrit = 1 WHERE id = ?", coach["id"])
+        return coach and self.coach(coach["id"])
+
+    def recent_sign_ups(self, hours: float = 24) -> int:
+        return self._read("SELECT COUNT(*) AS n FROM educateurs WHERE inscrit = 1 AND cree_le > ?", _now(-hours))[0]["n"]
+
+    def purge_unconfirmed(self, days: float = 7) -> None:
+        """Adresse jamais confirmée : ce compte n'a rien pu enregistrer, et l'adresse peut appartenir à quelqu'un d'autre."""
+        for coach in self._read("SELECT id FROM educateurs WHERE inscrit = 1 AND confirme = 0 AND cree_le < ?", _now(-24 * days)):
+            self.delete_coach(coach["id"])
 
     def set_password(self, coach_id: str, password_hash: str) -> None:
         """Déconnecte aussi tous les appareils de l'éducateur, et annule les liens de mot de passe déjà envoyés."""
@@ -211,6 +259,7 @@ class Store:
         # Le compte d'abord : plus aucun joueur ne peut être ajouté pendant le ménage.
         self._write("DELETE FROM educateurs WHERE id = ?", coach_id)
         self.photo(coach_id).unlink(missing_ok=True)
+        self._write("DELETE FROM equipes WHERE educateur_id = ?", coach_id)
         for player in self.players(coach_id):
             self.delete_player(player["id"])
 

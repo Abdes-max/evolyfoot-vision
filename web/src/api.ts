@@ -3,7 +3,11 @@ export type Categorie = "u8" | "u10" | "u12" | "u14";
 export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U11", u12: "U12-U13", u14: "U14-U15" };
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
-export type Joueur = { id: string; surnom: string; categorie: Categorie };
+/** `equipe_id` vide : sans équipe. */
+export type Joueur = { id: string; surnom: string; categorie: Categorie; equipe_id: string };
+export type Equipe = { id: string; nom: string; categorie: Categorie };
+/** `joueurs` : identifiants de tout l'effectif. */
+export type SaisieEquipe = { nom: string; categorie: Categorie; joueurs: string[] };
 /** « sur » : rien n'a gêné la lecture de la vidéo. */
 export type Confiance = "sur" | "a_verifier" | "a_refaire";
 export type TestResume = { id: string; exercice: string; cree_le: string; etape: Etape; fiable: boolean; confiance: Confiance | null; valide?: boolean; temps_15m_s: number | null; vitesse_max_m_s: number | null; temps_total_s?: number | null; demi_tour_s?: number | null; slalom_s?: number | null; plots_deplaces?: number | null; touches?: number | null; serie_max?: number | null; passes?: number | null; points?: number | null; tirs_cadres?: number | null; vitesse_tir_m_s?: number | null; parcours_s?: number | null };
@@ -72,12 +76,14 @@ export type Test = {
 };
 /** Copie de chaque nuit, montrée à l'administrateur seul. `le` : dernière réussie. */
 export type Sauvegarde = { le: string | null; en_retard: boolean };
-/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. `photo` : version de la photo de profil. */
+/** `emails` : le serveur sait envoyer un lien. `inscription` : on peut créer un compte avec le code d'invitation. `a_confirmer` : l'adresse attend sa confirmation. `photo` : version de la photo de profil. */
 export type Session =
   | { etat: "local" | "installation" }
-  | { etat: "deconnecte"; emails: boolean }
+  | { etat: "deconnecte"; emails: boolean; inscription: boolean }
   | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null; sauvegarde: Sauvegarde | null };
 export type Educateur = { id: string; email: string; admin: boolean; confirme: boolean; cree_le: string; joueurs: number };
+/** `code` à `null` : inscriptions fermées. `possible` : le serveur sait confirmer une adresse par e-mail. */
+export type Invitation = { code: string | null; possible: boolean };
 export type Acces = { id: string; email: string; mot_de_passe: string };
 export type Point = [number, number];
 
@@ -114,6 +120,7 @@ export const api = {
   session: () => call<Session>("/session"),
   installer: (code: string, email: string, mot_de_passe: string) => call<void>("/installation", "POST", { code, email, mot_de_passe }),
   connexion: (email: string, mot_de_passe: string, rester: boolean) => call<void>("/connexion", "POST", { email, mot_de_passe, rester }),
+  inscrire: (code: string, email: string, mot_de_passe: string) => call<void>("/inscription", "POST", { code, email, mot_de_passe }),
   motDePasseOublie: (email: string) => call<void>("/mot-de-passe-oublie", "POST", { email }),
   choisirMotDePasse: (jeton: string, mot_de_passe: string) => call<void>("/nouveau-mot-de-passe", "POST", { jeton, mot_de_passe }),
   confirmer: (jeton: string) => call<void>("/confirmation", "POST", { jeton }),
@@ -134,7 +141,13 @@ export const api = {
   supprimerEducateur: (id: string) => call<void>(`/educateurs/${id}`, "DELETE"),
   joueurs: () => call<JoueurListe[]>("/joueurs"),
   joueur: (id: string) => call<JoueurDetail>(`/joueurs/${id}`),
-  ajouterJoueur: (surnom: string, categorie: Categorie) => call<Joueur>("/joueurs", "POST", { surnom, categorie }),
+  invitation: () => call<Invitation>("/invitation"),
+  nouvelleInvitation: () => call<Invitation>("/invitation", "POST"),
+  fermerInscriptions: () => call<void>("/invitation", "DELETE"),
+  ajouterJoueur: (surnom: string, categorie: Categorie, equipe_id: string) => call<Joueur>("/joueurs", "POST", { surnom, categorie, equipe_id }),
+  equipes: () => call<Equipe[]>("/equipes"),
+  garderEquipe: (id: string | null, equipe: SaisieEquipe) => call<Equipe>(id ? `/equipes/${id}` : "/equipes", id ? "PUT" : "POST", equipe),
+  supprimerEquipe: (id: string) => call<void>(`/equipes/${id}`, "DELETE"),
   supprimerJoueur: (id: string) => call<void>(`/joueurs/${id}`, "DELETE"),
   /** Tests en cours d'analyse. */
   analyses: () => call<string[]>("/analyses"),

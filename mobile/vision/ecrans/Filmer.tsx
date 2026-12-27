@@ -8,6 +8,7 @@ import { colors, fonts, radii } from "../theme";
 import { Bientot, Bouton, Carte, Chargement, Erreur, Ligne, Liste, Page, Texte, useDonnees } from "../ui";
 import { Preparation, useTutoriel } from "./Passage";
 import { t } from "../langue";
+import { ChoixEquipe, useGroupe } from "./Equipes";
 
 const MATCH = { nom: t("Filmer un match"), mesures: t("Toute l'équipe, sans plots"), icone: "M4 10h40v28H4ZM24 10v28M24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM4 18h6v12H4M44 18h-6v12h6" };
 
@@ -80,12 +81,12 @@ function Choix({ nom, mesures, icone, onPress }: { nom: string; mesures: string;
 }
 
 export function EcranChoixJoueur(props: { exercice: string; choisir: (joueur: string) => void; ajouter: () => void }) {
-  const api = useApi();
-  const { donnees: joueurs, erreur, recharger } = useDonnees(api.joueurs);
+  const { equipes, effectif: joueurs, equipe, erreur, recharger, tous, ...filtre } = useGroupe();
   return (
     <Page titre={exercice(props.exercice).nom} sous={t("Quel joueur passe ?")} retour recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       {!joueurs && !erreur ? <Chargement /> : null}
+      <ChoixEquipe equipes={equipes} {...filtre} />
       {joueurs?.length ? (
         <Liste>
           {joueurs.map((joueur, rang) => (

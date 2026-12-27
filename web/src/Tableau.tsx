@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { api, type Evolution, type JoueurListe } from "./api";
+import type { Evolution, JoueurListe } from "./api";
+import { AConfirmer } from "./Comptes";
+import { ChoixEquipe, useGroupe } from "./Equipes";
 import { EXERCICES, exercice } from "./exercices";
 import { useRafraichir } from "./suivi";
-import { date, Erreur, kmh, nombre, Page, Resultat, useData } from "./ui";
+import { date, Erreur, kmh, nombre, Page, Resultat } from "./ui";
 import { pl, REGION, t } from "./langue";
 
 const SEMAINES = 6; // délai conseillé entre deux tests
@@ -13,18 +15,21 @@ const TENDANCES: { cle: Evolution; nom: string; classe: string }[] = [
 ];
 const jour = (iso: string) => new Date(iso).toLocaleDateString(REGION, { day: "numeric", month: "short" });
 
-export function Tableau() {
-  const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+/** `aConfirmer` : adresse e-mail encore à confirmer. */
+export function Tableau({ aConfirmer }: { aConfirmer?: string }) {
+  const { equipes, effectif, equipe, error, reload, ...filtre } = useGroupe();
   useRafraichir(reload);
   return (
     <Page titre={t("Tableau de bord")} large>
       {error && <Erreur texte={error} reessayer={reload} />}
-      {joueurs && <Cartes joueurs={joueurs} />}
+      {aConfirmer && <AConfirmer email={aConfirmer} />}
+      <ChoixEquipe equipes={equipes} {...filtre} />
+      {effectif && <Cartes joueurs={effectif} equipe={equipe?.nom} />}
     </Page>
   );
 }
 
-function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
+function Cartes({ joueurs, equipe }: { joueurs: JoueurListe[]; equipe?: string }) {
   const tests = joueurs
     .flatMap((joueur) => joueur.tests.filter((test) => test.etape === "termine").map((test) => ({ joueur, test })))
     .sort((a, b) => b.test.cree_le.localeCompare(a.test.cree_le));
@@ -51,7 +56,7 @@ function Cartes({ joueurs }: { joueurs: JoueurListe[] }) {
       </section>
 
       <section className="carte vedette">
-        <h2>{t("Résumé du groupe")}</h2>
+        <h2>{equipe ?? t("Résumé du groupe")}</h2>
         <dl className="chiffres">
           <Chiffre nom={t("Joueurs")} valeur={String(joueurs.length)} />
           <Chiffre nom={t("Tests")} valeur={String(tests.length)} />

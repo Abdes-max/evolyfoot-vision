@@ -1,7 +1,8 @@
-import { api, CATEGORIES } from "./api";
+import { CATEGORIES } from "./api";
+import { ChoixEquipe, useGroupe } from "./Equipes";
 import { EXERCICES, exercice } from "./exercices";
 import { Preparation } from "./NouveauTest";
-import { Erreur, Page, useData } from "./ui";
+import { Erreur, Page } from "./ui";
 import { t } from "./langue";
 
 /** Une carte par exercice. */
@@ -80,10 +81,11 @@ export function Filmer({ joueurId }: { joueurId: string }) {
 }
 
 export function ChoixJoueur({ id }: { id: string }) {
-  const { data: joueurs, error, reload } = useData(api.joueurs, "joueurs");
+  const { equipes, effectif: joueurs, equipe, error, reload, tous, ...filtre } = useGroupe();
   return (
     <Page titre={exercice(id).nom} sous={t("Quel joueur passe ?")} retour={`#/exercices/${id}`}>
       {error && <Erreur texte={error} reessayer={reload} />}
+      <ChoixEquipe equipes={equipes} {...filtre} />
       {joueurs && joueurs.length > 0 && (
         <ul className="liste">
           {joueurs.map((joueur) => (

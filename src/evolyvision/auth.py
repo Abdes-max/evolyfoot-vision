@@ -21,7 +21,7 @@ MAX_FAILURES, WINDOW_SECONDS = 5, 15 * 60
 SHORT_SESSION_DAYS = 1  # sans « Rester connecté »
 CONFIRMATION, RESET = "confirmation", "mot_de_passe"
 LINK_HOURS, LINKS_PER_HOUR = {CONFIRMATION: 48, RESET: 1}, 3
-OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/sante",
+OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/inscription", "/api/sante",
               "/api/mot-de-passe-oublie", "/api/nouveau-mot-de-passe", "/api/confirmation"}
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",

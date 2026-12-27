@@ -27,7 +27,7 @@ Ajouter deux enregistrements, sans toucher aux autres :
     cat .env    # le code d'installation, demandé une seule fois pour créer le compte administrateur
 
 Les mots de passe se changent dans l'application : « Mon compte », ou « Gérer les éducateurs » pour en donner un
-nouveau à quelqu'un. Tant que le compte administrateur n'existe pas, toute personne qui a le code peut le créer.
+nouveau à quelqu'un, ou créer le code d'invitation avec lequel les éducateurs ouvrent leur compte eux-mêmes. Tant que le compte administrateur n'existe pas, toute personne qui a le code peut le créer.
 
 ### E-mails du compte (Brevo, facultatif)
 

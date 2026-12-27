@@ -3,7 +3,11 @@ export type Categorie = "u8" | "u10" | "u12" | "u14";
 export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U11", u12: "U12-U13", u14: "U14-U15" };
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
-export type Joueur = { id: string; surnom: string; categorie: Categorie };
+/** `equipe_id` vide : sans équipe. */
+export type Joueur = { id: string; surnom: string; categorie: Categorie; equipe_id: string };
+export type Equipe = { id: string; nom: string; categorie: Categorie };
+/** `joueurs` : identifiants de tout l'effectif. */
+export type SaisieEquipe = { nom: string; categorie: Categorie; joueurs: string[] };
 export type Evolution = "progrès" | "recul" | "stable";
 /** « sur » : rien n'a gêné la lecture de la vidéo. */
 export type Confiance = "sur" | "a_verifier" | "a_refaire";
@@ -73,10 +77,10 @@ export type Test = {
 };
 /** Copie de chaque nuit, montrée à l'administrateur seul. `le` : dernière réussie. */
 export type Sauvegarde = { le: string | null; en_retard: boolean };
-/** `emails` : le serveur sait envoyer un lien. `a_confirmer` : l'adresse attend sa confirmation. */
+/** `emails` : le serveur sait envoyer un lien. `inscription` : on peut créer un compte avec le code d'invitation. `a_confirmer` : l'adresse attend sa confirmation. */
 export type Session =
   | { etat: "local" | "installation" }
-  | { etat: "deconnecte"; emails: boolean }
+  | { etat: "deconnecte"; emails: boolean; inscription: boolean }
   | { etat: "connecte"; email: string; admin: boolean; a_confirmer: boolean; photo: string | null; sauvegarde: Sauvegarde | null };
 export type Point = [number, number];
 /** Un passage filmé. `plots` : posés sur la caméra, dans le sens de course, en part de la largeur et de la hauteur de l'image. */
@@ -132,6 +136,8 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     session: () => appel<Session>("/session"),
     connexion: (email: string, mot_de_passe: string, rester: boolean) =>
       appel<{ jeton: string }>("/connexion", "POST", { email, mot_de_passe, rester }),
+    inscrire: (code: string, email: string, mot_de_passe: string) =>
+      appel<{ jeton: string }>("/inscription", "POST", { code, email, mot_de_passe }),
     motDePasseOublie: (email: string) => appel<void>("/mot-de-passe-oublie", "POST", { email }),
     renvoyerConfirmation: () => appel<void>("/compte/confirmation", "POST"),
     deconnexion: () => appel<void>("/session", "DELETE"),
@@ -142,7 +148,10 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     photo: (version: string) => ({ uri: `${url}/api/compte/photo?${version}`, headers: entetes }),
     joueurs: () => appel<JoueurListe[]>("/joueurs"),
     joueur: (id: string) => appel<JoueurDetail>(`/joueurs/${id}`),
-    ajouterJoueur: (surnom: string, categorie: Categorie) => appel<Joueur>("/joueurs", "POST", { surnom, categorie }),
+    ajouterJoueur: (surnom: string, categorie: Categorie, equipe_id: string) => appel<Joueur>("/joueurs", "POST", { surnom, categorie, equipe_id }),
+    equipes: () => appel<Equipe[]>("/equipes"),
+    garderEquipe: (id: string | null, equipe: SaisieEquipe) => appel<Equipe>(id ? `/equipes/${id}` : "/equipes", id ? "PUT" : "POST", equipe),
+    supprimerEquipe: (id: string) => appel<void>(`/equipes/${id}`, "DELETE"),
     supprimerJoueur: (id: string) => appel<void>(`/joueurs/${id}`, "DELETE"),
     /** Tests en cours d'analyse. */
     analyses: () => appel<string[]>("/analyses"),

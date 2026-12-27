@@ -92,7 +92,40 @@ export function Installation({ reussie }: { reussie: () => Promise<void> }) {
   );
 }
 
-export function Connexion({ emails, reussie }: { emails: boolean; reussie: () => Promise<void> }) {
+/** Passage entre la connexion et la création de compte, sous le formulaire. */
+const Bascule = ({ question, action, lien }: { question: string; action: string; lien: string }) => (
+  <a className="bascule" href={lien}>
+    {question} <strong>{action}</strong>
+  </a>
+);
+
+export function Inscription({ reussie }: { reussie: () => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const [email, setEmail] = useState("");
+  const [motDePasse, setMotDePasse] = useState("");
+  return (
+    <Page logo titre={t("Créer un compte")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+      <Formulaire bouton={t("Créer mon compte")} envoyer={async () => {
+        await api.inscrire(code, email, motDePasse);
+        location.hash = "#/";
+        await reussie();
+      }}>
+        <Email value={email} change={setEmail} />
+        <MotDePasse value={motDePasse} change={setMotDePasse} nouveau />
+        <label>
+          {t("Code d'invitation")}
+          <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={200} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          <small>{t("Donné par l'administrateur.")}</small>
+        </label>
+      </Formulaire>
+      <Bascule question={t("Déjà un compte ?")} action={t("Se connecter")} lien="#/" />
+      <ChoixLangue />
+      <a className="lien" href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a>
+    </Page>
+  );
+}
+
+export function Connexion({ emails, inscription, reussie }: { emails: boolean; inscription: boolean; reussie: () => Promise<void> }) {
   const [rester, setRester] = useState(true);
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
@@ -110,9 +143,11 @@ export function Connexion({ emails, reussie }: { emails: boolean; reussie: () =>
         </label>
       </Formulaire>
       {emails && <a className="bouton discret" href="#/mot-de-passe-oublie">{t("Mot de passe oublié ?")}</a>}
-      <p className="note">
-        {emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}
-      </p>
+      {inscription ? <Bascule question={t("Pas encore de compte ?")} action={t("Créer un compte")} lien="#/inscription" /> : (
+        <p className="note">
+          {emails ? t("Pas encore de compte : demande à l'administrateur.") : t("Pas de compte, ou mot de passe oublié : demande à l'administrateur.")}
+        </p>
+      )}
       <ChoixLangue />
       <a className="lien" href={CONFIDENTIALITE}>{t("Politique de confidentialité")}</a>
     </Page>
@@ -311,6 +346,35 @@ export function Compte({ aConfirmer, email, admin, photo, sauvegarde, recharger 
   );
 }
 
+function CodeInvitation() {
+  const { data, error, reload } = useData(api.invitation, "invitation");
+  const [echec, setEchec] = useState<string>();
+  const faire = (demande: () => Promise<unknown>) => () => {
+    setEchec(undefined);
+    demande().then(reload, (reason) => setEchec(texteErreur(reason)));
+  };
+  return (
+    <section className="carte">
+      <h2>{t("Code d'invitation")}</h2>
+      {(error ?? echec) && <Erreur texte={(error ?? echec)!} />}
+      {data && !data.possible && <p>{t("Il faut d'abord activer l'envoi d'e-mails, pour confirmer les adresses.")}</p>}
+      {data?.possible && (
+        <>
+          {data.code ? (
+            <>
+              <p>{t("Donne ce code à tes éducateurs : ils créent leur compte eux-mêmes, sur le site ou dans l'application.")}</p>
+              <p className="provisoire">{data.code}</p>
+            </>
+          ) : <p>{t("Les inscriptions sont fermées. Avec un code, tes éducateurs peuvent créer leur compte eux-mêmes.")}</p>}
+          <button onClick={faire(api.nouvelleInvitation)}>{data.code ? t("Changer le code") : t("Créer un code")}</button>
+          {data.code && <button className="discret" onClick={faire(api.fermerInscriptions)}>{t("Fermer les inscriptions")}</button>}
+          {data.code && <p className="note">{t("Changer le code ou fermer les inscriptions ne touche pas aux comptes déjà créés.")}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Educateurs() {
   const { data: educateurs, error, reload } = useData(api.educateurs, "educateurs");
   const [email, setEmail] = useState("");
@@ -363,6 +427,7 @@ export function Educateurs() {
           </li>
         ))}
       </ul>
+      <CodeInvitation />
       <Formulaire titre={t("Ajouter un éducateur")} bouton={t("Créer le compte")} envoyer={async () => {
         await donner(api.ajouterEducateur(email));
         setEmail("");
