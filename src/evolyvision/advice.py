@@ -21,6 +21,8 @@ MEASURES = {
     "vitesse_palier_m_s": ("Vitesse du dernier palier terminé", "m/s", False, 0.04),
     "distance_m": ("Distance", "m", False, 80),
     "hauteur_cm": ("Meilleur saut", "cm", False, 2),
+    "longueur_cm": ("Meilleur saut en longueur", "cm", False, 7),
+    "moyenne_longueur_cm": ("Moyenne en longueur", "cm", False, 7),
     "moyenne_cm": ("Moyenne des sauts", "cm", False, 2),
     "parcours_s": ("Temps du parcours, pénalités comprises", "s", True, 0.5),
     "chrono_s": ("Chrono du parcours", "s", True, 0.3),
@@ -55,7 +57,7 @@ def blocking_alerts(result: Result) -> list[str]:
 # Alertes qui rendent le résultat inutilisable : regarder la vidéo n'y changerait rien.
 REDO = ("improbable", "trop courte", "avant le plot 15 m", "Départ mal placé", "Ancien slalom", "avoir bougé",
         "tirs reconnus", "non reconnu", "trop près du slalom", "Les repères ne correspondent pas",
-        "Genoux pliés", "Bras levés")
+        "Genoux pliés", "Bras levés", "élan avant un saut")
 
 
 def confidence(result: Result) -> str:
@@ -124,7 +126,7 @@ QUALITIES = {
     "passe": (("Passes en 30 s",), "Enchaîner contrôle et passe au sol contre un mur, des deux pieds."),
     "tir": (("Points sur 9", "Tirs cadrés sur 3", "Vitesse moyenne du tir (estimation)"),
             "Tirer souvent en visant près des poteaux, pied d'appui à côté du ballon."),
-    "detente": (("Meilleur saut", "Moyenne des sauts"),
+    "detente": (("Meilleur saut", "Moyenne des sauts", "Meilleur saut en longueur", "Moyenne en longueur"),
                 "Quelques bonds par séance, peu mais bien faits : pousser fort, se recevoir en souplesse."),
     "endurance": (("Navettes terminées",),
                   "Des jeux courts et rythmés avec ballon, avec autant de repos que d'effort."),
@@ -165,9 +167,9 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
     rows = {row["mesure"]: row for row in request["mesures"]}
     trend = {name: row.get("evolution") for name, row in rows.items()}
     exercises = request["exercices_disponibles"]
-    shuttle, slalom, juggling, wall, shot, circuit, jump, endurance = (
+    shuttle, slalom, juggling, wall, shot, circuit, jump, broad, endurance = (
         MEASURES[key][0] in rows for key in ("demi_tour_s", "slalom_s", "touches", "passes", "points", "etape_sprint_s",
-                                        "hauteur_cm", "navettes"))
+                                        "hauteur_cm", "longueur_cm", "navettes"))
     variety = BALL_VARIETY if shuttle or slalom or juggling or wall or shot or circuit else VARIETY
     declining = next((q for q, (names, _) in QUALITIES.items() if any(trend.get(n) == "recul" for n in names)), None)
 
@@ -188,7 +190,7 @@ def advise(request: dict, done: list[str] | None = None) -> dict:
                     else "Enchaîner contrôle et passe au sol contre un mur, des deux pieds." if wall
                     else QUALITIES["tir"][1] if shot
                     else QUALITIES["parcours"][1] if circuit
-                    else QUALITIES["detente"][1] if jump
+                    else QUALITIES["detente"][1] if jump or broad
                     else QUALITIES["endurance"][1] if endurance
                     else "Travailler le départ et varier les appuis.")
         next_test = "Dans 4 à 6 semaines, dans les mêmes conditions."

@@ -27,7 +27,7 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
         </Carte>
       ) : null}
       <Carte titre={sansVideo ? t("Avant de commencer") : t("Avant de filmer")}>
-        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <Puces
           textes={[
             ...(metres.length ? [t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))] : []),
@@ -227,6 +227,37 @@ function TerrainSaut() {
         </SvgText>
         <SvgText x={165} y={172} {...texte}>
           {t("téléphone à 4 m,")}
+        </SvgText>
+        <SvgText x={165} y={190} {...texte}>
+          {t("joueur de profil")}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** Le saut en longueur vu de côté : 1 m = 44 unités. */
+function TerrainLongueur() {
+  const texte = { fill: colors.ink, fontFamily: fonts.semi, fontSize: 14.5, textAnchor: "middle" as const };
+  const trait = { stroke: colors.ink, strokeWidth: 1.5, fill: "none" };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={t("Joueur de profil entre 4 plots à 0, 1, 4 et 5 m, qui saute vers le plot 4 m ; téléphone à 6 m")}>
+      <Svg viewBox="0 0 330 200" style={terrain(200)}>
+        <Rect x={25} y={10} width={280} height={115} rx={6} fill={colors.grass} />
+        <Line x1={25} y1={112} x2={305} y2={112} stroke={colors.ink} strokeWidth={1.5} />
+        {[0, 1, 4, 5].map((metres) => (
+          <G key={metres}>
+            <Path d={`M${55 + 44 * metres} 100l7 12h-14Z`} fill={colors.orange} />
+            <SvgText x={55 + 44 * metres} y={143} {...texte}>
+              {`${metres} m`}
+            </SvgText>
+          </G>
+        ))}
+        <Circle cx={119} cy={42} r={7} fill={colors.ink} />
+        <Path d="M118 51l-5 24M113 75l9 13-9 20h8M117 56l-13 9M117 56l13 7" {...trait} strokeLinecap="round" />
+        <Path d="M124 104C145 62 180 62 197 104m-8-5 8 5 3-9" {...trait} strokeDasharray="4 4" />
+        <SvgText x={165} y={172} {...texte}>
+          {t("téléphone à 6 m,")}
         </SvgText>
         <SvgText x={165} y={190} {...texte}>
           {t("joueur de profil")}

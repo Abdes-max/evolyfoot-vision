@@ -90,7 +90,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [versLaGauche, setVersLaGauche] = useState(false);
-  const { metres, reperes, avant, apresBip, visible: aVoir } = PASSAGES[exercice];
+  const { metres, reperes, avant, champ, apresBip, visible: aVoir } = PASSAGES[exercice];
   const cle = String(reperes ?? metres); // les trois exercices de tir partagent leur calibrage
   const valide = reperes ? butEnOrdre : enOrdre;
   const mur = exercice === "passes";
@@ -222,7 +222,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
       {plots ? (
         <Calibrage plots={plots} noms={parcours ? reperes!.map((_, i) => String(i + 1)) : reperes ?? metres.map((distance) => `${distance} m`)} deplacer={reglage ? setPlots : undefined} />
       ) : metres.length ? (
-        <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} />
+        <Reperes versLaGauche={versLaGauche} avant={avant} metres={metres} champ={champ} />
       ) : mur ? (
         <Reperes versLaGauche={versLaGauche} avant={MUR.avant} metres={MUR.metres} champ={MUR.champ} noms={[t("Mur"), t("Ballon")]} />
       ) : reperes ? null : (
@@ -272,7 +272,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
                   plein
                   libelle={plots ? t("Refaire le calibrage") : reperes ? t("Placer les repères") : t("Placer les plots")}
                   onPress={() => {
-                    if (!plots) setPlots(reperes ? (parcours ? PARCOURS : BUT) : metres.map((distance) => [part(distance, avant, versLaGauche), 0.62]));
+                    if (!plots) setPlots(reperes ? (parcours ? PARCOURS : BUT) : metres.map((distance) => [part(distance, avant, versLaGauche, champ), 0.62]));
                     setReglage(true);
                   }}
                 />

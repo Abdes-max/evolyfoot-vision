@@ -214,5 +214,13 @@
   "Distance": ["Distance", "Distancia", "Strecke"],
   "Des jeux courts et rythmés avec ballon, avec autant de repos que d'effort.": ["Short, lively games with the ball, with as much rest as effort.", "Juegos cortos y con ritmo con balón, con tanto descanso como esfuerzo.", "Kurze, schnelle Spiele mit Ball, mit ebenso viel Pause wie Belastung."],
   "Un peu de bonds et de courses courtes à chaque séance, avec du repos entre les efforts.": ["A few jumps and short runs in every session, with rest between efforts.", "Algunos saltos y carreras cortas en cada sesión, con descanso entre esfuerzos.", "Ein paar Sprünge und kurze Läufe in jeder Einheit, mit Pausen dazwischen."],
-  "l'endurance": ["endurance", "la resistencia", "die Ausdauer"]
+  "l'endurance": ["endurance", "la resistencia", "die Ausdauer"],
+  "Meilleur saut en longueur": ["Best long jump", "Mejor salto de longitud", "Bester Weitsprung"],
+  "Moyenne en longueur": ["Average length", "Longitud media", "Durchschnittliche Weite"],
+  "Joueur introuvable : le filmer en entier, avec les 4 plots.": ["Player not found: film the whole player, with the 4 cones.", "Jugador no encontrado: grábalo entero, con los 4 conos.", "Spieler nicht gefunden: ganz filmen, mit den 4 Hütchen."],
+  "Aucun saut reconnu : filmer les 4 plots et le joueur en entier, téléphone posé.": ["No jump recognised: film the 4 cones and the whole player, with the phone on a support.", "Ningún salto reconocido: graba los 4 conos y al jugador entero, con el teléfono apoyado.", "Kein Sprung erkannt: die 4 Hütchen und den ganzen Spieler filmen, Telefon abgestellt."],
+  "Longueur improbable : vérifier la place des plots, à 0, 1, 4 et 5 m.": ["Unlikely length: check the cones, at 0, 1, 4 and 5 m.", "Longitud improbable: comprueba los conos, a 0, 1, 4 y 5 m.", "Unwahrscheinliche Weite: Hütchen prüfen, bei 0, 1, 4 und 5 m."],
+  "Pas ou élan avant un saut : partir pieds immobiles, côte à côte.": ["Step or run-up before a jump: start with feet still, side by side.", "Paso o carrera antes de un salto: sal con los pies quietos y juntos.", "Schritt oder Anlauf vor einem Sprung: mit ruhigen Füßen nebeneinander starten."],
+  "Pieds mal visibles : contrôler les traits de la vidéo annotée.": ["Feet hard to see: check the lines on the annotated video.", "Pies poco visibles: comprueba las líneas del vídeo anotado.", "Füße schlecht sichtbar: Linien im markierten Video prüfen."],
+  "Sauts reconnus : {0} sur 3. Attendre 2 s immobile avant chaque saut.": ["Jumps detected: {0} out of 3. Stand still for 2 s before each jump.", "Saltos reconocidos: {0} de 3. Espera 2 s quieto antes de cada salto.", "Erkannte Sprünge: {0} von 3. Vor jedem Sprung 2 s stillstehen."]
 }

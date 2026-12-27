@@ -326,3 +326,96 @@ class Jumps:
             return {1: np.empty((0, 5)), 37: np.empty((0, 5))}
         top, bottom, left, right = rows[0], rows[-1], columns[0], columns[-1]
         return {1: np.array([[(left + right) / 2, (top + bottom) / 2, right - left, bottom - top, 0.95]]), 37: np.empty((0, 5))}
+
+
+@dataclass(frozen=True)
+class Bounds:
+    """Sauts en longueur sans élan vus de côté : pieds dessinés à l'échelle, ombres, terrain granuleux."""
+
+    lengths_cm: tuple[float, ...] = (120, 140, 130)
+    fps: float = 60.0
+    first: float = 2.5
+    pause: float = 5.0  # d'un envol au suivant : le joueur revient à sa place en marchant
+    way: int = 1
+    ground: tuple[int, int, int] = (60, 120, 70)
+    shoe: tuple[int, int, int] = (40, 40, 200)
+    shadow: float = 0.0  # part de lumière retirée au sol près des pieds
+    step: float = 0.0  # pas en avant après la réception, en mètres
+    run_up: float = 0.0  # pas d'élan avant l'envol, en mètres
+    yaw: float = 0.0  # téléphone de biais, en radians
+    cones: bool = True
+    distance: float = 6.0
+    foot: float = 0.24
+    start: float = 1.45  # pointe des pieds au départ, en mètres sur la ligne des plots
+    size: tuple[int, int] = (1280, 720)
+
+    FLIGHT = 0.42
+
+    def to_pixel(self, meters):
+        """Droite vue par un téléphone tourné de `yaw` : une projection, sans déformation de l'objectif."""
+        away, focal = np.asarray(meters, float) - 2.5, 0.66 * self.size[0] * self.distance / 4.0
+        depth = self.distance + away * np.sin(self.yaw)
+        x = self.size[0] / 2 + focal * away * np.cos(self.yaw) / depth
+        return x if self.way > 0 else self.size[0] - x
+
+    def cone_pixels(self) -> list[tuple[float, float]]:
+        return [(float(self.to_pixel(meters)), 0.78 * self.size[1]) for meters in (0, 1, 4, 5)]
+
+    def toes(self, time: float) -> tuple[float, float]:
+        """Pointe des pieds le long de la ligne et hauteur de la semelle, en mètres."""
+        place = self.start
+        for index, length in enumerate(self.lengths_cm):
+            take_off = self.first + index * self.pause
+            landed, reached = take_off + self.FLIGHT, self.start + length / 100 + self.foot
+            if time < take_off:
+                early = take_off - time
+                return place - self.run_up * min(1.0, early / 0.25) * (early < 1.0), 0.0
+            if time < landed:
+                part = (time - take_off) / self.FLIGHT
+                return self.start + part * (reached - self.start), 0.7 * part * (1 - part)
+            if time < take_off + self.pause - 1.2:
+                back = np.clip((time - landed - 1.2) / 1.6, 0, 1)
+                on = reached + self.step * np.clip((time - landed - 0.25) / 0.2, 0, 1)
+                return float(on + back * (self.start - on)), 0.0
+        return self.start, 0.0
+
+    def write(self, path: Path) -> Path:
+        rng = np.random.default_rng(2)
+        width, height = self.size
+        grain = cv2.GaussianBlur(rng.normal(0, 26, (height, width, 1)).astype(np.float32), (0, 0), 1.2)[..., None]
+        field = np.float32(self.ground) + grain * 2
+        scale, floor = float(abs(self.to_pixel(3.0) - self.to_pixel(2.0))), 0.78 * height
+        if self.cones:
+            for x, y in self.cone_pixels():
+                corners = np.int32([[x - 0.1 * scale, y], [x + 0.1 * scale, y], [x, y - 0.17 * scale]])
+                cv2.fillPoly(field, [corners], (30, 110, 250))
+
+        def frames():
+            for index in range(int((self.first + len(self.lengths_cm) * self.pause) * self.fps)):
+                toe, up = self.toes(index / self.fps)
+                image = field.copy()
+                left, right = sorted((float(self.to_pixel(toe - self.foot)), float(self.to_pixel(toe))))
+                sole = floor - up * scale
+                if self.shadow:
+                    dark = np.zeros((height, width, 1), np.float32)
+                    cv2.ellipse(dark, (int((left + right) / 2) + 30, int(floor) + 2), (int(0.42 * scale), 10), 0, 0, 360, 1.0, -1)
+                    image *= 1 - self.shadow * cv2.GaussianBlur(dark, (0, 0), 3)[..., None]
+                cv2.rectangle(image, (round(left), round(sole - 0.09 * scale)), (round(right), round(sole)), self.shoe, -1)
+                body = (left + right) / 2
+                head, ankle = round(sole - 1.4 * scale), round(sole - 0.09 * scale)
+                cv2.rectangle(image, (round(body - 0.12 * scale), head), (round(body + 0.12 * scale), ankle), (230, 225, 235), -1)
+                yield index / self.fps, np.clip(image + rng.normal(0, 3, (height, width, 1)), 0, 255).astype(np.uint8)
+
+        write_video(path, frames())
+        return path
+
+    @staticmethod
+    def detect(image, area=None):
+        """Remplace le modèle : le corps clair, élargi à la longueur du pied."""
+        body = image.min(axis=2) > 190
+        columns, rows = np.flatnonzero(body.sum(0) > 60), np.flatnonzero(body.sum(1) > 30)
+        if not len(rows) or not len(columns):
+            return {1: np.empty((0, 5)), 37: np.empty((0, 5))}
+        left, right, top = columns[0] - 12, columns[-1] + 12, rows[0]
+        bottom = rows[-1] + 0.09 / 1.31 * (rows[-1] - rows[0])
+        return {1: np.array([[(left + right) / 2, (top + bottom) / 2, right - left, bottom - top, 0.95]]), 37: np.empty((0, 5))}

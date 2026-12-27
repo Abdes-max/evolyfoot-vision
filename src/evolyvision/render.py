@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .broad import BroadTrack
 from .calibration import LineCalibration
 from .circuit import CircuitTrack
 from .exercises import Result
@@ -157,7 +158,37 @@ def _write_jumps(source: Path, target: Path, track: JumpTrack, language: str) ->
     write_video(target, frames())
 
 
-def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack | JumpTrack,
+def _write_bounds(source: Path, target: Path, track: BroadTrack, line: LineCalibration, language: str) -> None:
+    """Les plots, et pour chaque saut un trait à la pointe des pieds, un au talon, et la longueur entre les deux."""
+    bounds, cones = track.bounds, np.array(line.cones).astype(int)
+    tick = int(0.25 * line.pixels_per_meter)
+
+    def frames():
+        for time, image in steady_frames(source, track.camera, STEP_S):
+            if time > bounds[-1].end + 2:
+                return
+            image = image.copy()
+            for x, y in cones:
+                cv2.line(image, (x, y), (x, y - tick), WHITE, 2, cv2.LINE_AA)
+            bound = next((bound for bound in bounds if time < bound.end + 1.5), bounds[-1])
+            toe, heel, ground = int(bound.toe), int(bound.heel), int(bound.ground)
+            if time >= bound.start - 0.5:
+                cv2.line(image, (toe, ground + tick // 3), (toe, ground - tick), ORANGE, 3, cv2.LINE_AA)
+            if time >= bound.end:
+                cv2.line(image, (heel, ground + tick // 3), (heel, ground - tick), GREEN, 3, cv2.LINE_AA)
+                cv2.line(image, (toe, ground + tick // 3), (heel, ground + tick // 3), GREEN, 3, cv2.LINE_AA)
+            done = [bound for bound in bounds if bound.end <= time]
+            for row, one in enumerate(done):
+                best = one is max(done, key=lambda bound: bound.length_cm)
+                text = f"{translate('Saut', language)} {row + 1} : {one.length_cm:.0f} cm"
+                _text(image, text, (30, 70 + 55 * row), 1.4, GREEN if best else WHITE)
+            yield time, _reduced(image)
+
+    write_video(target, frames())
+
+
+def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallTrack | ShotTrack | CircuitTrack | JumpTrack
+                    | BroadTrack,
                     calibration: LineCalibration | None, result: Result, language: str = "fr") -> None:
     if isinstance(track, ShotTrack):
         return _write_shots(source, target, track, result, language)
@@ -165,6 +196,8 @@ def write_annotated(source: Path, target: Path, track: Track | BallTrack | WallT
         return _write_circuit(source, target, track, result, language)
     if isinstance(track, JumpTrack):
         return _write_jumps(source, target, track, language)
+    if isinstance(track, BroadTrack):
+        return _write_bounds(source, target, track, calibration, language)
     if isinstance(track, BallTrack | WallTrack):
         return _write_ball(source, target, track, result.depart_video_s, language)
     start, height = result.depart_video_s, int(2 * calibration.pixels_per_meter)

@@ -11,6 +11,7 @@ export const EXERCICES = [
   { id: "tir-faible", nom: t("Tir, pied faible"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre l'écart avec le pied fort : un joueur à l'aise des deux pieds a plus de solutions."), pret: true, icone: TIR },
   { id: "tir-conduite", nom: t("Tir après conduite"), mesures: t("3 tirs : précision, vitesse"), objectif: t("Montre si le joueur reste précis quand il tire en mouvement, comme en match."), pret: true, icone: TIR },
   { id: "saut", nom: t("Saut vertical"), mesures: t("Hauteur de 3 sauts"), objectif: t("Montre la puissance des jambes. Compte pour la note physique, sans ballon."), pret: true, icone: "M10 42h28M24 34V8m-9 9 9-9 9 9M14 34l4-6M34 34l-4-6" },
+  { id: "saut-longueur", nom: t("Saut en longueur sans élan"), mesures: t("Longueur de 3 sauts"), objectif: t("Montre la puissance des jambes vers l'avant. Compte pour la note physique, sans ballon."), pret: true, icone: "M4 40h40M10 34C16 10 30 10 36 34m-8-5 8 5 4-9M10 40v-4M36 40v-4" },
   { id: "endurance", nom: t("Endurance, navette 20 m"), mesures: t("Navettes terminées, sans vidéo"), objectif: t("Montre combien de temps le joueur tient quand l'allure monte. Tout le groupe passe ensemble. Compte pour la note physique."), pret: true, icone: "M8 8v32M40 8v32M14 18h20m-6-6 6 6-6 6M34 32H14m6-6-6 6 6 6" },
   { id: "parcours", nom: t("Parcours complet"), mesures: t("Sprint, slalom, passe et tir enchaînés"), objectif: t("Réunit tout en un seul passage : courir, conduire, passer et tirer sans pause. Sa note reste à part, à côté du profil."), pret: true, icone: "M12 42V8h22l-6 7 6 7H12M6 42h12" },
 ];
@@ -18,7 +19,7 @@ export const exercice = (id: string) => EXERCICES.find((un) => un.id === id) ?? 
 
 /** Ce qui change d'un exercice analysé à l'autre. `metres` : place des plots, vide pour un exercice sans plots. `reperes` : autres points à placer à la main.
  * `distance` : place du téléphone, 14 m face au milieu par défaut. `avant` : mètres à garder dans l'image avant le plot de départ. */
-export type Reglage = { metres: number[]; reperes?: string[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[]; sansVideo?: boolean };
+export type Reglage = { metres: number[]; reperes?: string[]; distance?: string; tutoriel?: string; avant: number; apresBip: number; visible: string; consignes: string[]; sansVideo?: boolean; champ?: number };
 const LIGNE_TIR = t("But de foot à 8 (6 × 2,1 m) : tir à 8 m en U8-U9, 10 m en U10-U11, 12 m en U12-U13. But de foot à 11 (7,32 × 2,44 m) : 16 m en U14-U15.");
 /** Un tir : 3 ballons, le but et la marque de tir placés à la main. */
 const tir = (consignes: string[]): Reglage => ({
@@ -85,6 +86,23 @@ export const PASSAGES: Record<string, Reglage> = {
       t("Jambes tendues en l'air : il retombe sur la pointe des pieds, puis amortit."),
       t("3 sauts, avec 3 s immobile entre chacun. Le meilleur compte."),
       t("Vidéo à vitesse normale, jamais au ralenti."),
+    ],
+  },
+  "saut-longueur": {
+    metres: [0, 1, 4, 5],
+    distance: t("6 m, face au milieu, à hauteur de genou"),
+    avant: 1.5, // plots au milieu de l'image
+    champ: 8, // largeur filmée à 6 m
+    apresBip: 32000, // 3 sauts, avec le retour à sa place
+    visible: t("du début à la fin"),
+    consignes: [
+      t("Échauffement d'abord : quelques courses et petits bonds. On arrête dès que le joueur a mal ou le demande."),
+      t("Sol plat et sec, ni glissant ni dur. Les 3 m entre les plots 1 m et 4 m sont libres."),
+      t("Le joueur se place sur la ligne des plots, pieds côte à côte, talons à une largeur de main du plot 1 m."),
+      t("Il attend 2 s sans bouger les pieds, plie les genoux, lance les bras et saute le plus loin possible vers le plot 4 m."),
+      t("Il se reçoit sur les deux pieds et reste 1 s sur place. S'il tombe en arrière ou pose une main, le saut est à refaire."),
+      t("3 sauts : il revient en marchant à sa place entre chacun. Le meilleur compte, de la pointe des pieds au talon."),
+      t("Des chaussures d'une autre couleur que le sol se mesurent mieux."),
     ],
   },
   endurance: {

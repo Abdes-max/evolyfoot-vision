@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from .broad import BROAD_METERS, BroadResult, analyse_broad
 from .calibration import CONE_METERS
 from .circuit import MARKS, CircuitResult, analyse_circuit
 from .endurance import EnduranceResult
@@ -14,16 +15,16 @@ from .sprint import SprintResult, analyse_sprint
 from .wall import WallResult, analyse_wall
 
 Result = SprintResult | ShuttleResult | SlalomResult | JugglingResult | WallResult | ShotResult | CircuitResult | JumpResult \
-    | EnduranceResult
+    | EnduranceResult | BroadResult
 EXERCISES = {"sprint": (SprintResult, analyse_sprint), "aller-retour": (ShuttleResult, analyse_shuttle),
              "slalom": (SlalomResult, analyse_slalom), "jonglage": (JugglingResult, analyse_juggling),
              "passes": (WallResult, analyse_wall), "tir-fort": (ShotResult, analyse_shots),
              "tir-faible": (ShotResult, analyse_shots), "tir-conduite": (ShotResult, analyse_shots),
              "parcours": (CircuitResult, analyse_circuit), "saut": (JumpResult, analyse_jumps),
-             "endurance": (EnduranceResult, None)}
+             "saut-longueur": (BroadResult, analyse_broad), "endurance": (EnduranceResult, None)}
 CONE_COUNTS = {"sprint": len(CONE_METERS), "aller-retour": len(CONE_METERS), "slalom": len(SLALOM_METERS),
                "jonglage": 0, "passes": 0, "tir-fort": 5, "tir-faible": 5, "tir-conduite": 5, "parcours": MARKS,
-               "saut": 0, "endurance": 0}
+               "saut": 0, "saut-longueur": len(BROAD_METERS), "endurance": 0}
 FILMED = tuple(name for name, (_, analyse) in EXERCISES.items() if analyse)
 BY_CATEGORY = ("tir-fort", "tir-faible", "tir-conduite", "parcours")  # le but et la distance dépendent de l'âge
 ONE_WAY = "Ancien slalom, en aller simple : il ne se compare pas aux nouveaux."

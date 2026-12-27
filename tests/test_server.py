@@ -7,11 +7,11 @@ from contextlib import closing
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from synthetic import Juggling, Jumps, Scene, Shuttle, Slalom
+from synthetic import Bounds, Juggling, Jumps, Scene, Shuttle, Slalom
 from test_juggling import fake_detect
 from test_wall import Passes
 
-from evolyvision import juggling, jump, server, wall
+from evolyvision import broad, juggling, jump, server, wall
 from evolyvision.circuit import CircuitResult
 from evolyvision.shot import ShotResult
 from evolyvision.sprint import ConesNotFound, SprintResult
@@ -276,6 +276,17 @@ def test_jumps_from_upload_to_result(client, player, tmp_path, monkeypatch):
     assert client.get("/api/joueurs").json()[0]["dernier_test"]["hauteur_cm"] == test["mesures"][0]["valeur"]
     axes = client.get(f"/api/joueurs/{player['id']}").json()["profil"]["axes"]
     assert next(axis for axis in axes if axis["id"] == "physique")["note"] > 0
+    assert wait_video(client, f"/api/tests/{test['id']}") == "prete"
+
+
+def test_a_long_jump_from_upload_to_result(client, player, tmp_path, monkeypatch):
+    monkeypatch.setattr(broad, "detect", Bounds.detect)
+    test = client.post(f"/api/joueurs/{player['id']}/tests", params={"exercice": "saut-longueur"},
+                       content=Bounds(lengths_cm=(150,), first=1.5, pause=2.6).write(tmp_path / "s.mp4").read_bytes()).json()
+    test = finish(client, f"/api/tests/{test['id']}")
+    assert test["etape"] == "termine" and test["confiance"] == "a_verifier", test
+    assert test["longueurs"] == [pytest.approx(150, abs=4)]
+    assert client.get("/api/joueurs").json()[0]["dernier_test"]["longueur_cm"] == test["mesures"][0]["valeur"]
     assert wait_video(client, f"/api/tests/{test['id']}") == "prete"
 
 

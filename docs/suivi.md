@@ -65,7 +65,11 @@
 - Endurance (`endurance.py`, `navette.ts`), deuxième test physique : navettes de 20 m pour tout un groupe, sans vidéo. L'application joue les
   bips du test de Léger (8,5 km/h, puis 0,5 km/h de plus par minute), l'éducateur touche le joueur qui s'arrête, puis enregistre tout le groupe
   en une fois. À partir de U10-U11 seulement. Barème estimé, à revoir avec de vrais tests. Reste à essayer sur un vrai téléphone : le son sur
-  une enceinte et l'écran qui reste allumé. À suivre : saut en longueur, sprints répétés.
+  une enceinte et l'écran qui reste allumé. À suivre : sprints répétés.
+- Saut en longueur sans élan (`broad.py`), troisième test physique : 4 plots à 0, 1, 4 et 5 m, téléphone à 6 m ; longueur de 3 sauts, de la
+  pointe des pieds au talon le plus en arrière. Les pieds sont ce qui diffère du sol vide, ombres écartées. Essais : sauts simulés, écart de
+  3 cm au plus (biais, ombre, chaussures sombres, 30 images/s) ; montage d'une personne réelle avec des chaussures dessinées, 0,4 cm. Aucun
+  vrai saut filmé trouvé : la précision réelle reste à vérifier au mètre ruban, sur 3 sauts. Barème estimé.
 - Équipes : chaque joueur est dans une seule équipe, ou sans équipe. Le choix d'équipe suit l'accueil, les joueurs et le tournage.
 - Création de compte par l'éducateur, avec un code d'invitation que l'administrateur crée, change ou retire dans « Gérer les
   éducateurs ». Rien ne s'enregistre avant la confirmation de l'adresse ; compte effacé après 7 jours sans confirmation.

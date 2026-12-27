@@ -53,11 +53,12 @@ def _candidates(image: np.ndarray) -> list[tuple[float, float, float, np.ndarray
 
 def find_cones(image: np.ndarray, meters: tuple[float, ...] = CONE_METERS) -> list[tuple[float, float]] | None:
     """Les plots de gauche à droite, ou None si rien ne correspond nettement."""
-    width = image.shape[1]
+    width, gaps = image.shape[1], np.diff(meters)
     best, tolerance = None, MAX_SPACING_ERROR * (meters[1] - meters[0])
     for group in combinations(sorted(_candidates(image), key=lambda spot: spot[0]), len(meters)):
         steps = [after[0] - before[0] for before, after in pairwise(group)]
-        if sum(steps) < MIN_SPAN * width or max(steps) > 2 * min(steps):
+        scales = [step / gap for step, gap in zip(steps, gaps, strict=True)]  # pixels par mètre
+        if sum(steps) < MIN_SPAN * width or max(scales) > 2 * min(scales):
             continue  # écarte vite la plupart des groupes
         x, y, size = (np.array([spot[i] for spot in group]) for i in range(3))
         colours = np.array([spot[3] for spot in group], float)

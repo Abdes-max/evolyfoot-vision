@@ -60,14 +60,14 @@ export function EcranJoueur(props: { id: string; onglet?: string; changerOnglet:
 }
 
 /** Ce que suit la progression de chaque exercice. Une vitesse et un nombre doivent monter, un temps descendre. */
-const SUIVIS: Record<string, string> = { sprint: t("Entre parenthèses, le temps à 15 m"), slalom: t("Temps du slalom"), "aller-retour": t("Temps total"), jonglage: t("Touches en 30 s"), passes: t("Passes en 30 s"), "tir-fort": t("Points sur 9"), "tir-faible": t("Points sur 9"), "tir-conduite": t("Points sur 9"), parcours: t("Temps avec pénalités"), saut: t("Meilleur saut en cm"), endurance: t("Navettes terminées") };
+const SUIVIS: Record<string, string> = { sprint: t("Entre parenthèses, le temps à 15 m"), slalom: t("Temps du slalom"), "aller-retour": t("Temps total"), jonglage: t("Touches en 30 s"), passes: t("Passes en 30 s"), "tir-fort": t("Points sur 9"), "tir-faible": t("Points sur 9"), "tir-conduite": t("Points sur 9"), parcours: t("Temps avec pénalités"), saut: t("Meilleur saut en cm"), "saut-longueur": t("Meilleur saut en cm"), endurance: t("Navettes terminées") };
 
 /** Derniers tests fiables d'un exercice. */
 function Progression({ tests }: { tests: TestResume[] }) {
   const recents = tests.slice(-6);
   const sprint = tests[0].exercice === "sprint";
-  const monte = sprint || ["jonglage", "passes", "tir-fort", "tir-faible", "tir-conduite", "saut", "endurance"].includes(tests[0].exercice);
-  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.parcours_s ?? test.temps_total_s ?? test.slalom_s ?? test.touches ?? test.passes ?? test.points ?? test.hauteur_cm ?? test.navettes)!);
+  const monte = sprint || ["jonglage", "passes", "tir-fort", "tir-faible", "tir-conduite", "saut", "saut-longueur", "endurance"].includes(tests[0].exercice);
+  const valeur = (test: TestResume) => (sprint ? test.vitesse_max_m_s! : (test.parcours_s ?? test.temps_total_s ?? test.slalom_s ?? test.touches ?? test.passes ?? test.points ?? test.hauteur_cm ?? test.longueur_cm ?? test.navettes)!);
   const record = monte ? Math.max(...tests.map(valeur)) : Math.min(...tests.map(valeur));
   const part = (test: TestResume) => (monte ? (record ? valeur(test) / record : 0) : record / valeur(test));
   return (
@@ -84,7 +84,7 @@ function Progression({ tests }: { tests: TestResume[] }) {
         </View>
       ))}
       <Texte note>
-        {t("{0}. Record : {1}.", SUIVIS[tests[0].exercice], sprint ? `${kmh(record)} km/h` : tests[0].exercice === "saut" ? `${nombre(record, 0)} cm` : monte ? record : `${nombre(record)} s`)}
+        {t("{0}. Record : {1}.", SUIVIS[tests[0].exercice], sprint ? `${kmh(record)} km/h` : tests[0].exercice.startsWith("saut") ? `${nombre(record, 0)} cm` : monte ? record : `${nombre(record)} s`)}
       </Texte>
     </Carte>
   );

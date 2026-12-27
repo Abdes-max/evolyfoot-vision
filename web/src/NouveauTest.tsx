@@ -52,7 +52,7 @@ export function Preparation({ exercice }: { exercice: string }) {
       )}
       <section className="carte">
         <h2>{sansVideo ? t("Avant de commencer") : t("Avant de filmer")}</h2>
-        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
+        {sansVideo ? <TerrainNavette /> : exercice === "parcours" ? <TerrainParcours /> : reperes ? <TerrainTir /> : exercice === "passes" ? <TerrainPasses /> : exercice === "saut" ? <TerrainSaut /> : exercice === "saut-longueur" ? <TerrainLongueur /> : exercice === "jonglage" ? <TerrainJonglage /> : exercice === "slalom" ? <TerrainSlalom /> : <Terrain retour={exercice === "aller-retour"} />}
         <ul className="consignes">
           {metres.length > 0 && <li>
             {t("{0} plots orange ou de couleur vive, alignés, mesurés au mètre ruban : {1} m.", metres.length, enumere(metres))}
@@ -205,6 +205,27 @@ function TerrainSaut() {
       <line x1="140" y1="110" x2="200" y2="110" className="cote" />
       <text x="248" y="124">{t("hauteur")}</text>
       <text x="165" y="172">{t("téléphone à 4 m,")}</text>
+      <text x="165" y="190">{t("joueur de profil")}</text>
+    </svg>
+  );
+}
+
+/** Le saut en longueur vu de côté : 1 m = 44 unités. */
+function TerrainLongueur() {
+  return (
+    <svg className="terrain" viewBox="0 0 330 200" role="img" aria-label={t("Joueur de profil entre 4 plots à 0, 1, 4 et 5 m, qui saute vers le plot 4 m ; téléphone à 6 m")}>
+      <rect x="25" y="10" width="280" height="115" rx="6" className="champ" />
+      <line x1="25" y1="112" x2="305" y2="112" className="ligne" />
+      {[0, 1, 4, 5].map((metres) => (
+        <g key={metres}>
+          <path d={`M${55 + 44 * metres} 100l7 12h-14Z`} className="plot" />
+          <text x={55 + 44 * metres} y="143">{metres} m</text>
+        </g>
+      ))}
+      <circle cx="119" cy="42" r="7" className="telephone" />
+      <path d="M118 51l-5 24M113 75l9 13-9 20h8M117 56l-13 9M117 56l13 7" fill="none" className="ligne" strokeLinecap="round" strokeWidth="5" />
+      <path d="M124 104C145 62 180 62 197 104m-8-5 8 5 3-9" fill="none" className="ligne pointille" />
+      <text x="165" y="172">{t("téléphone à 6 m,")}</text>
       <text x="165" y="190">{t("joueur de profil")}</text>
     </svg>
   );
