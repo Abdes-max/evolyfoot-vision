@@ -22,7 +22,7 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
   return (
     <>
       {PASSAGES[exercice].tutoriel ? (
-        <Carte titre={t("Comment filmer, en 1 minute")}>
+        <Carte titre={t("Tutoriel en vidéo")}>
           <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
         </Carte>
       ) : null}

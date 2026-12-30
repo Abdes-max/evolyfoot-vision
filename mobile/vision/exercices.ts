@@ -25,6 +25,7 @@ const LIGNE_TIR = t("But de foot à 8 (6 × 2,1 m) : tir à 8 m en U8-U9, 10 m e
 /** Un tir : 3 ballons, le but et la marque de tir placés à la main. */
 const tir = (consignes: string[]): Reglage => ({
   metres: [],
+  tutoriel: "tutoriel-tir",
   reperes: [t("bas gauche"), t("haut gauche"), t("haut droit"), t("bas droit"), t("marque de tir")],
   distance: t("5 m derrière la ligne de tir et 3 m sur le côté, à 1,5 m de haut"),
   avant: 0,
@@ -49,6 +50,7 @@ export const PASSAGES: Record<string, Reglage> = {
     consignes: [t("Les 4 plots et 3 m après le dernier sont visibles."), t("Le joueur reste immobile 2 s, part au bip, court le long des plots et freine après 15 m.")],
   },
   slalom: {
+    tutoriel: "tutoriel-slalom",
     metres: [0, 2, 4, 6, 8],
     avant: 5.5, // plots au milieu de l'image
     apresBip: 34000, // 18 m de slalom d'un enfant lent
@@ -62,6 +64,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   jonglage: {
+    tutoriel: "tutoriel-jonglage",
     metres: [],
     distance: t("4 m du joueur, à hauteur de hanche"),
     avant: 0,
@@ -75,6 +78,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   saut: {
+    tutoriel: "tutoriel-saut",
     metres: [],
     distance: t("4 m du joueur, à hauteur de hanche"),
     avant: 0,
@@ -90,6 +94,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   "saut-longueur": {
+    tutoriel: "tutoriel-saut-longueur",
     metres: [0, 1, 4, 5],
     distance: t("6 m, face au milieu, à hauteur de genou"),
     avant: 1.5, // plots au milieu de l'image
@@ -107,6 +112,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   sprints: {
+    tutoriel: "tutoriel-sprints",
     metres: [0, 5, 10, 15],
     distance: t("16 m, face au milieu"),
     avant: 3,
@@ -124,6 +130,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   endurance: {
+    tutoriel: "tutoriel-endurance",
     metres: [],
     avant: 0,
     apresBip: 0,
@@ -140,6 +147,7 @@ export const PASSAGES: Record<string, Reglage> = {
     ],
   },
   passes: {
+    tutoriel: "tutoriel-passes",
     metres: [],
     distance: t("6 m, face au milieu entre le joueur et le mur"),
     avant: 0,
@@ -157,6 +165,7 @@ export const PASSAGES: Record<string, Reglage> = {
   "tir-faible": tir([ARRETES, t("Le joueur attend 2 s, puis tire les 3 ballons du pied faible.")]),
   "tir-conduite": tir([t("Le joueur attend 2 s, part 5 m derrière la ligne, ballon au pied, et tire avant de la dépasser. 3 passages, du pied de son choix.")]),
   parcours: {
+    tutoriel: "tutoriel-parcours",
     metres: [],
     reperes: [t("bas gauche"), t("haut gauche"), t("haut droit"), t("bas droit"), t("marque de tir"), t("plot gauche de la porte"), t("plot droit de la porte"), t("premier plot du slalom"), t("dernier plot du slalom")],
     distance: t("12 m derrière la marque de tir et 3 m sur la gauche, le plus haut possible (1,7 m au moins)"),

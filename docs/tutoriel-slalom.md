@@ -1,8 +1,6 @@
-# Tutoriel « Filmer un slalom avec ballon » : texte prêt à envoyer à Synthesia
+# Tutoriel « Filmer un slalom avec ballon » : texte de la vidéo
 
-En attente : crédits Synthesia épuisés le 25 décembre 2026. Joindre la vidéo `web/public/tutoriel-aller-retour.mp4` comme modèle.
-Une fois la vidéo faite : `web/public/tutoriel-slalom.mp4` et `.jpg` (960x540), puis `tutoriel: "tutoriel-slalom"` pour le slalom dans
-`web/src/exercices.ts` et `mobile/vision/exercices.ts`.
+Vidéo faite le 30 décembre 2026 : `web/public/tutoriel-slalom.mp4`.
 
 ## Consigne
 

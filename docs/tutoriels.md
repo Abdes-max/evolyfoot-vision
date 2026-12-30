@@ -1,11 +1,9 @@
-# Tutoriels jonglage, passes, tir et parcours complet : textes prêts à envoyer à Synthesia
+# Tutoriels vidéo : textes
 
-En attente : essai de chaque exercice sur le terrain, puis forfait Synthesia. Le slalom a son texte dans [`tutoriel-slalom.md`](tutoriel-slalom.md).
-Pour chaque vidéo, envoyer la **consigne commune** suivie de **son épisode**, avec `web/public/tutoriel-aller-retour.mp4` comme modèle.
-Ordre conseillé : slalom, tir, passes, jonglage, parcours complet.
-
-Une fois la vidéo faite : `web/public/<fichier>.mp4` et `.jpg` (960x540), puis `tutoriel: "<fichier>"` dans `web/src/exercices.ts` et
-`mobile/vision/exercices.ts`. Le tutoriel du tir sert aux trois exercices de tir.
+Faits avec Synthesia le 30 décembre 2026. Le slalom a son texte dans [`tutoriel-slalom.md`](tutoriel-slalom.md).
+Pour refaire une vidéo : la **consigne commune** suivie de **son épisode**, avec `web/public/tutoriel-slalom.mp4` comme modèle, puis
+`web/public/<fichier>.mp4` et `.jpg` (960x540, 15 images/s). Le tutoriel du tir sert aux trois exercices de tir. Aucune mention de
+l'outil à l'image.
 
 | Épisode | Fichier | Durée visée |
 |---|---|---|
@@ -13,6 +11,10 @@ Une fois la vidéo faite : `web/public/<fichier>.mp4` et `.jpg` (960x540), puis 
 | Passes contre un mur 30 s | `tutoriel-passes` | 60 s |
 | Tir au but | `tutoriel-tir` | 70 s |
 | Parcours complet | `tutoriel-parcours` | 90 s |
+| Saut vertical | `tutoriel-saut` | 60 s |
+| Saut en longueur sans élan | `tutoriel-saut-longueur` | 65 s |
+| Sprints répétés | `tutoriel-sprints` | 65 s |
+| Endurance, navette 20 m | `tutoriel-endurance` | 65 s |
 
 ## Consigne commune
 
@@ -121,3 +123,77 @@ droite vues du téléphone. Plan, en mètres depuis la marque de tir (x vers la 
    seconde par plot déplacé, deux si la passe manque la porte, et une par point de tir manquant, sur trois. »
 10. Présentateur, trois points : « Distances mesurées », « Tout est visible », « Téléphone fixe » : « Mesurez bien, vérifiez que tout est dans
    l'image, et ne touchez plus au téléphone. C'est prêt ! »
+
+## Saut vertical
+
+Titre : « Filmer un saut vertical ».
+
+1. Présentateur, titre à l'écran : « Bonjour coach ! Voici comment filmer un saut vertical, avec un simple téléphone. »
+2. Vue de côté, silhouette qui trottine puis fait de petits bonds, « Échauffement » : « Commencez par un échauffement : quelques courses et
+   petits bonds. Si le joueur a mal, on arrête. »
+3. Vue de côté, téléphone sur trépied à hauteur de hanche, flèche marquée 4 m jusqu'au joueur de profil : « Posez le téléphone sur un trépied,
+   à l'horizontale, à quatre mètres du joueur et à hauteur de hanche. Le joueur se place de profil. »
+4. Écran de téléphone, joueur en entier, « 1 m » au-dessus de la tête, pieds et sol visibles, 1080p et 60 images/s, « Pas de ralenti » :
+   « Filmez en mille quatre-vingts p, à soixante images par seconde, jamais au ralenti. On voit ses pieds, le sol, et un mètre au-dessus de sa tête. »
+5. Silhouette de profil, mains sur les hanches, « 2 s immobile », bip, genoux pliés puis saut sur place : « Mains sur les hanches du début à la
+   fin. Après le bip, il plie les genoux, puis saute le plus haut possible, sur place. »
+6. Silhouette en l'air jambes tendues, réception sur la pointe des pieds ; « 3 sauts », « 3 s immobile » entre deux : « Jambes tendues en l'air,
+   il retombe sur la pointe des pieds. Il fait trois sauts, avec trois secondes immobile entre chacun. Le meilleur compte. »
+7. Présentateur, trois points : « Mains sur les hanches », « Jambes tendues », « Téléphone fixe » : « Mains sur les hanches, jambes tendues, et
+   un téléphone qui ne bouge pas. C'est prêt ! »
+
+## Saut en longueur sans élan
+
+Titre : « Filmer un saut en longueur ».
+
+1. Présentateur, titre à l'écran : « Bonjour coach ! Voici comment filmer un saut en longueur sans élan, avec un simple téléphone. »
+2. Vue de côté, quatre plots alignés aux positions 0 m, 1 m, 4 m, 5 m (**écarts inégaux : 1 m, 3 m, 1 m**), zone libre entre 1 m et 4 m :
+   « Alignez quatre plots : à zéro, un, quatre et cinq mètres. Mesurez avec un mètre ruban. Le sol est plat et sec, et libre entre les plots
+   du milieu. »
+3. Vue de dessus, téléphone sur trépied face au milieu (2,5 m), flèche perpendiculaire marquée 6 m, hauteur « genou » : « Posez le téléphone
+   sur un trépied, à l'horizontale, face au milieu, à six mètres et à hauteur de genou. »
+4. Écran de téléphone, les quatre plots visibles, 1080p et 60 images/s : « Filmez en mille quatre-vingts p, à soixante images par seconde. Les
+   quatre plots sont visibles du début à la fin. »
+5. Vue de côté, silhouette tournée vers le plot 4 m, pieds côte à côte, talons juste après le plot 1 m, « 2 s immobile », bip : « Après
+   l'échauffement, le joueur se place pieds côte à côte, talons à une largeur de main du plot un mètre. Il attend deux secondes sans bouger les pieds. »
+6. Saut du plot 1 m vers le plot 4 m, réception sur deux pieds, « 1 s sur place » ; mesure de la pointe des pieds au départ au talon à
+   l'arrivée ; « 3 sauts » : « Il plie les genoux, lance les bras et saute le plus loin possible. Il se reçoit sur les deux pieds et reste une
+   seconde sur place. Trois sauts, le meilleur compte. »
+7. Présentateur, trois points : « 4 plots mesurés », « Pieds côte à côte », « Réception stable » : « S'il tombe en arrière ou pose une main, le
+   saut est à refaire. C'est prêt ! »
+
+## Sprints répétés
+
+Titre : « Filmer des sprints répétés ».
+
+1. Présentateur, titre à l'écran : « Bonjour coach ! Voici comment filmer six sprints répétés, avec un simple téléphone. »
+2. Vue de côté, quatre plots à intervalles égaux 0 m, 5 m, 10 m, 15 m, et « 3 m » libres de chaque côté : « Placez quatre plots bien alignés, un
+   tous les cinq mètres, comme pour le sprint. Laissez trois mètres libres de chaque côté pour freiner. »
+3. Vue de dessus, téléphone sur trépied face au milieu entre 5 m et 10 m, flèche perpendiculaire marquée 16 m : « Posez le téléphone sur un
+   trépied, à l'horizontale, face au milieu, à seize mètres. C'est un peu plus loin que pour le sprint simple. »
+4. Écran de téléphone, quatre plots et « 3 m » de chaque côté, 1080p et 60 images/s, « Une seule vidéo, 2 min 30 » : « Filmez en mille
+   quatre-vingts p, à soixante images par seconde, les six sprints dans une seule vidéo, d'environ deux minutes trente. »
+5. Sprint 1 de 0 vers 15 m, puis sprint 2 de 15 vers 0 m, « Un départ toutes les 25 s », compteur « 1/6 », « 2/6 » : « Après l'échauffement, un
+   bip toutes les vingt-cinq secondes. Le premier sprint va de zéro à quinze mètres, le suivant revient, et ainsi de suite. »
+6. Après l'arrivée à 15 m, la silhouette freine dans les 3 m, revient en marchant au plot 15 m, « 2 s immobile » : « Après chaque sprint, il
+   freine, revient en marchant au plot d'arrivée, et attend le prochain bip, immobile. »
+7. Présentateur, trois points : « À fond dès le premier », « Une seule vidéo », « Téléphone fixe » : « Il court à fond dès le premier sprint. S'il
+   a mal, on arrête. C'est prêt ! »
+
+## Endurance, navette 20 m
+
+Titre : « Faire passer la navette de 20 m ». **Test sans vidéo** : le téléphone ne filme pas, il donne les bips.
+
+1. Présentateur, titre à l'écran : « Bonjour coach ! Voici comment faire passer la navette de vingt mètres à tout un groupe, sans filmer. »
+2. Vue de dessus, deux lignes parallèles, flèche « 20 m », « 2 m » libres derrière chacune : « Tracez deux lignes à vingt mètres l'une de l'autre,
+   mesurées au mètre ruban, avec deux mètres libres derrière chacune. »
+3. Téléphone relié à une enceinte, ondes sonores, silhouettes d'adultes côte à côte sur la ligne ; gourde : « Branchez une enceinte : tout le
+   groupe doit entendre les bips. Prévoyez de l'eau, et cinq minutes d'échauffement. »
+4. Vue de dessus, trois silhouettes vont d'une ligne à l'autre ; un pied sur la ligne au bip, puis demi-tour : « À chaque bip, chaque joueur doit
+   avoir un pied sur la ligne d'en face. Il attend le bip pour repartir. »
+5. Escalier de paliers, « 8,5 km/h » au départ, « + vite chaque minute », triple bip : « L'allure part de huit kilomètres et demi à l'heure, et
+   monte chaque minute. Un triple bip annonce le nouveau palier. »
+6. Écran de téléphone avec « Joueur 1, Joueur 2, Joueur 3 », un doigt touche « Joueur 2 » : « Le test finit quand un joueur ne peut plus
+   suivre, ou manque la ligne deux fois de suite. Touchez alors son nom. »
+7. Présentateur, trois points : « 20 m mesurés », « Enceinte branchée », « Santé d'abord » : « Un enfant a mal, la tête qui tourne ou veut arrêter ?
+   On arrête tout de suite. En cas d'asthme ou de problème de cœur, demandez un avis médical avant. C'est prêt ! »

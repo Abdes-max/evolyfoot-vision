@@ -29,10 +29,8 @@
   sprints réels, à 2 pixels près du pointage à la main. Pointage à la main gardé en secours.
 - Vitesse maximale affichée en premier, en km/h, avec le temps à 15 m entre parenthèses.
 - Catégories U8-U9 à U14-U15.
-- Tutoriel Synthesia intégré à la page « Sprint 15 m » (version provisoire, avec logo).
-- Tutoriel de l'aller-retour (Synthesia, 56 s, même présentateur et même voix), sur le site et dans l'application. Panneaux clairs
-  ajoutés derrière les textes. Crédits Synthesia épuisés le 25 décembre 2026 : plus de retouche ni de nouvelle vidéo sans
-  forfait payant.
+- Un tutoriel vidéo par exercice, sur le site et dans l'application (Synthesia, forfait payant depuis le 30 décembre 2026) : même
+  présentateur et même voix, sans mention de l'outil, textes sur panneaux clairs.
 - Application mobile (`mobile/`), première version : connexion par jeton, joueurs, caméra guidée (60 images/s, repères des
   4 plots, bip, arrêt automatique), envoi, plots, résultat. Parcours essayé dans Chromium avec un sprint de synthèse, sauf
   la caméra. Conçue pour être intégrée à EvolyFoot : `mobile/README.md`.
@@ -53,7 +51,7 @@
   vols. Essai sur une vraie vidéo libre de droits (adulte, 14 s, 15 images/s, téléphone tenu à la main) : 19 touches sur 19
   quand le ballon est dans l'image, 18 avec un ballon de la taille prévue à 4 m, et 1 ou 2 en trop. Le pied utilisé n'est pas reconnu.
 - Slalom avec ballon (`slalom.py`), sur le site et dans l'application : temps et plots déplacés. Tracé dans le cadrage, à faire
-  valider par un éducateur. Pas encore de tutoriel vidéo.
+  valider par un éducateur.
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
@@ -141,8 +139,9 @@
    l'utilisateur).
 4. Filmer un slalom réel, et comparer le temps et les plots déplacés à une lecture à la main.
    Filmer aussi un jonglage (téléphone à 4 m) et des passes contre un mur (à 6 m), 30 s à 60 images/s, et comparer à un compte à l'œil.
-   Tutoriels : textes prêts pour le slalom ([`tutoriel-slalom.md`](tutoriel-slalom.md)), le jonglage, les passes, le tir et le parcours
-   complet ([`tutoriels.md`](tutoriels.md)). À envoyer à Synthesia après un essai de chaque exercice sur le terrain ; crédits épuisés.
+   Tutoriels vidéo : un par exercice, en français, textes dans [`tutoriel-slalom.md`](tutoriel-slalom.md) et
+   [`tutoriels.md`](tutoriels.md). Faits avant l'essai de chaque exercice sur le terrain, à la demande de l'utilisateur : si un
+   protocole change, sa vidéo est à refaire.
 5. Adresse `vision` inscrite dans le Caddy commun : fait le 26 décembre 2026, vérifié après un redémarrage.
 6. Sauvegarde de chaque nuit, gardée 14 jours sur le serveur, avec restauration ([`mise-en-ligne.md`](mise-en-ligne.md)). Reste à
    envoyer une copie chez un autre hébergeur, avant d'ouvrir à de vrais clubs.
@@ -158,12 +157,7 @@
   y créer un compte.
 - Filmer un match, demandé par l'utilisateur : annoncé « Bientôt » dans l'onglet « Exercices ». Tout reste à construire :
   suivre plusieurs joueurs et le ballon, sans plots pour mesurer les distances.
-- Une vidéo tutoriel par exercice d'évaluation, sur le modèle de celle du sprint de 15 m : un coureur
-  ou joueur adulte réaliste, et les règles de tournage à l'écran. À faire une fois le protocole de
-  l'exercice fixé et essayé sur le terrain.
 - Tutoriel du sprint, course réaliste : montrer un vrai sprint, plot 15 m franchi à fond, puis
   freinage. Deux séquences générées par IA étaient trop lentes (la seconde à environ 3,3 m/s, sans
   atteindre 15 m). Piste : filmer un adulte sur le terrain. En attendant, le montage garde la
   première séquence, où la scène se termine quand le coureur est au plot 10 m.
-- Retirer des deux tutoriels la mention « Made with Synthesia » (pastille en bas à droite et écran de fin), et rien d'autre :
-  consigne de l'utilisateur. Le forfait gratuit l'impose : réexporter la même vidéo avec un forfait qui l'enlève.

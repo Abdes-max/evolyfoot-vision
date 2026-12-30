@@ -46,7 +46,7 @@ export function Preparation({ exercice }: { exercice: string }) {
     <>
       {tutoriel && (
         <section className="carte">
-          <h2>{t("Comment filmer, en 1 minute")}</h2>
+          <h2>{t("Tutoriel en vidéo")}</h2>
           <video className="tutoriel" src={`/${tutoriel}.mp4`} poster={`/${tutoriel}.jpg`} controls playsInline preload="none" />
         </section>
       )}
