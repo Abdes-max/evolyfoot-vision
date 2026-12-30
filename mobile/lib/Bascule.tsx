@@ -12,6 +12,6 @@ export const Bascule = ({ question, action, onPress }: { question: string; actio
 
 const styles = StyleSheet.create({
   lien: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  question: { color: colors.muted, fontFamily: fonts.text, fontSize: 17, lineHeight: 25, textAlign: "center" },
+  question: { color: colors.mutedOnPhoto, fontFamily: fonts.text, fontSize: 17, lineHeight: 25, textAlign: "center" },
   action: { color: colors.primary, fontFamily: fonts.bold },
 });

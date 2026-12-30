@@ -70,13 +70,14 @@ export function useData<T>(load: () => Promise<T>, key: string) {
   return { ...state, reload };
 }
 
-export function Page({ titre, sous, retour, large, logo, children }: { titre: string; sous?: string; retour?: string; large?: boolean; logo?: boolean; children: ReactNode }) {
+/** `fond` : la photo derrière la page, avant la connexion. */
+export function Page({ titre, sous, retour, large, logo, fond, children }: { titre: string; sous?: string; retour?: string; large?: boolean; logo?: boolean; fond?: boolean; children: ReactNode }) {
   useEffect(() => {
     document.title = `${titre} · EvolyFoot Vision`;
     window.scrollTo(0, 0);
   }, [titre]);
   return (
-    <main className={large ? "large" : undefined}>
+    <main className={large ? "large" : fond ? "sur-photo" : undefined}>
       <header>
         {retour && (
           <a className="retour" href={retour}>

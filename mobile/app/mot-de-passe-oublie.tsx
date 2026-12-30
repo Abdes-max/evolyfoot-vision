@@ -21,7 +21,7 @@ export default function MotDePasseOublie() {
     setOccupe(false);
   }
   return (
-    <Page titre={t("Mot de passe oublié")} retour>
+    <Page fond titre={t("Mot de passe oublié")} retour>
       {envoye ? (
         <Carte titre={t("Regarde tes e-mails")}>
           <Texte>{t("Si un compte existe pour {0}, un lien vient de partir. Il est valable 1 heure.", email)}</Texte>

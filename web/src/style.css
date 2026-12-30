@@ -166,6 +166,17 @@ video { display: block; width: 100%; border-radius: 12px; background: #000; }
 .conseil li { border-left: 0; }
 .priorite { font: 700 24px/1.15 var(--titre); }
 
+/* Connexion, création de compte, mot de passe oublié : photo plein écran sous un voile violet (mobile/vision/FondPhoto.tsx). */
+body:has(.sur-photo)::before { content: ""; position: fixed; z-index: -1; inset: 0;
+  background: linear-gradient(#0b041866, #0b041800 30%, #0b041840 60%, #0b0418e6), url(./fond.jpg) 45% 0 / cover no-repeat, var(--fond); }
+@media (min-width: 700px) {
+  body:has(.sur-photo)::before { background-position: 0 0, 50% 20%, 0 0; }
+}
+.sur-photo { --discret: #e6dff3; }
+.sur-photo .retour { color: var(--encre); }
+.sur-photo .carte { background: #160c2a80; border-color: #ffffff24; }
+.sur-photo input:not([type="checkbox"]) { background: #0b041899; border-color: #ffffff33; }
+
 /* Menu : barre en bas sur téléphone, colonne à gauche sur ordinateur. */
 .appli { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .menu { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: space-around; background: #120823f2;

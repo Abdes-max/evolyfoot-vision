@@ -3,6 +3,8 @@
 export const colors = {
   ink: "#ffffff",
   muted: "#b7abcf",
+  /** Texte discret posé sur la photo de connexion. */
+  mutedOnPhoto: "#e6dff3",
   paper: "#0b0418",
   bar: "#120823",
   surface: "#160c2a",

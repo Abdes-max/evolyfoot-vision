@@ -104,7 +104,7 @@ export function Inscription({ reussie }: { reussie: () => Promise<void> }) {
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   return (
-    <Page logo titre={t("Créer un compte")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+    <Page fond logo titre={t("Créer un compte")} sous={t("Compte éducateur EvolyFoot Vision.")}>
       <Formulaire bouton={t("Créer mon compte")} envoyer={async () => {
         await api.inscrire(code, email, motDePasse);
         location.hash = "#/";
@@ -130,7 +130,7 @@ export function Connexion({ emails, inscription, reussie }: { emails: boolean; i
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   return (
-    <Page logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+    <Page fond logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
       <Formulaire bouton={t("Se connecter")} envoyer={async () => {
         await api.connexion(email, motDePasse, rester);
         await reussie();
@@ -158,7 +158,7 @@ export function MotDePasseOublie() {
   const [email, setEmail] = useState("");
   const [envoye, setEnvoye] = useState(false);
   return (
-    <Page titre={t("Mot de passe oublié")} retour="#/">
+    <Page fond titre={t("Mot de passe oublié")} retour="#/">
       {envoye ? (
         <section className="carte" role="status">
           <h2>{t("Regarde tes e-mails")}</h2>

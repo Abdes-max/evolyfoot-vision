@@ -41,7 +41,7 @@ export default function Connexion() {
   }
 
   return (
-    <Page logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+    <Page fond logo titre={t("Connexion")} sous={t("Compte éducateur EvolyFoot Vision.")}>
       <Carte espace={16}>
         <Champ
           ref={champEmail}

@@ -57,6 +57,8 @@
 - Calibrage au doigt sur la caméra mobile, gardé jusqu'à la fermeture de l'application, ou repères prédéfinis (demande de
   l'utilisateur). Vidéo déjà filmée : pointage à la main seulement si les plots ne sont pas reconnus, repris pour la suivante.
 - Photo de profil de l'éducateur.
+- Photo de fond sur connexion, création de compte et mot de passe oublié (`web/src/fond.jpg`, la même dans `mobile/vision/`) : une
+  frappe de balle, sans visage, domaine public (CC0, https://www.rawpixel.com/image/6061909), marques floutées et teinte violette.
 - Saut vertical (`jump.py`), premier des 4 tests physiques demandés, sur le site et dans l'application : hauteur de 3 sauts d'après
   le temps passé en l'air, sans plots. RF-DETR suit les pieds image par image ; genoux pliés, bras levés et ralenti sont signalés.
   Essais : 6 sauts d'une personne détourée, de 8 à 28 cm, à 60 images/s, écart de 0,3 cm au plus ; 2 vrais sauts d'adulte filmés à

@@ -29,7 +29,7 @@ export default function Inscription() {
     }
   }
   return (
-    <Page logo titre={t("Créer un compte")} sous={t("Compte éducateur EvolyFoot Vision.")}>
+    <Page fond logo titre={t("Créer un compte")} sous={t("Compte éducateur EvolyFoot Vision.")}>
       <Carte espace={16}>
         <Champ libelle={t("E-mail")} autoCapitalize="none" autoComplete="email" autoCorrect={false} keyboardType="email-address" onChangeText={setEmail} textContentType="username" value={email} />
         <Champ libelle={t("Mot de passe")} aide={t("{0} caractères au moins.", LONGUEUR_MIN)} autoCapitalize="none" autoComplete="new-password" onChangeText={setMotDePasse} secureTextEntry textContentType="newPassword" value={motDePasse} />

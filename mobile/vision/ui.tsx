@@ -2,6 +2,7 @@ import type { Confiance, TestResume } from "./api";
 import { VersionContexte } from "./contexte";
 import { router, useFocusEffect } from "expo-router";
 import { Degrade } from "./Degrade";
+import { FondPhoto, SurPhoto } from "./FondPhoto";
 import { type ReactNode, type Ref, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -118,14 +119,14 @@ export function useDonnees<T>(charger: () => Promise<T>) {
   return { ...etat, recharger };
 }
 
-/** `retour` : le lien du haut ; l'application hôte garde aussi son geste de retour. */
-export function Page(props: { titre: string; sous?: string; retour?: boolean; logo?: boolean; recharger?: () => Promise<void>; children: ReactNode }) {
-  const { titre, sous, recharger } = props;
+/** `retour` : le lien du haut ; l'application hôte garde aussi son geste de retour. `fond` : la photo derrière la page, avant la connexion. */
+export function Page(props: { titre: string; sous?: string; retour?: boolean; logo?: boolean; fond?: boolean; recharger?: () => Promise<void>; children: ReactNode }) {
+  const { titre, sous, recharger, fond = false } = props;
   const [tire, setTire] = useState(false);
   const haut = useSafeAreaInsets().top;
   return (
     <View style={styles.fond}>
-      <Degrade halo={{ x: 0.8, rx: 0.72, ry: 0.42, couleur: "#2a0d4a", opacite: 1 }} />
+      {fond ? <FondPhoto /> : <Degrade halo={{ x: 0.8, rx: 0.72, ry: 0.42, couleur: "#2a0d4a", opacite: 1 }} />}
       <ScrollView
         contentContainerStyle={[styles.page, { paddingTop: Math.max(20, haut + 8) }]}
         keyboardShouldPersistTaps="handled"
@@ -147,16 +148,16 @@ export function Page(props: { titre: string; sous?: string; retour?: boolean; lo
         <View>
           {props.retour ? (
             <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={({ pressed }) => [styles.retour, pressed && { opacity: 0.6 }]}>
-              <Text style={[styles.texte, { color: colors.primary }]}>{t("‹ Retour")}</Text>
+              <Text style={[styles.texte, { color: fond ? colors.ink : colors.primary }]}>{t("‹ Retour")}</Text>
             </Pressable>
           ) : null}
           {props.logo ? <Logo taille={88} rayon={20} /> : null}
           <Text accessibilityRole="header" style={[styles.titre, props.logo && { marginTop: 18 }]}>
             {titre}
           </Text>
-          {sous ? <Text style={styles.sous}>{sous}</Text> : null}
+          {sous ? <Text style={[styles.sous, fond && styles.clair]}>{sous}</Text> : null}
         </View>
-        {props.children}
+        <SurPhoto value={fond}>{props.children}</SurPhoto>
       </ScrollView>
     </View>
   );
@@ -173,8 +174,9 @@ export function Chargement() {
 /** `lien` : « Voir plus » à droite du titre. `espace` : entre les éléments, 16 dans un formulaire. */
 export function Carte(props: { titre?: string; detail?: string; lien?: () => void; espace?: number; children: ReactNode }) {
   const { titre, detail, lien, espace = 10 } = props;
+  const surPhoto = useContext(SurPhoto);
   return (
-    <View style={[styles.carte, { gap: espace }]}>
+    <View style={[styles.carte, surPhoto && styles.carteSurPhoto, { gap: espace }]}>
       {titre ? (
         <View style={styles.enTete}>
           <Text accessibilityRole="header" style={styles.titreCarte}>
@@ -195,7 +197,8 @@ export function Carte(props: { titre?: string; detail?: string; lien?: () => voi
 
 /** `vide` : à la place d'une liste sans élément. */
 export function Texte({ children, note, vide }: { children: ReactNode; note?: boolean; vide?: boolean }) {
-  return <Text style={note ? styles.note : [styles.texte, vide && { color: colors.muted, paddingVertical: 28 }]}>{children}</Text>;
+  const surPhoto = useContext(SurPhoto);
+  return <Text style={note ? [styles.note, surPhoto && styles.clair] : [styles.texte, vide && { color: colors.muted, paddingVertical: 28 }]}>{children}</Text>;
 }
 export const Gras = ({ children, couleur = colors.ink }: { children: ReactNode; couleur?: string }) => <Text style={{ color: couleur, fontFamily: fonts.bold }}>{children}</Text>;
 
@@ -251,11 +254,12 @@ export const Lien = ({ libelle, onPress }: { libelle: string; onPress: () => voi
 );
 
 export function Champ({ libelle, aide, ...saisie }: { libelle: string; aide?: string; ref?: Ref<TextInput> } & TextInputProps) {
+  const surPhoto = useContext(SurPhoto);
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.etiquette}>{libelle}</Text>
-      <TextInput accessibilityLabel={libelle} placeholderTextColor={colors.muted} style={styles.saisie} {...saisie} />
-      {aide ? <Text style={styles.note}>{aide}</Text> : null}
+      <TextInput accessibilityLabel={libelle} placeholderTextColor={colors.muted} style={[styles.saisie, surPhoto && styles.saisieSurPhoto]} {...saisie} />
+      {aide ? <Text style={[styles.note, surPhoto && styles.clair]}>{aide}</Text> : null}
     </View>
   );
 }
@@ -335,7 +339,9 @@ const styles = StyleSheet.create({
   retour: { alignSelf: "flex-start", paddingVertical: 10, paddingRight: 16 },
   titre: { color: colors.ink, fontFamily: fonts.display, fontSize: 42, lineHeight: 44, textTransform: "uppercase" },
   sous: { color: colors.muted, fontFamily: fonts.text, fontSize: 17, lineHeight: 25, marginTop: 4 },
+  clair: { color: colors.mutedOnPhoto },
   carte: { padding: 20, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  carteSurPhoto: { backgroundColor: "#160c2a80", borderColor: "#ffffff24" },
   enTete: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
   titreCarte: { flexShrink: 1, color: colors.ink, fontFamily: fonts.display, fontSize: 25, lineHeight: 26, textTransform: "uppercase" },
   detail: { color: colors.muted, fontFamily: fonts.semi, fontSize: 14, lineHeight: 20 },
@@ -356,6 +362,7 @@ const styles = StyleSheet.create({
   lienTexte: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   etiquette: { color: colors.ink, fontFamily: fonts.semi, fontSize: 17, lineHeight: 25 },
   saisie: { minHeight: 50, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.sm, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, color: colors.ink, fontFamily: fonts.text, fontSize: 17 },
+  saisieSurPhoto: { backgroundColor: "#0b041899", borderColor: "#ffffff33" },
   erreur: { gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderRadius: radii.md, backgroundColor: colors.dangerSoft },
   resultat: { alignItems: "flex-end", gap: 2, maxWidth: "55%" },
   chiffre: { color: colors.ink, fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
