@@ -152,11 +152,11 @@ class Cones(BaseModel):
 
 
 def beep_wav() -> bytes:
-    """Bip de départ après une attente aléatoire de 3 à 6 s."""
+    """Bip de départ après une attente aléatoire de 4 à 6 s, dont le décompte 3, 2, 1."""
     target = io.BytesIO()
     with wave.open(target, "wb") as output:
         output.setparams((1, 2, 48000, 0, "NONE", ""))
-        output.writeframes((make_beep(random.uniform(3, 6)) * 32767).astype(np.int16).tobytes())
+        output.writeframes((make_beep(random.uniform(4, 6)) * 32767).astype(np.int16).tobytes())
     return target.getvalue()
 
 

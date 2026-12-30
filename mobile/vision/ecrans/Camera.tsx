@@ -90,6 +90,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>("cadrage");
   const [tour, setTour] = useState(1);
+  const [compte, setCompte] = useState(0); // 3, 2, 1 avant le bip
   const [versLaGauche, setVersLaGauche] = useState(false);
   const { metres, reperes, avant, champ, apresBip, departs = 1, visible: aVoir } = PASSAGES[exercice];
   const cle = String(reperes ?? metres); // les trois exercices de tir partagent leur calibrage
@@ -119,6 +120,7 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
   function abandonner() {
     essai.current++;
     clearTimeout(minuteur.current);
+    setCompte(0);
     enregistreur.current?.cancelRecording().catch(() => undefined);
     enregistreur.current = undefined;
   }
@@ -159,17 +161,24 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
         setVideo(uri);
       }, echec);
       if (moi !== essai.current) return;
-      // Attente imprévisible de 3 à 6 s, pour que le joueur ne parte pas par anticipation.
-      minuteur.current = setTimeout(
-        () => {
-          setPhase("course");
-          sonner(1);
-        },
-        3000 + Math.random() * 3000,
-      );
+      // Attente imprévisible de 4 à 6 s, pour que le joueur ne parte pas par anticipation : le décompte est muet.
+      attendre(4000 + Math.random() * 2000, () => {
+        setPhase("course");
+        sonner(1);
+      });
     } catch {
       echec();
     }
+  }
+
+  /** Les trois dernières secondes s'affichent : 3, 2, 1. */
+  function attendre(duree: number, partir: () => void) {
+    const compter = (reste: number) => {
+      setCompte(reste);
+      if (!reste) return partir();
+      minuteur.current = setTimeout(() => compter(reste - 1), 1000);
+    };
+    minuteur.current = setTimeout(() => compter(3), duree - 3000);
   }
 
   /** Un départ toutes les 25 s quand l'exercice en compte plusieurs. */
@@ -177,11 +186,13 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
     bip.seekTo(0).catch(() => undefined);
     bip.play();
     setTour(numero);
-    minuteur.current = numero < departs ? setTimeout(() => sonner(numero + 1), 25000) : setTimeout(arreter, apresBip);
+    if (numero < departs) attendre(25000, () => sonner(numero + 1));
+    else minuteur.current = setTimeout(arreter, apresBip);
   }
 
   function arreter() {
     clearTimeout(minuteur.current);
+    setCompte(0);
     setPhase("fin");
     enregistreur.current?.stopRecording().catch(() => {
       abandonner();
@@ -240,8 +251,8 @@ function Prise({ joueurId, exercice, fermer, envoye, son }: Props & { son: boole
         {phase === "cadrage" ? <Bouton plein libelle={t("Fermer")} onPress={fermer} /> : null}
       </View>
       {phase === "attente" || phase === "course" ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.annonce}>
-          {phase === "attente" ? t("À vos marques") : departs > 1 ? t("Départ {0} sur {1}", tour, departs) : metres.length || parcours ? t("Partez !") : mur ? t("Passe !") : reperes ? t("Tire !") : t("Jongle !")}
+        <Text accessibilityLiveRegion="assertive" style={[styles.annonce, compte ? styles.compte : null]}>
+          {compte ? compte : phase === "attente" ? t("À vos marques") : departs > 1 ? t("Départ {0} sur {1}", tour, departs) : metres.length || parcours ? t("Partez !") : mur ? t("Passe !") : reperes ? t("Tire !") : t("Jongle !")}
         </Text>
       ) : null}
       <View style={styles.bas}>
@@ -393,6 +404,7 @@ const styles = StyleSheet.create({
   haut: { position: "absolute", top: spacing.md, left: spacing.xl, right: spacing.xl, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   pastille: { color: colors.ink, fontSize: 14, fontFamily: fonts.bold, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, overflow: "hidden", backgroundColor: voile },
   annonce: { position: "absolute", top: spacing.lg, alignSelf: "center", color: colors.ink, fontFamily: fonts.display, fontSize: 52, textTransform: "uppercase" },
+  compte: { fontSize: 96 },
   bas: { position: "absolute", bottom: spacing.md, left: spacing.xl, right: spacing.xl, gap: spacing.sm, alignItems: "center" },
   boutons: { flexDirection: "row", gap: spacing.md },
   consigne: { color: colors.ink, fontFamily: fonts.text, fontSize: 15, lineHeight: 21, textAlign: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.sm, overflow: "hidden", backgroundColor: voile },

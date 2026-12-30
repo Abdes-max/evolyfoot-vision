@@ -16,6 +16,13 @@ l'outil à l'image.
 | Sprints répétés | `tutoriel-sprints` | 65 s |
 | Endurance, navette 20 m | `tutoriel-endurance` | 65 s |
 
+## Sous-titres
+
+Dans `web/public/tutoriels/<épisode>/` : `fr`, `en`, `es`, `de` en `.vtt`, à corriger à la main au besoin. Le site les ajoute à
+`tutoriel-<épisode>.mp4` ; l'application mobile lit `master.m3u8`, qui réunit la même vidéo découpée (`video.mp4`) et les sous-titres.
+La langue est celle de l'application, donc celle du navigateur ou du téléphone sans autre choix. En français, ils sont coupés au départ.
+Une vidéo refaite demande de refaire le calage et `video.mp4` (ffmpeg, `-c copy -f hls -hls_segment_type fmp4 -hls_flags single_file`).
+
 ## Consigne commune
 
 Nouvel épisode d'une série de tutoriels en français (France), 16:9, pour des éducateurs de football amateur. Reprendre à l'identique

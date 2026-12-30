@@ -87,7 +87,7 @@
   selon le résultat. L'application doit rester ouverte pendant l'envoi.
 - Français, anglais, espagnol et allemand : site, application, réponses du serveur, conseils, e-mails et page de confidentialité.
   Le texte français sert de clé (`textes.json`) ; `tests/test_langue.py` refuse un texte sans traduction. Traductions non relues par
-  des personnes dont c'est la langue. Tutoriels vidéo en français seulement.
+  des personnes dont c'est la langue. Tutoriels vidéo en français, sous-titrés en fr, en, es et de sous l'image. Avant le bip, la caméra guidée et le site affichent 3, 2, 1.
 - Notes sur 100 (`scores.py`), sur le site et dans l'application : toile de huit axes, note globale, période précédente, axe à
   travailler, courbe et saisons. Barème provisoire, voir le cadrage. La toile reste affichée, vide et expliquée, tant qu'aucun test
   ne compte. Comptent : les tests « sûrs », et les tests « à vérifier » que l'éducateur valide après avoir vu la vidéo annotée
@@ -115,7 +115,7 @@
   le parcours. Reste à comparer avec un chronométrage indépendant.
 - Conseil par l'API Claude : aucun appel réel, faute d'accès configuré.
 - CD : jamais exécutée, aucun tag publié. L'état de la CI se lit dans l'onglet Actions du dépôt.
-- Application mobile sur un vrai téléphone : cadence réelle, son du bip pendant l'enregistrement et sa portée jusqu'au
+- Application mobile sur un vrai téléphone : sous-titres des tutoriels et décompte 3, 2, 1, cadence réelle, son du bip pendant l'enregistrement et sa portée jusqu'au
   joueur (environ 16 m), position des repères, envoi, affichage des images et vidéos protégées.
 - Application web sur un vrai téléphone (iPhone, Android), en particulier l'envoi d'une vidéo à 60 images/s.
 - Tutoriel : son, synchronisation des lèvres et foulée du coureur. Seules des images ont été contrôlées.

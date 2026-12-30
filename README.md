@@ -73,7 +73,7 @@ Accès requis : `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://p
 ## Bip de départ
 
 Le bip attendu est un son pur de 3 000 Hz : `evolyvision bip bip.wav` en crée un, après une
-attente aléatoire de 3 à 6 s.
+attente aléatoire de 4 à 6 s.
 
 ## Tests
 

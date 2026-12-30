@@ -3,7 +3,7 @@ import { api } from "./api";
 import { enumere, exercice as trouver, PASSAGES } from "./exercices";
 import { useSuivi } from "./suivi";
 import { Erreur, Page, useData } from "./ui";
-import { t } from "./langue";
+import { langue, LANGUES, t } from "./langue";
 
 export function NouveauTest({ joueurId, exercice }: { joueurId: string; exercice: string }) {
   const { data: joueur, error: chargement } = useData(() => api.joueur(joueurId), joueurId);
@@ -47,7 +47,7 @@ export function Preparation({ exercice }: { exercice: string }) {
       {tutoriel && (
         <section className="carte">
           <h2>{t("Tutoriel en vidéo")}</h2>
-          <video className="tutoriel" src={`/${tutoriel}.mp4`} poster={`/${tutoriel}.jpg`} controls playsInline preload="none" />
+          <Tutoriel nom={tutoriel} />
         </section>
       )}
       <section className="carte">
@@ -69,10 +69,65 @@ export function Preparation({ exercice }: { exercice: string }) {
   );
 }
 
+/** Sous-titres sous l'image, pour ne rien cacher des schémas ; dans l'image en plein écran seulement. Ils suivent la langue de
+ * l'application, sont coupés au départ en français, et le menu du lecteur permet d'en changer. */
+function Tutoriel({ nom }: { nom: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [code, setCode] = useState<string | undefined>(langue === "fr" ? undefined : langue);
+  const [texte, setTexte] = useState("");
+  const [plein, setPlein] = useState(false);
+  useEffect(() => {
+    const lecteur = video.current!;
+    const entrer = () => setPlein(true);
+    const sortir = () => setPlein(false);
+    const suivre = () => setPlein(document.fullscreenElement === lecteur);
+    document.addEventListener("fullscreenchange", suivre);
+    lecteur.addEventListener("webkitbeginfullscreen", entrer);
+    lecteur.addEventListener("webkitendfullscreen", sortir);
+    return () => {
+      document.removeEventListener("fullscreenchange", suivre);
+      lecteur.removeEventListener("webkitbeginfullscreen", entrer);
+      lecteur.removeEventListener("webkitendfullscreen", sortir);
+    };
+  }, []);
+  useEffect(() => {
+    const pistes = video.current!.textTracks;
+    for (const piste of pistes) piste.mode = piste.language !== code ? "disabled" : plein ? "showing" : "hidden";
+    const piste = [...pistes].find(({ language }) => language === code);
+    const lire = () => setTexte([...(piste?.activeCues ?? [])].map((ligne) => (ligne as VTTCue).text).join("\n"));
+    const choisir = () => {
+      const choisie = [...pistes].find(({ mode, language }) => mode === "showing" && (plein || language !== code)) ?? [...pistes].find(({ mode }) => mode !== "disabled");
+      setCode(choisie?.language);
+      if (!plein && choisie) choisie.mode = "hidden";
+    };
+    lire();
+    piste?.addEventListener("cuechange", lire);
+    pistes.addEventListener("change", choisir);
+    return () => {
+      piste?.removeEventListener("cuechange", lire);
+      pistes.removeEventListener("change", choisir);
+    };
+  }, [code, plein]);
+  return (
+    <>
+      <video ref={video} className="tutoriel" src={`/${nom}.mp4`} poster={`/${nom}.jpg`} controls playsInline preload="none">
+        {Object.entries(LANGUES).map(([cle, libelle]) => (
+          <track key={cle} kind="subtitles" srcLang={cle} label={libelle} src={`/${nom.replace("tutoriel-", "tutoriels/")}/${cle}.vtt`} />
+        ))}
+      </video>
+      {code && <p className="sous-titre">{texte}</p>}
+      <button onClick={() => setCode(code ? undefined : langue)}>{code ? t("Masquer les sous-titres") : t("Afficher les sous-titres")}</button>
+    </>
+  );
+}
+
+/** Fin du son après l'attente : 0,3 s de bip, puis 1 s de silence (audio.py). */
+const APRES_ATTENTE_S = 1.3;
 function Bip({ departs = 1 }: { departs?: number }) {
   const [phase, setPhase] = useState<"pret" | "charge" | "joue">("pret");
   const [error, setError] = useState<string>();
   const [tour, setTour] = useState(1);
+  const [reste, setReste] = useState(Infinity); // secondes avant le bip
   const son = useRef<HTMLAudioElement>(undefined);
   const suite = useRef<number>(undefined);
   const couper = () => {
@@ -81,6 +136,14 @@ function Bip({ departs = 1 }: { departs?: number }) {
     son.current = undefined;
   };
   useEffect(() => couper, []);
+  useEffect(() => {
+    if (phase !== "joue") return setReste(Infinity);
+    const suivi = setInterval(() => {
+      const audio = son.current;
+      if (audio?.duration) setReste(audio.duration - APRES_ATTENTE_S - audio.currentTime);
+    }, 50);
+    return () => clearInterval(suivi);
+  }, [phase]);
 
   function lancer() {
     if (phase !== "pret") {
@@ -122,11 +185,11 @@ function Bip({ departs = 1 }: { departs?: number }) {
   return (
     <section className="carte">
       <h2>{t("Bip de départ")}</h2>
-      <p>{t("À lancer depuis un autre appareil, posé près du téléphone qui filme. Il sonne après 3 à 6 s.")}{departs > 1 && t(" Puis toutes les 25 s, {0} fois en tout.", departs)}</p>
+      <p>{t("À lancer depuis un autre appareil, posé près du téléphone qui filme. Il sonne après 4 à 6 s.")}{departs > 1 && t(" Puis toutes les 25 s, {0} fois en tout.", departs)}</p>
       {error && <Erreur texte={error} />}
       <button onClick={lancer}>{phase === "pret" ? t("Lancer le bip") : t("Arrêter")}</button>
-      <p className="note" role="status">
-        {phase === "joue" && (departs > 1 ? t("Départ {0} sur {1}", tour, departs) : t("À vos marques… Le joueur ne bouge plus."))}
+      <p className={reste <= 3 ? "decompte" : "note"} role="status">
+        {phase === "joue" && (reste > 0 && reste <= 3 ? Math.ceil(reste) : departs > 1 ? t("Départ {0} sur {1}", tour, departs) : reste <= 0 ? t("Partez !") : t("À vos marques… Le joueur ne bouge plus."))}
       </p>
     </section>
   );

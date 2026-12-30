@@ -33,6 +33,7 @@ p { margin: 0 0 10px; }
 ul, ol, dl { margin: 0; padding: 0; list-style: none; }
 small, .note, .sous { color: var(--discret); font-size: 15px; }
 .note { margin: 10px 0 0; }
+.decompte { margin: 10px 0 0; font-size: 64px; font-weight: 700; line-height: 1; }
 .sous { margin: 4px 0 0; font-size: 17px; }
 a { color: var(--accent); }
 .retour { display: inline-block; padding: 10px 16px 10px 0; text-decoration: none; }
@@ -344,3 +345,5 @@ a:hover, button:hover:not(:disabled) { filter: brightness(1.15); }
 .but text { fill: #1a0b2e; font: 700 14px var(--texte); text-anchor: middle; }
 .but .arrivee { fill: #7ee2a8; }
 .but .dehors { fill: #ffb86b; }
+.sous-titre { min-height: 3.9em; margin: 10px 0; line-height: 1.3; text-align: center; white-space: pre-line; }
+.tutoriel:fullscreen::cue { font-size: min(4.5vh, 4.5vw); }

@@ -1,19 +1,70 @@
+import { useEventListener } from "expo";
 import * as ImagePicker from "expo-image-picker";
 import { useVideoPlayer, type VideoPlayer, VideoView } from "expo-video";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useApi } from "../contexte";
 import { enumere, exercice as trouver, PASSAGES } from "../exercices";
 import { colors, fonts, radii } from "../theme";
 import { useSuivi } from "../suivi";
 import { Bouton, Carte, Erreur, Page, Puces, Texte, useDonnees } from "../ui";
-import { t } from "../langue";
+import { langue, t } from "../langue";
 
 export function useTutoriel(exercice: string) {
   const { url } = useApi();
   const { tutoriel } = PASSAGES[exercice];
-  return useVideoPlayer(tutoriel ? `${url}/${tutoriel}.mp4` : null);
+  // Version avec sous-titres ; la vidéo simple prend le relais si elle ne se lit pas.
+  const lecteur = useVideoPlayer(tutoriel ? `${url}/${tutoriel.replace("tutoriel-", "tutoriels/")}/master.m3u8` : null);
+  const secours = useRef(false);
+  // Le téléphone peut activer seul des sous-titres dans l'image : ils s'affichent dessous.
+  useEventListener(lecteur, "sourceLoad", () => {
+    lecteur.subtitleTrack = null;
+  });
+  useEventListener(lecteur, "statusChange", ({ status }) => {
+    if (status !== "error" || !tutoriel || secours.current) return;
+    secours.current = true;
+    lecteur.replaceAsync(`${url}/${tutoriel}.mp4`).catch(() => undefined);
+  });
+  return lecteur;
+}
+
+type Ligne = { debut: number; fin: number; texte: string };
+const secondes = (heure: string) => heure.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+/** Sous-titres au format WebVTT, écrits par nous : une heure de début, une de fin, puis une ou deux lignes. */
+const lignes = (vtt: string): Ligne[] =>
+  [...vtt.matchAll(/([\d:.]+) --> ([\d:.]+)\n([^]*?)(?:\n\n|\n?$)/g)].map(([, debut, fin, texte]) => ({ debut: secondes(debut), fin: secondes(fin), texte }));
+
+/** Sous-titres sous l'image, pour ne rien cacher des schémas ; dans l'image en plein écran seulement. Ils suivent la langue de
+ * l'application et sont coupés au départ en français. */
+function Tutoriel({ nom, lecteur }: { nom: string; lecteur: VideoPlayer }) {
+  const { url } = useApi();
+  const [affiches, setAffiches] = useState(langue !== "fr");
+  const [textes, setTextes] = useState<Ligne[]>([]);
+  const [texte, setTexte] = useState("");
+  useEffect(() => {
+    if (!affiches) return;
+    let actif = true;
+    fetch(`${url}/${nom.replace("tutoriel-", "tutoriels/")}/${langue}.vtt`)
+      .then((reponse) => (reponse.ok ? reponse.text() : ""))
+      .then((vtt) => actif && setTextes(lignes(vtt)))
+      .catch(() => undefined);
+    return () => void (actif = false);
+  }, [affiches, nom, url]);
+  useEffect(() => {
+    lecteur.timeUpdateEventInterval = 0.2;
+  }, [lecteur]);
+  useEventListener(lecteur, "timeUpdate", ({ currentTime }) => setTexte(textes.find(({ debut, fin }) => debut <= currentTime && currentTime < fin)?.texte ?? ""));
+  const integrer = (oui: boolean) => {
+    lecteur.subtitleTrack = (oui && affiches && lecteur.availableSubtitleTracks.find(({ language }) => language.startsWith(langue))) || null;
+  };
+  return (
+    <>
+      <VideoView player={lecteur} style={styles.video} contentFit="contain" nativeControls onFullscreenEnter={() => integrer(true)} onFullscreenExit={() => integrer(false)} />
+      {affiches ? <Text style={styles.sousTitre}>{texte}</Text> : null}
+      <Bouton libelle={affiches ? t("Masquer les sous-titres") : t("Afficher les sous-titres")} onPress={() => setAffiches(!affiches)} />
+    </>
+  );
 }
 
 /** Tutoriel, schéma et consignes de tournage : ici et dans le détail d'un exercice. */
@@ -23,7 +74,7 @@ export function Preparation({ exercice, tutoriel }: { exercice: string; tutoriel
     <>
       {PASSAGES[exercice].tutoriel ? (
         <Carte titre={t("Tutoriel en vidéo")}>
-          <VideoView player={tutoriel} style={styles.video} contentFit="contain" nativeControls />
+          <Tutoriel nom={PASSAGES[exercice].tutoriel!} lecteur={tutoriel} />
         </Carte>
       ) : null}
       <Carte titre={sansVideo ? t("Avant de commencer") : t("Avant de filmer")}>
@@ -410,4 +461,5 @@ function TerrainTir() {
 
 const styles = StyleSheet.create({
   video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.sm, overflow: "hidden", backgroundColor: "#000" },
+  sousTitre: { minHeight: 63, marginVertical: 10, color: colors.ink, fontFamily: fonts.text, fontSize: 16, lineHeight: 21, textAlign: "center" },
 });
