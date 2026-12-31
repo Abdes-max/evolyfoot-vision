@@ -98,7 +98,7 @@ function Importer({ importe }: { importe: () => void }) {
       <label>
         {t("Code de l'équipe")}
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={20} placeholder="ABCD-2345" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-        <small>{t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents.")}</small>
+        <small>{t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents. En retour, EvolyFoot Coach peut lire leurs notes, sans les vidéos.")}</small>
       </label>
       {error && <Erreur texte={error} />}
       <div role="status">

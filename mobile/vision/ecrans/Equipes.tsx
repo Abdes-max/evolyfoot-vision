@@ -102,7 +102,7 @@ function Importer({ importe }: { importe: () => void }) {
       <Texte>{t("Dans EvolyFoot Coach, ouvre Équipe, puis « Envoyer l'équipe vers Vision », et recopie le code ici.")}</Texte>
       <Champ
         libelle={t("Code de l'équipe")}
-        aide={t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents.")}
+        aide={t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents. En retour, EvolyFoot Coach peut lire leurs notes, sans les vidéos.")}
         autoCapitalize="characters"
         autoComplete="off"
         autoCorrect={false}
