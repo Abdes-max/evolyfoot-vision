@@ -105,11 +105,23 @@ def _circuit(tests: list[tuple[str, str, object]], category: str) -> dict | None
             "precedente": None if before is None else round(score("parcours_s", before, category))}
 
 
-def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
-    """`tests` : (date, exercice, résultat) des tests fiables seulement, du plus ancien au plus récent."""
-    rows = [(datetime.fromisoformat(date), axis, exercise, note)
+def _rows(tests: list[tuple[str, str, object]], category: str) -> list[tuple[datetime, str, str, float]]:
+    return [(datetime.fromisoformat(date), axis, exercise, note)
             for date, exercise, result in tests for axis, (_, _, sources) in AXES.items() for source, weights in sources
             if source == exercise and (note := _note(result, weights, category)) is not None]
+
+
+def measured(tests: list[tuple[str, str, object]], category: str) -> dict[str, dict]:
+    """Axes testés seulement : note actuelle et date du dernier test. Mêmes `tests` que `profile`."""
+    rows = _rows(tests, category)
+    dates = {row[1]: row[0].isoformat(timespec="milliseconds") for row in rows}  # le plus récent, en dernier, reste
+    notes = _at(rows, rows[-1][0]) if rows else {}
+    return {axis: {"note": note, "date": dates[axis]} for axis, note in notes.items() if note is not None}
+
+
+def profile(tests: list[tuple[str, str, object]], category: str) -> dict:
+    """`tests` : (date, exercice, résultat) des tests fiables seulement, du plus ancien au plus récent."""
+    rows = _rows(tests, category)
     now = _at(rows, rows[-1][0]) if rows else dict.fromkeys(AXES)
     before = _at(rows, rows[-1][0] - RECENT) if rows else dict.fromkeys(AXES)
     known = {axis: note for axis, note in now.items() if note is not None}

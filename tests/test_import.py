@@ -8,11 +8,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from evolyvision import server
+from evolyvision.sprint import SprintResult
 from evolyvision.store import Store
 
 KYLIAN = {"id": "p1", "firstName": "Kylian", "lastName": "Dupont", "position": "Attaquant", "jerseyNumber": "10",
           "preferredFoot": "Gauche"}
 SAM = {"id": "p2", "firstName": "Sam", "lastName": "", "position": None, "jerseyNumber": None, "preferredFoot": None}
+
+
+def sprint(ten: float, doubts: list[str]) -> dict:
+    return SprintResult(statut="a_verifier" if doubts else "ok", alertes=doubts, temps_10m_s=ten, temps_15m_s=2.9,
+                        vitesse_max_m_s=7, vitesse_depart_m_s=3.6, reaction_s=0.3, depart_video_s=3, bip_video_s=2.7,
+                        images_par_seconde=60, erreur_plots_m=0.01).to_dict()
 
 
 @pytest.fixture
@@ -22,7 +29,9 @@ def evolyfoot(monkeypatch):
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
-            state["codes"].append((self.path, json.loads(self.rfile.read(int(self.headers["content-length"])))["code"]))
+            body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            state["codes"].append((self.path, body["code"]))
+            state["cle"] = body["ratingsKey"]
             status, body = state["reponse"]
             self.send_response(status)
             self.end_headers()
@@ -118,3 +127,33 @@ def test_guessing_codes_is_stopped(client, evolyfoot):
     evolyfoot["reponse"] = (410, {})
     answers = [import_team(client).status_code for _ in range(15)]
     assert answers[0] == 404 and answers[-1] == 429
+
+
+def test_evolyfoot_reads_the_ratings_and_nothing_else(tmp_path, evolyfoot):
+    code, password = "code-d-installation", "un mot de passe long"
+    with TestClient(server.create_app(tmp_path, code)) as client:
+        client.post("/api/installation", json={"code": code, "email": "a@club.fr", "mot_de_passe": password})
+        team_id = import_team(client).json()["id"]
+        first, player = evolyfoot["cle"], players(client)["Kylian Dupont"]["id"]
+        import_team(client)
+        key = evolyfoot["cle"]
+        store = Store(tmp_path)
+        for test_id, ten, doubts in (("a", 1.5, ["Joueur perdu de vue."]), ("b", 1.98, [])):
+            store.add_test(test_id, player)
+            store.finish(test_id, sprint(ten, doubts), None)
+        by_hand = client.post("/api/joueurs", json={"surnom": "Zoé", "categorie": "u12"}).json()["id"]
+        client.cookies.clear()
+
+        def read(source, token=key):
+            return client.get(f"/api/partage/notes/{source}", headers={"authorization": f"Bearer {token}"})
+
+        notes = read("p1").json()["notes"]
+        assert set(notes) == {"vitesse", "acceleration"}
+        assert notes["acceleration"] == {"note": 90, "date": store.test("b")["cree_le"]}
+        assert read("p2").json() == {"notes": {}}
+        assert read(by_hand).status_code == read("inconnu").status_code == 404
+        assert read("p1", first).status_code == read("p1", "faux").status_code == 401  # clé de l'import précédent
+        assert client.get("/api/partage/notes/p1").status_code == 401
+        assert client.get("/api/joueurs", headers={"authorization": f"Bearer {key}"}).status_code == 401
+        store.delete_team(team_id)
+        assert read("p1").status_code == 401

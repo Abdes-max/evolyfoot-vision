@@ -1,6 +1,7 @@
 """Équipe partagée par EvolyFoot Coach, lue une seule fois avec le code que l'éducateur y a créé.
 
-Aucun accès permanent : le code sert une fois, puis Vision ne peut plus rien lire.
+Aucun accès permanent : le code sert une fois, puis Vision ne peut plus rien lire. En échange, Vision donne une clé qui permet
+à EvolyFoot de lire les notes des joueurs de cette équipe, et rien d'autre. Supprimer l'équipe dans Vision l'annule.
 EVOLYFOOT_URL change l'adresse du serveur EvolyFoot, pour les essais.
 """
 
@@ -42,9 +43,10 @@ class Unreachable(Exception):
     """EvolyFoot ne répond pas, ou pas comme prévu."""
 
 
-def fetch_team(code: str) -> SharedTeam:
+def fetch_team(code: str, ratings_key: str) -> SharedTeam:
     request = urllib.request.Request(os.environ.get("EVOLYFOOT_URL", "https://evolyfoot.com") + "/api/team/shared",
-                                     json.dumps({"code": code}).encode(), {"Content-Type": "application/json"})
+                                     json.dumps({"code": code, "ratingsKey": ratings_key}).encode(),
+                                     {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=15) as answer:
             return SharedTeam.model_validate_json(answer.read(MAX_BYTES))

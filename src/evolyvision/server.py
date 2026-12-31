@@ -9,6 +9,7 @@ import hmac
 import io
 import logging
 import random
+import secrets
 import shutil
 import uuid
 import wave
@@ -53,7 +54,7 @@ from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
 from .mailer import Mailer
 from .render import write_annotated
-from .scores import profile
+from .scores import measured, profile
 from .sprint import ConesNotFound
 from .store import Store
 from .video import VideoError, read_frames
@@ -305,6 +306,9 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     def known_player(player_id: str, coach: dict) -> dict:
         player = store.player(player_id)
         return player if player and player["educateur_id"] == coach["id"] else _refuse(404, "Joueur introuvable.")
+
+    def sure_tests(player_id: str) -> list[tuple]:
+        return [(test["cree_le"], test["exercice"], read_result(test)) for test in store.tests(player_id) if _reliable(test)]
 
     def known_test(test_id: str, coach: dict) -> dict:
         test = store.test(test_id)
@@ -668,7 +672,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         if imports.blocked(key):
             _refuse(429, "Trop d'essais. Réessaie dans 15 minutes.")
         try:
-            team = fetch_team(body.code)
+            team = fetch_team(body.code, ratings_key := secrets.token_urlsafe(32))
         except UnknownCode:
             imports.failed(key)
             _refuse(404, "Code inconnu, déjà utilisé ou expiré. Crées-en un autre dans EvolyFoot Coach.")
@@ -678,7 +682,22 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
                     "surnom": f"{player.firstName} {player.lastName}".strip(), "poste": player.position or "",
                     "numero": player.jerseyNumber or "", "pied": player.preferredFoot or ""} for player in team.players]
         shared = {"source": team.id, "nom": team.name, "categorie": CATEGORY[team.ageGroup]}
-        return store.import_team(coach["id"], shared, players)
+        done = store.import_team(coach["id"], shared, players)
+        if store.coach(coach["id"]):  # usage local, sans compte : rien à partager
+            store.allow_reading(token_hash(ratings_key), coach["id"], team.id)
+        return done
+
+    @app.get("/api/partage/notes/{source}")
+    def shared_notes(source: str, request: Request):
+        """Lu par le serveur d'EvolyFoot Coach, sans session : la clé donnée à l'import fait foi."""
+        scheme, _, key = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not store.may_read(token_hash(key)):
+            _refuse(401, "Connexion nécessaire.")
+        player = store.shared_player(token_hash(key), source)
+        if not player:
+            _refuse(404, "Joueur introuvable.")
+        notes = measured(sure_tests(player["id"]), player["categorie"])
+        return JSONResponse({"notes": notes}, headers={"Cache-Control": "no-store"})
 
     @app.put("/api/equipes/{team_id}")
     def change_team(team_id: str, team: Team, coach: Coach):
@@ -695,8 +714,7 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
     @app.get("/api/joueurs/{player_id}")
     def get_player(player_id: str, coach: Coach, language: Language):
         player, tests = known_player(player_id, coach), store.tests(player_id)
-        sure = [(test["cree_le"], test["exercice"], read_result(test)) for test in tests if _reliable(test)]
-        scores = profile(sure, player["categorie"])
+        scores = profile(sure_tests(player_id), player["categorie"])
         for axis in scores["axes"]:
             axis["libelle"] = translate(axis["libelle"], language)
         if priority := scores["priorite"]:
