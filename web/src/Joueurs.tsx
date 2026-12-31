@@ -1,3 +1,4 @@
+import { identite } from "./equipe";
 import { type FormEvent, useState } from "react";
 import { api, CATEGORIES, type Categorie, type Equipe, type TestResume } from "./api";
 import { Categories, ChoixEquipe, useGroupe } from "./Equipes";
@@ -110,7 +111,7 @@ export function PageJoueur({ id, onglet }: { id: string; onglet: string }) {
   const { profil, tests } = joueur;
   const suivis = EXERCICES.map(({ id }) => tests.filter((test) => test.fiable && test.exercice === id)).filter((faits) => faits.length > 1);
   return (
-    <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour="#/joueurs">
+    <Page titre={joueur.surnom} sous={identite(joueur)} retour="#/joueurs">
       <a className="bouton principal" href={`#/joueur/${id}/filmer`}>
         {t("Filmer un test")}
       </a>

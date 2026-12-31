@@ -1,5 +1,6 @@
+import { identite } from "../equipe";
 import { StyleSheet, Text, View } from "react-native";
-import { CATEGORIES, type TestResume } from "../api";
+import { type TestResume } from "../api";
 import { useApi } from "../contexte";
 import { EXERCICES, exercice } from "../exercices";
 import { colors, fonts } from "../theme";
@@ -17,7 +18,7 @@ export function EcranJoueur(props: { id: string; onglet?: string; changerOnglet:
   const { profil, tests } = joueur;
   const suivis = EXERCICES.map(({ id }) => tests.filter((test) => test.fiable && test.exercice === id)).filter((faits) => faits.length > 1);
   return (
-    <Page titre={joueur.surnom} sous={CATEGORIES[joueur.categorie]} retour recharger={recharger}>
+    <Page titre={joueur.surnom} sous={identite(joueur)} retour recharger={recharger}>
       {erreur ? <Erreur texte={erreur} reessayer={recharger} /> : null}
       <Bouton genre="principal" libelle={t("Filmer un test")} onPress={props.filmer} />
       <View accessibilityRole="tablist" style={styles.onglets}>

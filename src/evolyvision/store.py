@@ -33,9 +33,12 @@ CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)
 ADDED = (("joueurs", "educateur_id", "TEXT NOT NULL DEFAULT ''"), ("tests", "exercice", "TEXT NOT NULL DEFAULT 'sprint'"),
          ("tests", "valide", "INTEGER NOT NULL DEFAULT 0"),
          ("joueurs", "equipe_id", "TEXT NOT NULL DEFAULT ''"), ("educateurs", "inscrit", "INTEGER NOT NULL DEFAULT 0"),
-         ("educateurs", "confirme", "INTEGER NOT NULL DEFAULT 0"), ("sessions", "rester", "INTEGER NOT NULL DEFAULT 1"))
+         ("educateurs", "confirme", "INTEGER NOT NULL DEFAULT 0"), ("sessions", "rester", "INTEGER NOT NULL DEFAULT 1"),
+         *(("joueurs", column, "TEXT NOT NULL DEFAULT ''") for column in ("prenom", "nom", "poste", "numero", "pied", "source")),
+         ("equipes", "source", "TEXT NOT NULL DEFAULT ''"))
 # educateur_id vide : joueur créé sans compte (usage local, ou avant les comptes).
 # equipe_id vide : joueur sans équipe. inscrit : compte créé par l'éducateur lui-même, avec le code d'invitation.
+# prenom à pied : seulement pour un joueur importé. source : identifiant EvolyFoot, qui évite les doublons d'un import à l'autre.
 # Étapes d'un test : « plots » (à pointer), « analyse », « termine », « echec ».
 
 
@@ -91,11 +94,51 @@ class Store:
     def save_team(self, team_id: str, coach_id: str, name: str, category: str, player_ids: list[str]) -> None:
         """Crée ou remplace l'équipe. `player_ids` : tout son effectif ; les joueurs d'un autre éducateur sont ignorés."""
         with closing(self._open()) as db, db:
-            db.execute("INSERT INTO equipes VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE "
-                       "SET nom = excluded.nom, categorie = excluded.categorie", (team_id, coach_id, name, category, _now()))
+            db.execute("INSERT INTO equipes (id, educateur_id, nom, categorie, cree_le) VALUES (?, ?, ?, ?, ?) "
+                       "ON CONFLICT (id) DO UPDATE SET nom = excluded.nom, categorie = excluded.categorie",
+                       (team_id, coach_id, name, category, _now()))
             db.execute("UPDATE joueurs SET equipe_id = '' WHERE equipe_id = ?", (team_id,))
             db.executemany("UPDATE joueurs SET equipe_id = ? WHERE id = ? AND educateur_id = ?",
                            [(team_id, player_id, coach_id) for player_id in player_ids])
+
+    def import_team(self, coach_id: str, team: dict, players: list[dict]) -> dict:
+        """Équipe et joueurs venus d'EvolyFoot. Un nouvel import met à jour, sans jamais effacer un joueur ni ses tests.
+
+        Un joueur déjà créé à la main est repris, avec ses tests, si un seul porte ce prénom ou ce nom complet.
+        """
+        with closing(self._open()) as db, db:
+            def one(query: str, *values) -> str | None:
+                rows = db.execute(query, values).fetchall()
+                return rows[0]["id"] if len(rows) == 1 else None
+
+            team_id = one("SELECT id FROM equipes WHERE educateur_id = ? AND source = ?", coach_id, team["source"])
+            if not team_id:
+                rows = db.execute("SELECT id, nom FROM equipes WHERE educateur_id = ? AND source = ''", (coach_id,))
+                same = [row["id"] for row in rows if row["nom"].casefold() == team["nom"].casefold()]
+                team_id = same[0] if len(same) == 1 else uuid.uuid4().hex
+            db.execute("INSERT INTO equipes (id, educateur_id, nom, categorie, cree_le, source) VALUES (?, ?, ?, ?, ?, ?) "
+                       "ON CONFLICT (id) DO UPDATE SET nom = excluded.nom, categorie = excluded.categorie, "
+                       "source = excluded.source", (team_id, coach_id, team["nom"], team["categorie"], _now(), team["source"]))
+            manual: dict[str, list[str]] = {}
+            for row in db.execute("SELECT id, surnom FROM joueurs WHERE educateur_id = ? AND source = ''", (coach_id,)):
+                manual.setdefault(row["surnom"].casefold(), []).append(row["id"])
+            first_names = [player["prenom"].casefold() for player in players]
+            full_names = [player["surnom"].casefold() for player in players]
+            added = 0
+            for player in players:
+                known = one("SELECT id FROM joueurs WHERE educateur_id = ? AND source = ?", coach_id, player["source"])
+                for name, others in ((player["surnom"], full_names), (player["prenom"], first_names)):
+                    same = manual.get(name.casefold(), [])
+                    if not known and len(same) == 1 and others.count(name.casefold()) == 1:
+                        known = same.pop()
+                if not known:
+                    added += 1
+                values = player | {"id": known or uuid.uuid4().hex, "categorie": team["categorie"], "cree_le": _now(),
+                                   "educateur_id": coach_id, "equipe_id": team_id}
+                changes = ", ".join(f"{key} = excluded.{key}" for key in values if key not in ("id", "cree_le", "educateur_id"))
+                db.execute(f"INSERT INTO joueurs ({', '.join(values)}) VALUES ({', '.join('?' * len(values))}) "
+                           f"ON CONFLICT (id) DO UPDATE SET {changes}", tuple(values.values()))
+        return {"id": team_id, "ajoutes": added, "mis_a_jour": len(players) - added}
 
     def delete_team(self, team_id: str) -> None:
         """Ses joueurs restent, sans équipe."""

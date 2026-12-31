@@ -148,8 +148,9 @@ s'affichent à côté, dans un type d'enregistrement distinct.
 - **Application (première version)** : pages web React pour téléphone, API FastAPI et base SQLite, sur
   une seule machine. Sprint et aller-retour avec ballon. Un compte par éducateur, qui ne voit que ses joueurs.
 - **Machine** : le VPS (4 cœurs, sans GPU) sert aux essais ; temps de calcul à mesurer.
-- **Application hôte (EvolyFoot ou autre)** : échange par API avec un identifiant opaque. Le service d'analyse ne reçoit
-  ni nom, ni photo, ni date de naissance.
+- **Application hôte (EvolyFoot ou autre)** : échange par API avec un identifiant opaque. L'éducateur peut importer son
+  équipe d'EvolyFoot Coach avec un code à usage unique : prénom, nom, poste, numéro et pied fort, à sa demande. Jamais
+  de photo, de date de naissance ni de contact.
 
 ## Conseil au coach
 

@@ -4,8 +4,10 @@ export const CATEGORIES: Record<Categorie, string> = { u8: "U8-U9", u10: "U10-U1
 
 export type Etape = "plots" | "analyse" | "termine" | "echec";
 /** `equipe_id` vide : sans équipe. */
-export type Joueur = { id: string; surnom: string; categorie: Categorie; equipe_id: string };
+export type Joueur = { id: string; surnom: string; categorie: Categorie; equipe_id: string; poste?: string; numero?: string; pied?: string };
 export type Equipe = { id: string; nom: string; categorie: Categorie };
+/** Bilan d'un import : `id` est celui de l'équipe dans Vision. */
+export type Import = { id: string; ajoutes: number; mis_a_jour: number };
 /** `joueurs` : identifiants de tout l'effectif. */
 export type SaisieEquipe = { nom: string; categorie: Categorie; joueurs: string[] };
 /** « sur » : rien n'a gêné la lecture de la vidéo. */
@@ -150,6 +152,7 @@ export const api = {
   ajouterJoueur: (surnom: string, categorie: Categorie, equipe_id: string) => call<Joueur>("/joueurs", "POST", { surnom, categorie, equipe_id }),
   equipes: () => call<Equipe[]>("/equipes"),
   garderEquipe: (id: string | null, equipe: SaisieEquipe) => call<Equipe>(id ? `/equipes/${id}` : "/equipes", id ? "PUT" : "POST", equipe),
+  importerEquipe: (code: string) => call<Import>("/equipes/import", "POST", { code }),
   endurance: (seance: string, resultats: { joueur_id: string; navettes: number }[]) => call<string[]>("/endurance", "POST", { seance, resultats }),
   supprimerEquipe: (id: string) => call<void>(`/equipes/${id}`, "DELETE"),
   supprimerJoueur: (id: string) => call<void>(`/joueurs/${id}`, "DELETE"),

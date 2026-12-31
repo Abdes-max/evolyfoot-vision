@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { CATEGORIES, type Categorie, type Equipe, type JoueurListe } from "../api";
+import { CATEGORIES, type Categorie, type Equipe, type Import, type JoueurListe } from "../api";
 import { useApi } from "../contexte";
 import { choisirEquipe, useEffectif } from "../equipe";
 import { colors, fonts } from "../theme";
-import { Bouton, Carte, Champ, Chargement, Erreur, Ligne, Liste, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
+import { Bouton, Carte, Champ, Chargement, Erreur, Gras, Ligne, Liste, Page, Supprimer, Texte, texteErreur, useDonnees } from "../ui";
 import { pl, t } from "../langue";
 
 /** Joueurs et équipes, avec le choix d'équipe commun à tous les écrans. */
@@ -71,7 +71,57 @@ export function EcranEquipes({ ouvrir }: { ouvrir: (id: string) => void }) {
         </Liste>
       ) : null}
       {equipes ? <Bouton genre="principal" libelle={t("Créer une équipe")} onPress={() => ouvrir("nouvelle")} /> : null}
+      {equipes ? <Importer importe={recharger} /> : null}
     </Page>
+  );
+}
+
+function Importer({ importe }: { importe: () => void }) {
+  const api = useApi();
+  const [code, setCode] = useState("");
+  const [bilan, setBilan] = useState<Import>();
+  const [erreur, setErreur] = useState<string>();
+  const [occupe, setOccupe] = useState(false);
+  async function importer() {
+    setOccupe(true);
+    setErreur(undefined);
+    setBilan(undefined);
+    try {
+      const fait = await api.importerEquipe(code);
+      choisirEquipe(fait.id);
+      setBilan(fait);
+      setCode("");
+      importe();
+    } catch (raison) {
+      setErreur(texteErreur(raison));
+    }
+    setOccupe(false);
+  }
+  return (
+    <Carte espace={16} titre={t("Importer depuis EvolyFoot Coach")}>
+      <Texte>{t("Dans EvolyFoot Coach, ouvre Équipe, puis « Envoyer l'équipe vers Vision », et recopie le code ici.")}</Texte>
+      <Champ
+        libelle={t("Code de l'équipe")}
+        aide={t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents.")}
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect={false}
+        maxLength={20}
+        onChangeText={setCode}
+        placeholder="ABCD-2345"
+        value={code}
+      />
+      {erreur ? <Erreur texte={erreur} /> : null}
+      <View accessibilityLiveRegion="polite">
+        {bilan ? (
+          <Texte>
+            <Gras>{t("Équipe importée.")}</Gras> {pl(bilan.ajoutes, "{0} joueur ajouté", "{0} joueurs ajoutés")}
+            {bilan.mis_a_jour > 0 && `, ${t("{0} mis à jour", bilan.mis_a_jour)}`}.
+          </Texte>
+        ) : null}
+      </View>
+      <Bouton libelle={t("Importer l'équipe")} occupe={occupe} disabled={!code.trim()} onPress={importer} />
+    </Carte>
   );
 }
 

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { api, CATEGORIES, type Categorie, type Equipe, type JoueurListe } from "./api";
+import { api, CATEGORIES, type Categorie, type Equipe, type Import, type JoueurListe } from "./api";
 import { choisirEquipe, useEffectif } from "./equipe";
 import { Erreur, Page, Supprimer, texteErreur, useData } from "./ui";
 import { pl, t } from "./langue";
@@ -65,7 +65,52 @@ export function Equipes() {
           {t("Créer une équipe")}
         </a>
       )}
+      {equipes && <Importer importe={reload} />}
     </Page>
+  );
+}
+
+function Importer({ importe }: { importe: () => void }) {
+  const [code, setCode] = useState("");
+  const [bilan, setBilan] = useState<Import>();
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    setBilan(undefined);
+    try {
+      const fait = await api.importerEquipe(code);
+      choisirEquipe(fait.id);
+      setBilan(fait);
+      setCode("");
+      importe();
+    } catch (reason) {
+      setError(texteErreur(reason));
+    }
+    setBusy(false);
+  }
+  return (
+    <form className="carte" onSubmit={submit}>
+      <h2>{t("Importer depuis EvolyFoot Coach")}</h2>
+      <p>{t("Dans EvolyFoot Coach, ouvre Équipe, puis « Envoyer l'équipe vers Vision », et recopie le code ici.")}</p>
+      <label>
+        {t("Code de l'équipe")}
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={20} placeholder="ABCD-2345" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <small>{t("Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents.")}</small>
+      </label>
+      {error && <Erreur texte={error} />}
+      <div role="status">
+        {bilan && (
+          <p>
+            <strong>{t("Équipe importée.")}</strong> {pl(bilan.ajoutes, "{0} joueur ajouté", "{0} joueurs ajoutés")}
+            {bilan.mis_a_jour > 0 && `, ${t("{0} mis à jour", bilan.mis_a_jour)}`}.
+          </p>
+        )}
+      </div>
+      <button disabled={busy || !code.trim()}>{t("Importer l'équipe")}</button>
+    </form>
   );
 }
 

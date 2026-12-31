@@ -572,5 +572,22 @@
   "Chaque sprint est chronométré. Compte {0}.": ["Each sprint is being timed. Allow {0}.", "Se cronometra cada sprint. Calcula {0}.", "Jeder Sprint wird gestoppt. Rechne mit {0}."],
   "3 à 5 minutes": ["3 to 5 minutes", "de 3 a 5 minutos", "3 bis 5 Minuten"],
   "Départ {0} sur {1}": ["Start {0} of {1}", "Salida {0} de {1}", "Start {0} von {1}"],
-  " Puis toutes les 25 s, {0} fois en tout.": [" Then every 25 s, {0} times in all.", " Luego cada 25 s, {0} veces en total.", " Danach alle 25 s, insgesamt {0} Mal."]
+  " Puis toutes les 25 s, {0} fois en tout.": [" Then every 25 s, {0} times in all.", " Luego cada 25 s, {0} veces en total.", " Danach alle 25 s, insgesamt {0} Mal."],
+  "Importer depuis EvolyFoot Coach": ["Import from EvolyFoot Coach", "Importar desde EvolyFoot Coach", "Aus EvolyFoot Coach importieren"],
+  "Dans EvolyFoot Coach, ouvre Équipe, puis « Envoyer l'équipe vers Vision », et recopie le code ici.": ["In EvolyFoot Coach, open Équipe (team), then “Envoyer l'équipe vers Vision”, and copy the code here.", "En EvolyFoot Coach, abre Équipe (equipo) y luego «Envoyer l'équipe vers Vision», y copia el código aquí.", "Öffne in EvolyFoot Coach „Équipe“ (Team), dann „Envoyer l'équipe vers Vision“, und gib den Code hier ein."],
+  "Prénom, nom, poste, numéro et pied fort de tes joueurs sont enregistrés dans Vision. Pour un enfant, il faut l'accord des parents.": ["Your players' first name, surname, position, number and strong foot are saved in Vision. For a child, you need the parents' consent.", "El nombre, apellido, posición, número y pie bueno de tus jugadores se guardan en Vision. Para un menor, hace falta el permiso de los padres.", "Vorname, Nachname, Position, Nummer und starker Fuß deiner Spieler werden in Vision gespeichert. Bei Kindern ist die Zustimmung der Eltern nötig."],
+  "Code de l'équipe": ["Team code", "Código del equipo", "Team-Code"],
+  "Importer l'équipe": ["Import the team", "Importar el equipo", "Team importieren"],
+  "Équipe importée.": ["Team imported.", "Equipo importado.", "Team importiert."],
+  "{0} joueur ajouté": ["{0} player added", "{0} jugador añadido", "{0} Spieler hinzugefügt"],
+  "{0} joueurs ajoutés": ["{0} players added", "{0} jugadores añadidos", "{0} Spieler hinzugefügt"],
+  "{0} mis à jour": ["{0} updated", "{0} actualizado", "{0} aktualisiert"],
+  "Gardien": ["Goalkeeper", "Portero", "Torwart"],
+  "Défenseur": ["Defender", "Defensa", "Verteidiger"],
+  "Milieu": ["Midfielder", "Centrocampista", "Mittelfeldspieler"],
+  "Attaquant": ["Forward", "Delantero", "Stürmer"],
+  "Pied droit": ["Right foot", "Pie derecho", "Rechter Fuß"],
+  "Pied gauche": ["Left foot", "Pie izquierdo", "Linker Fuß"],
+  "Deux pieds": ["Both feet", "Ambos pies", "Beidfüßig"],
+  "N° {0}": ["No. {0}", "N.º {0}", "Nr. {0}"]
 }

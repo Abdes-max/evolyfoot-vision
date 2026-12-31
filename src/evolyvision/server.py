@@ -47,6 +47,7 @@ from .auth import (
 )
 from .backup import LATE_DAYS, is_due, last_backup, make_backup, prune
 from .endurance import MOST, rate_endurance
+from .evolyfoot import CATEGORY, UnknownCode, Unreachable, fetch_team
 from .exercises import BY_CATEGORY, CONE_COUNTS, EXERCISES, FILMED, read_result
 from .jobs import MEASURE, RENDER, Jobs
 from .langue import chosen, translate, translate_advice
@@ -105,6 +106,10 @@ class Team(BaseModel):
     nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
     categorie: Literal[tuple(CATEGORIES)]
     joueurs: Annotated[list[Annotated[str, StringConstraints(max_length=32)]], Field(max_length=200)] = []
+
+
+class TeamCode(BaseModel):
+    code: Annotated[str, StringConstraints(max_length=20)]
 
 
 class Shuttles(BaseModel):
@@ -238,6 +243,7 @@ def _measures(test: dict, history: list[dict]) -> list[dict]:
 
 def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | None = None) -> FastAPI:
     store = Store(folder)
+    imports = Attempts()
     store.purge_abandoned()
     store.purge_unrendered()
     store.purge_orphans()
@@ -654,6 +660,25 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         team_id = uuid.uuid4().hex
         store.save_team(team_id, coach["id"], team.nom, team.categorie, team.joueurs)
         return known_team(team_id, coach)
+
+    @app.post("/api/equipes/import", status_code=201)
+    def import_team(body: TeamCode, coach: Coach):
+        may_record(coach)
+        key = ("import", coach["id"])
+        if imports.blocked(key):
+            _refuse(429, "Trop d'essais. Réessaie dans 15 minutes.")
+        try:
+            team = fetch_team(body.code)
+        except UnknownCode:
+            imports.failed(key)
+            _refuse(404, "Code inconnu, déjà utilisé ou expiré. Crées-en un autre dans EvolyFoot Coach.")
+        except Unreachable:
+            _refuse(502, "EvolyFoot ne répond pas. Réessaie dans quelques minutes.")
+        players = [{"source": player.id, "prenom": player.firstName, "nom": player.lastName,
+                    "surnom": f"{player.firstName} {player.lastName}".strip(), "poste": player.position or "",
+                    "numero": player.jerseyNumber or "", "pied": player.preferredFoot or ""} for player in team.players]
+        shared = {"source": team.id, "nom": team.name, "categorie": CATEGORY[team.ageGroup]}
+        return store.import_team(coach["id"], shared, players)
 
     @app.put("/api/equipes/{team_id}")
     def change_team(team_id: str, team: Team, coach: Coach):
