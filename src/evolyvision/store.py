@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS liens (
     usage TEXT NOT NULL, cree_le TEXT NOT NULL, expire_le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS equipes (
     id TEXT PRIMARY KEY, educateur_id TEXT NOT NULL, nom TEXT NOT NULL, categorie TEXT NOT NULL, cree_le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS acces (
+    empreinte TEXT PRIMARY KEY, educateur_id TEXT NOT NULL REFERENCES educateurs(id) ON DELETE CASCADE,
+    source TEXT NOT NULL, cree_le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 """
 # Colonnes ajoutées après la première mise en ligne : table, colonne, définition.
@@ -39,6 +42,7 @@ ADDED = (("joueurs", "educateur_id", "TEXT NOT NULL DEFAULT ''"), ("tests", "exe
 # educateur_id vide : joueur créé sans compte (usage local, ou avant les comptes).
 # equipe_id vide : joueur sans équipe. inscrit : compte créé par l'éducateur lui-même, avec le code d'invitation.
 # prenom à pied : seulement pour un joueur importé. source : identifiant EvolyFoot, qui évite les doublons d'un import à l'autre.
+# acces : clé donnée à EvolyFoot Coach pour lire les notes de l'équipe « source », gardée hachée.
 # Étapes d'un test : « plots » (à pointer), « analyse », « termine », « echec ».
 
 
@@ -140,9 +144,26 @@ class Store:
                            f"ON CONFLICT (id) DO UPDATE SET {changes}", tuple(values.values()))
         return {"id": team_id, "ajoutes": added, "mis_a_jour": len(players) - added}
 
-    def delete_team(self, team_id: str) -> None:
-        """Ses joueurs restent, sans équipe."""
+    def allow_reading(self, token_hash: str, coach_id: str, source: str) -> None:
+        """EvolyFoot Coach peut lire les notes de cette équipe. Remplace la clé d'un import précédent."""
         with closing(self._open()) as db, db:
+            db.execute("DELETE FROM acces WHERE educateur_id = ? AND source = ?", (coach_id, source))
+            db.execute("INSERT INTO acces VALUES (?, ?, ?, ?)", (token_hash, coach_id, source, _now()))
+
+    def shared_player(self, token_hash: str, source: str) -> dict | None:
+        """Joueur d'une équipe dont cette clé ouvre les notes, par son identifiant EvolyFoot."""
+        return next(iter(self._read(
+            "SELECT j.* FROM acces a JOIN equipes e ON e.educateur_id = a.educateur_id AND e.source = a.source "
+            "JOIN joueurs j ON j.equipe_id = e.id WHERE a.empreinte = ? AND j.source = ?", token_hash, source)), None)
+
+    def may_read(self, token_hash: str) -> bool:
+        return bool(self._read("SELECT 1 FROM acces WHERE empreinte = ?", token_hash))
+
+    def delete_team(self, team_id: str) -> None:
+        """Ses joueurs restent, sans équipe. EvolyFoot Coach ne peut plus lire leurs notes."""
+        with closing(self._open()) as db, db:
+            db.execute("DELETE FROM acces WHERE (educateur_id, source) IN "
+                       "(SELECT educateur_id, source FROM equipes WHERE id = ?)", (team_id,))
             db.execute("UPDATE joueurs SET equipe_id = '' WHERE equipe_id = ?", (team_id,))
             db.execute("DELETE FROM equipes WHERE id = ?", (team_id,))
 

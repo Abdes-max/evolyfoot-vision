@@ -23,6 +23,7 @@ CONFIRMATION, RESET = "confirmation", "mot_de_passe"
 LINK_HOURS, LINKS_PER_HOUR = {CONFIRMATION: 48, RESET: 1}, 3
 OPEN_PATHS = {"/api/session", "/api/installation", "/api/connexion", "/api/inscription", "/api/sante",
               "/api/mot-de-passe-oublie", "/api/nouveau-mot-de-passe", "/api/confirmation"}
+SHARED_PATH = "/api/partage/"  # clé d'EvolyFoot Coach, vérifiée par la route elle-même
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -129,7 +130,7 @@ class Guard:
         if path.startswith("/api"):
             token = self._token(scope)
             coach = await run_in_threadpool(self.store.session_coach, token_hash(token)) if token else None
-            if coach is None and path not in OPEN_PATHS:
+            if coach is None and path not in OPEN_PATHS and not path.startswith(SHARED_PATH):
                 refusal = translate("Connexion nécessaire.", chosen(Headers(scope=scope).get("accept-language")))
                 await JSONResponse({"detail": refusal}, 401)(scope, receive, send_with_headers)
                 return
