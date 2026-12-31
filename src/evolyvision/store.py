@@ -159,8 +159,12 @@ class Store:
     def may_read(self, token_hash: str) -> bool:
         return bool(self._read("SELECT 1 FROM acces WHERE empreinte = ?", token_hash))
 
-    def delete_team(self, team_id: str) -> None:
-        """Ses joueurs restent, sans équipe. EvolyFoot Coach ne peut plus lire leurs notes."""
+    def delete_team(self, team_id: str, with_players: bool = False) -> None:
+        """Ses joueurs restent, sans équipe, sauf `with_players` : eux, leurs tests et leurs vidéos sont effacés.
+        EvolyFoot Coach ne peut plus lire leurs notes."""
+        if with_players:
+            for player in self._read("SELECT id FROM joueurs WHERE equipe_id = ?", team_id):
+                self.delete_player(player["id"])
         with closing(self._open()) as db, db:
             db.execute("DELETE FROM acces WHERE (educateur_id, source) IN "
                        "(SELECT educateur_id, source FROM equipes WHERE id = ?)", (team_id,))

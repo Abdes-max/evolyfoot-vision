@@ -100,8 +100,9 @@ input:not([type]), input[type="password"], input[type="email"] { width: 100%; mi
   background: var(--fond); color: inherit; font: inherit; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
 legend { font-weight: 600; padding: 0; }
-.choix { display: flex; align-items: center; min-height: 44px; font-weight: 400; }
-.choix input { width: 20px; height: 20px; accent-color: var(--accent); }
+.choix { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 400; }
+.choix input { flex: none; width: 20px; margin: 0; height: 20px; accent-color: var(--accent); }
+.erreur .choix { margin-bottom: 9px; }
 
 .consignes { list-style: disc; padding-left: 20px; display: grid; gap: 8px; }
 .terrain { display: block; width: 100%; max-width: 330px; margin: 0 auto 14px; }

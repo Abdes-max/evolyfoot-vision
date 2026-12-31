@@ -117,6 +117,8 @@ function Importer({ importe }: { importe: () => void }) {
 export function PageEquipe({ id }: { id: string }) {
   const { tous, equipes, error, reload } = useGroupe();
   const equipe = equipes?.find((une) => une.id === id);
+  const [avecJoueurs, setAvecJoueurs] = useState(false);
+  const effectif = tous?.filter((joueur) => joueur.equipe_id === id).length ?? 0;
   const titre = id === "nouvelle" ? t("Nouvelle équipe") : (equipe?.nom ?? t("Équipe"));
   return (
     <Page titre={titre} retour="#/equipes">
@@ -126,12 +128,23 @@ export function PageEquipe({ id }: { id: string }) {
       {equipe && (
         <Supprimer
           libelle={t("Supprimer cette équipe")}
-          confirmation={t("Supprimer l'équipe {0} ? Ses joueurs et leurs tests sont gardés.", equipe.nom)}
+          confirmation={
+            avecJoueurs
+              ? t("Supprimer l'équipe {0}, ses joueurs, leurs tests et leurs vidéos ? C'est définitif.", equipe.nom)
+              : t("Supprimer l'équipe {0} ? Ses joueurs et leurs tests sont gardés.", equipe.nom)
+          }
           action={async () => {
-            await api.supprimerEquipe(id);
+            await api.supprimerEquipe(id, avecJoueurs);
             location.hash = "#/equipes";
           }}
-        />
+        >
+          {effectif > 0 && (
+            <label className="choix">
+              <input type="checkbox" checked={avecJoueurs} onChange={(e) => setAvecJoueurs(e.target.checked)} />
+              {pl(effectif, "Supprimer aussi son joueur", "Supprimer aussi ses {0} joueurs")}
+            </label>
+          )}
+        </Supprimer>
       )}
     </Page>
   );

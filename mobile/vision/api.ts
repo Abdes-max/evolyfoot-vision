@@ -158,7 +158,7 @@ export function creerApi(url: string, jeton: string | null, surDeconnexion: () =
     garderEquipe: (id: string | null, equipe: SaisieEquipe) => appel<Equipe>(id ? `/equipes/${id}` : "/equipes", id ? "PUT" : "POST", equipe),
     importerEquipe: (code: string) => appel<Import>("/equipes/import", "POST", { code }),
     endurance: (seance: string, resultats: { joueur_id: string; navettes: number }[]) => appel<string[]>("/endurance", "POST", { seance, resultats }),
-    supprimerEquipe: (id: string) => appel<void>(`/equipes/${id}`, "DELETE"),
+    supprimerEquipe: (id: string, joueurs: boolean) => appel<void>(`/equipes/${id}?joueurs=${joueurs}`, "DELETE"),
     supprimerJoueur: (id: string) => appel<void>(`/joueurs/${id}`, "DELETE"),
     /** Tests en cours d'analyse. */
     analyses: () => appel<string[]>("/analyses"),

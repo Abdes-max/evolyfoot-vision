@@ -144,6 +144,21 @@ def test_deleting_a_player_removes_every_file(client, player, tmp_path):
     assert client.get("/api/joueurs").json() == []
 
 
+def test_deleting_a_team_can_also_delete_its_players(client, player, tmp_path):
+    outside = client.post("/api/joueurs", json={"surnom": "Hors équipe", "categorie": "u10"}).json()["id"]
+    finished(tmp_path / "donnees", player["id"], "a")
+    place = tmp_path / "donnees" / "tests" / "a"
+    place.mkdir(parents=True)
+    team = {"nom": "U10 A", "categorie": "u10", "joueurs": [player["id"]]}
+    kept = client.post("/api/equipes", json=team).json()["id"]
+    assert client.delete(f"/api/equipes/{kept}").status_code == 204
+    assert len(client.get("/api/joueurs").json()) == 2 and place.exists()
+    gone = client.post("/api/equipes", json=team).json()["id"]
+    assert client.delete(f"/api/equipes/{gone}?joueurs=true").status_code == 204
+    assert [one["id"] for one in client.get("/api/joueurs").json()] == [outside]
+    assert not place.exists() and client.get("/api/equipes").json() == []
+
+
 def test_abandoned_videos_are_purged_and_interrupted_analysis_is_reported(tmp_path):
     store = Store(tmp_path)
     player_id = store.add_player("Sam", "u10")["id"]

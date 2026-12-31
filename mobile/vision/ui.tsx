@@ -303,7 +303,7 @@ export function Ligne(props: { titre: string; detail?: string; premiere: boolean
 }
 
 /** Suppression en deux temps : le premier appui demande confirmation. */
-export function Supprimer({ libelle, confirmation, action }: { libelle: string; confirmation: string; action: () => Promise<void> }) {
+export function Supprimer({ libelle, confirmation, action, children }: { libelle: string; confirmation: string; action: () => Promise<void>; children?: ReactNode }) {
   const [demande, setDemande] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string>();
@@ -311,6 +311,7 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
   return (
     <View style={styles.erreur}>
       <Text style={styles.texte}>{erreur ?? confirmation}</Text>
+      {children}
       <View style={{ flexDirection: "row", gap: 10 }}>
         <Bouton
         style={{ flex: 1 }}

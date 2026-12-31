@@ -707,9 +707,10 @@ def create_app(folder: Path, setup_code: str | None = None, mailer: Mailer | Non
         return known_team(team_id, coach)
 
     @app.delete("/api/equipes/{team_id}", status_code=204)
-    def delete_team(team_id: str, coach: Coach):
+    def delete_team(team_id: str, coach: Coach, joueurs: bool = False):
+        """`joueurs` : efface aussi les joueurs de l'équipe, leurs tests et leurs vidéos."""
         known_team(team_id, coach)
-        store.delete_team(team_id)
+        store.delete_team(team_id, joueurs)
 
     @app.get("/api/joueurs/{player_id}")
     def get_player(player_id: str, coach: Coach, language: Language):

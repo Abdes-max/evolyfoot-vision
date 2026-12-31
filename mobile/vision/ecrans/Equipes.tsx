@@ -128,6 +128,8 @@ function Importer({ importe }: { importe: () => void }) {
 export function EcranEquipe({ id, garde, supprime }: { id: string; garde: () => void; supprime: () => void }) {
   const api = useApi();
   const { tous, equipes, erreur, recharger } = useGroupe();
+  const [avecJoueurs, setAvecJoueurs] = useState(false);
+  const effectif = tous?.filter((joueur) => joueur.equipe_id === id).length ?? 0;
   const nouvelle = id === "nouvelle";
   const equipe = equipes?.find((une) => une.id === id);
   return (
@@ -139,12 +141,18 @@ export function EcranEquipe({ id, garde, supprime }: { id: string; garde: () => 
       {equipe ? (
         <Supprimer
           libelle={t("Supprimer cette équipe")}
-          confirmation={t("Supprimer l'équipe {0} ? Ses joueurs et leurs tests sont gardés.", equipe.nom)}
+          confirmation={
+            avecJoueurs
+              ? t("Supprimer l'équipe {0}, ses joueurs, leurs tests et leurs vidéos ? C'est définitif.", equipe.nom)
+              : t("Supprimer l'équipe {0} ? Ses joueurs et leurs tests sont gardés.", equipe.nom)
+          }
           action={async () => {
-            await api.supprimerEquipe(id);
+            await api.supprimerEquipe(id, avecJoueurs);
             supprime();
           }}
-        />
+        >
+          {effectif > 0 ? <Case coche={avecJoueurs} nom={pl(effectif, "Supprimer aussi son joueur", "Supprimer aussi ses {0} joueurs")} onPress={() => setAvecJoueurs(!avecJoueurs)} /> : null}
+        </Supprimer>
       ) : null}
     </Page>
   );

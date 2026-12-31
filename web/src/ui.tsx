@@ -117,7 +117,7 @@ export const ChoixLangue = () => (
 );
 
 /** Suppression en deux temps : le premier appui demande confirmation. */
-export function Supprimer({ libelle, confirmation, action }: { libelle: string; confirmation: string; action: () => Promise<void> }) {
+export function Supprimer({ libelle, confirmation, action, children }: { libelle: string; confirmation: string; action: () => Promise<void>; children?: ReactNode }) {
   const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string>();
   if (!asked)
@@ -129,6 +129,7 @@ export function Supprimer({ libelle, confirmation, action }: { libelle: string; 
   return (
     <div className="erreur" role="alert">
       <p>{error ?? confirmation}</p>
+      {children}
       <div className="rangee">
         <button className="danger" onClick={() => action().catch((reason) => setError(texteErreur(reason)))}>
           {t("Supprimer")}

@@ -154,7 +154,7 @@ export const api = {
   garderEquipe: (id: string | null, equipe: SaisieEquipe) => call<Equipe>(id ? `/equipes/${id}` : "/equipes", id ? "PUT" : "POST", equipe),
   importerEquipe: (code: string) => call<Import>("/equipes/import", "POST", { code }),
   endurance: (seance: string, resultats: { joueur_id: string; navettes: number }[]) => call<string[]>("/endurance", "POST", { seance, resultats }),
-  supprimerEquipe: (id: string) => call<void>(`/equipes/${id}`, "DELETE"),
+  supprimerEquipe: (id: string, joueurs: boolean) => call<void>(`/equipes/${id}?joueurs=${joueurs}`, "DELETE"),
   supprimerJoueur: (id: string) => call<void>(`/joueurs/${id}`, "DELETE"),
   /** Tests en cours d'analyse. */
   analyses: () => call<string[]>("/analyses"),
